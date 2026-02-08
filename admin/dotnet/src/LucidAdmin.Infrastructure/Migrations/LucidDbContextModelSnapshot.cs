@@ -317,6 +317,8 @@ namespace LucidAdmin.Infrastructure.Migrations
 
                     b.HasIndex("TicketId");
 
+                    b.HasIndex("WorkflowDefinitionId");
+
                     b.HasIndex("AgentName", "Status");
 
                     b.ToTable("ApprovalRequests");
@@ -465,14 +467,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0001-0000-0000-000000000001"),
                             CapabilityId = "ad-password-reset",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            CreatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Description = "Reset Active Directory user passwords with validation",
                             DisplayName = "Reset user passwords in Active Directory",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            UpdatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Version = "1.0.0"
                         },
                         new
@@ -480,14 +482,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0002-0000-0000-000000000001"),
                             CapabilityId = "ad-group-add",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            CreatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Description = "Add a user to an Active Directory security or distribution group",
                             DisplayName = "Add user to Active Directory group",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            UpdatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Version = "1.0.0"
                         },
                         new
@@ -495,14 +497,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0003-0000-0000-000000000001"),
                             CapabilityId = "ad-group-remove",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            CreatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Description = "Remove a user from an Active Directory security or distribution group",
                             DisplayName = "Remove user from Active Directory group",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            UpdatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Version = "1.0.0"
                         },
                         new
@@ -510,14 +512,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0004-0000-0000-000000000001"),
                             CapabilityId = "ad-user-lookup",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            CreatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Description = "Query Active Directory for user information and attributes",
                             DisplayName = "Look up user information in Active Directory",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            UpdatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Version = "1.0.0"
                         },
                         new
@@ -525,14 +527,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0005-0000-0000-000000000001"),
                             CapabilityId = "ad-user-unlock",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            CreatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Description = "Unlock a locked Active Directory user account",
                             DisplayName = "Unlock a locked Active Directory account",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            UpdatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Version = "1.0.0"
                         },
                         new
@@ -540,14 +542,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0006-0000-0000-000000000001"),
                             CapabilityId = "ntfs-permission-grant",
                             Category = "file-system",
-                            CreatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            CreatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Description = "Grant NTFS permissions to users or groups for files and folders",
                             DisplayName = "Grant NTFS file/folder permissions",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            UpdatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Version = "1.0.0"
                         },
                         new
@@ -555,14 +557,44 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0007-0000-0000-000000000001"),
                             CapabilityId = "ntfs-permission-revoke",
                             Category = "file-system",
-                            CreatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            CreatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Description = "Revoke NTFS permissions from users or groups for files and folders",
                             DisplayName = "Revoke NTFS file/folder permissions",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 6, 19, 21, 33, 167, DateTimeKind.Utc).AddTicks(5777),
+                            UpdatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
+                            Version = "1.0.0"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1b2c3d4-0008-0000-0000-000000000001"),
+                            CapabilityId = "azure-user-lookup",
+                            Category = "azure",
+                            CreatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
+                            Description = "Query Microsoft Entra ID for user details via Microsoft Graph API",
+                            DisplayName = "Look up user in Azure AD / Entra ID",
+                            IsBuiltIn = true,
+                            IsEnabled = true,
+                            RequiredProvidersJson = "[\"azure\"]",
+                            RequiresServiceAccount = true,
+                            UpdatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
+                            Version = "1.0.0"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1b2c3d4-0009-0000-0000-000000000001"),
+                            CapabilityId = "azure-vm-lookup",
+                            Category = "azure",
+                            CreatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
+                            Description = "Query Azure Resource Manager for VM details including status, size, and IPs",
+                            DisplayName = "Look up virtual machine in Azure",
+                            IsBuiltIn = true,
+                            IsEnabled = true,
+                            RequiredProvidersJson = "[\"azure\"]",
+                            RequiresServiceAccount = true,
+                            UpdatedAt = new DateTime(2026, 2, 8, 16, 49, 14, 580, DateTimeKind.Utc).AddTicks(3406),
                             Version = "1.0.0"
                         });
                 });
@@ -1348,7 +1380,8 @@ namespace LucidAdmin.Infrastructure.Migrations
 
                     b.HasOne("LucidAdmin.Core.Entities.WorkflowDefinition", "WorkflowDefinition")
                         .WithMany()
-                        .HasForeignKey("WorkflowDefinitionId");
+                        .HasForeignKey("WorkflowDefinitionId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("LlmServiceAccount");
 
@@ -1391,6 +1424,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                     b.Navigation("Agent");
 
                     b.Navigation("ToolServer");
+                });
+
+            modelBuilder.Entity("LucidAdmin.Core.Entities.ApprovalRequest", b =>
+                {
+                    b.HasOne("LucidAdmin.Core.Entities.WorkflowDefinition", null)
+                        .WithMany()
+                        .HasForeignKey("WorkflowDefinitionId")
+                        .OnDelete(DeleteBehavior.SetNull);
                 });
 
             modelBuilder.Entity("LucidAdmin.Core.Entities.AuditEvent", b =>
@@ -1501,7 +1542,7 @@ namespace LucidAdmin.Infrastructure.Migrations
                     b.HasOne("LucidAdmin.Core.Entities.WorkflowStep", "ToStep")
                         .WithMany("IncomingTransitions")
                         .HasForeignKey("ToStepId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("FromStep");
