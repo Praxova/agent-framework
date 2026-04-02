@@ -87,6 +87,36 @@ services:
 ##      llm:
 ##        condition: service_healthy
 
+  # ── Certificate Discovery Agent ──────────────────────────────
+  cert-agent-01:
+    image: praxova-agent:latest
+    build:
+      context: ./agent
+      dockerfile: Dockerfile
+    container_name: praxova-cert-agent-01
+    dns:
+      - 8.8.8.8
+      - 1.1.1.1
+    environment:
+      ADMIN_PORTAL_BOOTSTRAP_URL: http://admin-portal:5000
+      ADMIN_PORTAL_URL: https://admin-portal:5001
+      AGENT_NAME: cert-agent-01
+      AGENT_TYPE: cert
+      SCAN_INTERVAL: "3600"
+      HEARTBEAT_INTERVAL: "60"
+      LOG_LEVEL: INFO
+      LUCID_API_KEY: "${LUCID_API_KEY:-}"
+      CERT_TOOL_SERVER_URL: "http://cert-tool-server:8444"
+      CERT_TOOL_API_KEY: "${CERT_TOOL_API_KEY:-}"
+    restart: unless-stopped
+    networks:
+      - lucid-net
+    depends_on:
+      admin-portal:
+        condition: service_healthy
+      cert-tool-server:
+        condition: service_healthy
+
   # ── LLM Server (llama.cpp with native TLS) ─────────────────
   llm:
     image: praxova-llm:latest
@@ -120,6 +150,24 @@ services:
       timeout: 5s
       start_period: 120s
       retries: 5
+
+  # ── Certificate Tool Server (TLS probe + cert discovery) ─────
+  cert-tool-server:
+    build:
+      context: ../praxova-cert-toolserver
+      dockerfile: Dockerfile
+    container_name: praxova-cert-tool-server
+    restart: unless-stopped
+    environment:
+      - API_KEY=${CERT_TOOL_API_KEY:-}
+      - LOG_LEVEL=INFO
+    networks:
+      - lucid-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8444/api/health')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
 volumes:
   admin-data:

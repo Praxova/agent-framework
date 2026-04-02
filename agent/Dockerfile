@@ -63,7 +63,7 @@ ENV LOG_LEVEL=INFO
 
 # Health check — verify the process is running
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD pgrep -f "agent.runtime.cli" || exit 1
+    CMD pgrep -f "agent\.(runtime\.cli|cert_agent)" || exit 1
 
 # Python module search path
 ENV PYTHONPATH=/app/src

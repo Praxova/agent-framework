@@ -29,6 +29,9 @@ public class LucidDbContext : DbContext
     public DbSet<TicketCategory> TicketCategories { get; set; } = null!;
     public DbSet<SystemSecret> SystemSecrets { get; set; } = null!;
     public DbSet<IssuedCertificate> IssuedCertificates { get; set; } = null!;
+    public DbSet<ScanTarget> ScanTargets { get; set; } = null!;
+    public DbSet<DiscoveredCertificate> DiscoveredCertificates { get; set; } = null!;
+    public DbSet<ScanResult> ScanResults { get; set; } = null!;
 
     public LucidDbContext(DbContextOptions<LucidDbContext> options) : base(options) { }
 

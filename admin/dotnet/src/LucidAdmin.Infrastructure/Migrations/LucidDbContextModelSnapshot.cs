@@ -478,14 +478,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0001-0000-0000-000000000001"),
                             CapabilityId = "ad-password-reset",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Reset Active Directory user passwords with validation",
                             DisplayName = "Reset user passwords in Active Directory",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         },
                         new
@@ -493,14 +493,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0002-0000-0000-000000000001"),
                             CapabilityId = "ad-group-add",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Add a user to an Active Directory security or distribution group",
                             DisplayName = "Add user to Active Directory group",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         },
                         new
@@ -508,14 +508,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0003-0000-0000-000000000001"),
                             CapabilityId = "ad-group-remove",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Remove a user from an Active Directory security or distribution group",
                             DisplayName = "Remove user from Active Directory group",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         },
                         new
@@ -523,14 +523,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0004-0000-0000-000000000001"),
                             CapabilityId = "ad-user-lookup",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Query Active Directory for user information and attributes",
                             DisplayName = "Look up user information in Active Directory",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         },
                         new
@@ -538,14 +538,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0005-0000-0000-000000000001"),
                             CapabilityId = "ad-user-unlock",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Unlock a locked Active Directory user account",
                             DisplayName = "Unlock a locked Active Directory account",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         },
                         new
@@ -553,14 +553,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0006-0000-0000-000000000001"),
                             CapabilityId = "ntfs-permission-grant",
                             Category = "file-system",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Grant NTFS permissions to users or groups for files and folders",
                             DisplayName = "Grant NTFS file/folder permissions",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         },
                         new
@@ -568,14 +568,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0007-0000-0000-000000000001"),
                             CapabilityId = "ntfs-permission-revoke",
                             Category = "file-system",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Revoke NTFS permissions from users or groups for files and folders",
                             DisplayName = "Revoke NTFS file/folder permissions",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         },
                         new
@@ -583,14 +583,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0008-0000-0000-000000000001"),
                             CapabilityId = "azure-user-lookup",
                             Category = "azure",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Query Microsoft Entra ID for user details via Microsoft Graph API",
                             DisplayName = "Look up user in Azure AD / Entra ID",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"azure\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         },
                         new
@@ -598,14 +598,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0009-0000-0000-000000000001"),
                             CapabilityId = "azure-vm-lookup",
                             Category = "azure",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Query Azure Resource Manager for VM details including status, size, and IPs",
                             DisplayName = "Look up virtual machine in Azure",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"azure\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         },
                         new
@@ -613,14 +613,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0010-0000-0000-000000000001"),
                             CapabilityId = "ad-computer-lookup",
                             Category = "active-directory",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Query Active Directory for computer objects assigned to a user via managedBy attribute",
                             DisplayName = "Look up user's assigned computer(s)",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         },
                         new
@@ -628,14 +628,14 @@ namespace LucidAdmin.Infrastructure.Migrations
                             Id = new Guid("a1b2c3d4-0011-0000-0000-000000000001"),
                             CapabilityId = "remote-software-install",
                             Category = "workstation-management",
-                            CreatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            CreatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Description = "Install software packages on remote Windows computers via PowerShell Remoting (WinRM)",
                             DisplayName = "Install software on remote computer",
                             IsBuiltIn = true,
                             IsEnabled = true,
                             RequiredProvidersJson = "[\"windows-ad\"]",
                             RequiresServiceAccount = true,
-                            UpdatedAt = new DateTime(2026, 2, 27, 7, 36, 24, 99, DateTimeKind.Utc).AddTicks(7845),
+                            UpdatedAt = new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780),
                             Version = "1.0.0"
                         });
                 });
@@ -781,6 +781,129 @@ namespace LucidAdmin.Infrastructure.Migrations
                     b.HasIndex("AgentName", "Status");
 
                     b.ToTable("Clarifications", (string)null);
+                });
+
+            modelBuilder.Entity("LucidAdmin.Core.Entities.DiscoveredCertificate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("ChainComplete")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ChainDepth")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DaysUntilExpiry")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("FirstDiscoveredAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("HealthStatus")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsAcknowledged")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsCaCertificate")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("IssuerCN")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("IssuerDN")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("KeyAlgorithm")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("KeySizeBits")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("LastSeenAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MetadataJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("NotAfter")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("NotBefore")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OperatorNotes")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("RawPem")
+                        .HasMaxLength(8000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ScanTargetId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SerialNumber")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SignatureAlgorithm")
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SubjectAlternativeNames")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SubjectCN")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SubjectDN")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Thumbprint")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UsageCategory")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HealthStatus");
+
+                    b.HasIndex("LastSeenAt");
+
+                    b.HasIndex("NotAfter");
+
+                    b.HasIndex("Thumbprint");
+
+                    b.HasIndex("ScanTargetId", "Thumbprint")
+                        .IsUnique();
+
+                    b.ToTable("DiscoveredCertificates");
                 });
 
             modelBuilder.Entity("LucidAdmin.Core.Entities.Example", b =>
@@ -1144,6 +1267,142 @@ namespace LucidAdmin.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Rulesets");
+                });
+
+            modelBuilder.Entity("LucidAdmin.Core.Entities.ScanResult", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("CertsChanged")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CertsDiscovered")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CertsExpiring")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CertsNew")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long?>("DurationMs")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ExecutedByAgent")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ScanTargetId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ScanTargetId");
+
+                    b.HasIndex("StartedAt");
+
+                    b.HasIndex("Status");
+
+                    b.ToTable("ScanResults");
+                });
+
+            modelBuilder.Entity("LucidAdmin.Core.Entities.ScanTarget", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ConfigJson")
+                        .HasMaxLength(4000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Host")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("LastScanError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastScanStatus")
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastScannedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("Port")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ScanIntervalHours")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("ServiceAccountId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Tags")
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsEnabled");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.HasIndex("ServiceAccountId");
+
+                    b.HasIndex("TargetType");
+
+                    b.ToTable("ScanTargets");
                 });
 
             modelBuilder.Entity("LucidAdmin.Core.Entities.ServiceAccount", b =>
@@ -1783,6 +2042,17 @@ namespace LucidAdmin.Infrastructure.Migrations
                     b.Navigation("ToolServer");
                 });
 
+            modelBuilder.Entity("LucidAdmin.Core.Entities.DiscoveredCertificate", b =>
+                {
+                    b.HasOne("LucidAdmin.Core.Entities.ScanTarget", "ScanTarget")
+                        .WithMany("DiscoveredCertificates")
+                        .HasForeignKey("ScanTargetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ScanTarget");
+                });
+
             modelBuilder.Entity("LucidAdmin.Core.Entities.Example", b =>
                 {
                     b.HasOne("LucidAdmin.Core.Entities.ExampleSet", "ExampleSet")
@@ -1831,6 +2101,27 @@ namespace LucidAdmin.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Ruleset");
+                });
+
+            modelBuilder.Entity("LucidAdmin.Core.Entities.ScanResult", b =>
+                {
+                    b.HasOne("LucidAdmin.Core.Entities.ScanTarget", "ScanTarget")
+                        .WithMany("ScanResults")
+                        .HasForeignKey("ScanTargetId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ScanTarget");
+                });
+
+            modelBuilder.Entity("LucidAdmin.Core.Entities.ScanTarget", b =>
+                {
+                    b.HasOne("LucidAdmin.Core.Entities.ServiceAccount", "ServiceAccount")
+                        .WithMany()
+                        .HasForeignKey("ServiceAccountId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("ServiceAccount");
                 });
 
             modelBuilder.Entity("LucidAdmin.Core.Entities.StepRulesetMapping", b =>
@@ -1931,6 +2222,13 @@ namespace LucidAdmin.Infrastructure.Migrations
             modelBuilder.Entity("LucidAdmin.Core.Entities.Ruleset", b =>
                 {
                     b.Navigation("Rules");
+                });
+
+            modelBuilder.Entity("LucidAdmin.Core.Entities.ScanTarget", b =>
+                {
+                    b.Navigation("DiscoveredCertificates");
+
+                    b.Navigation("ScanResults");
                 });
 
             modelBuilder.Entity("LucidAdmin.Core.Entities.ServiceAccount", b =>

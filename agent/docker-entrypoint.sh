@@ -108,10 +108,22 @@ else
 fi
 
 # ── Start Agent ──────────────────────────────────────────────────
-echo "Starting agent..."
-exec python -m agent.runtime.cli \
-    --admin-url "${ADMIN_PORTAL_URL}" \
-    --agent-name "${AGENT_NAME}" \
-    --poll-interval "${POLL_INTERVAL}" \
-    --heartbeat-interval "${HEARTBEAT_INTERVAL}" \
-    --log-level "${LOG_LEVEL}"
+AGENT_TYPE="${AGENT_TYPE:-helpdesk}"
+
+if [ "${AGENT_TYPE}" = "cert" ]; then
+    echo "Starting certificate discovery agent..."
+    exec python -m agent.cert_agent \
+        --admin-url "${ADMIN_PORTAL_URL}" \
+        --agent-name "${AGENT_NAME}" \
+        --scan-interval "${SCAN_INTERVAL:-3600}" \
+        --heartbeat-interval "${HEARTBEAT_INTERVAL}" \
+        --log-level "${LOG_LEVEL}"
+else
+    echo "Starting helpdesk agent..."
+    exec python -m agent.runtime.cli \
+        --admin-url "${ADMIN_PORTAL_URL}" \
+        --agent-name "${AGENT_NAME}" \
+        --poll-interval "${POLL_INTERVAL}" \
+        --heartbeat-interval "${HEARTBEAT_INTERVAL}" \
+        --log-level "${LOG_LEVEL}"
+fi

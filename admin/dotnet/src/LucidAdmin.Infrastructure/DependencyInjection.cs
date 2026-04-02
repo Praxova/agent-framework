@@ -53,6 +53,9 @@ public static class DependencyInjection
         services.AddScoped<IRulesetRepository, RulesetRepository>();
         services.AddScoped<IExampleSetRepository, ExampleSetRepository>();
         services.AddScoped<IWorkflowDefinitionRepository, WorkflowDefinitionRepository>();
+        services.AddScoped<IScanTargetRepository, ScanTargetRepository>();
+        services.AddScoped<IDiscoveredCertificateRepository, DiscoveredCertificateRepository>();
+        services.AddScoped<IScanResultRepository, ScanResultRepository>();
 
         // Audit chain (must precede IAuditEventRepository — the repository depends on it)
         services.AddScoped<AuditChainService>();

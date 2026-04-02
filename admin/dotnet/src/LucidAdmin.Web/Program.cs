@@ -706,6 +706,9 @@ app.MapSettingsEndpoints();
 app.MapSystemEndpoints();
 app.MapPkiEndpoints();
 app.MapTrustEndpoints();
+app.MapScanTargetEndpoints();
+app.MapCertInventoryEndpoints();
+app.MapScanResultEndpoints();
 
 // Map Blazor
 app.MapRazorComponents<LucidAdmin.Web.Components.App>()
