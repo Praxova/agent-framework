@@ -175,8 +175,11 @@ scratch/
 tmp/
 temp/
 
-# Docs not ready for public release — will be published separately once reviewed
+# Internal docs — not ready for public release
+# User-facing documentation lives in docs/user-guide/ and IS tracked
 docs/
+!docs/user-guide/
+!docs/user-guide/**
 infra/
 env-setup/
 
