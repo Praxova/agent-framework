@@ -2,12 +2,19 @@
 # Praxova IT Agent — Full Stack Docker Compose
 # ─────────────────────────────────────────────────────────────────
 # Usage:
-#   docker compose up -d                    # Start all services
+#   docker compose up -d                    # Start the helpdesk stack
+#                                           #   (admin-portal, agent-helpdesk-01, llm)
+#   docker compose --profile cert up -d     # Helpdesk + cert discovery stack
+#                                           #   (also starts cert-tool-server, cert-agent-01)
 #   docker compose up -d --build            # Rebuild and start
 #   docker compose logs -f admin-portal     # Follow portal logs
 #   docker compose logs -f agent-helpdesk-01 # Follow agent logs
-#   docker compose down                     # Stop everything
+#   docker compose down                     # Stop everything (helpdesk + cert)
 #   docker compose down -v                  # Stop and remove volumes
+#
+# Cert-discovery services live behind the `cert` profile so a fresh clone
+# of this repo alone (without the sibling praxova-cert-toolserver repo) can
+# `docker compose up -d` without build errors.
 # ─────────────────────────────────────────────────────────────────
 
 services:
@@ -88,8 +95,10 @@ services:
 ##        condition: service_healthy
 
   # ── Certificate Discovery Agent ──────────────────────────────
+  # Behind the `cert` profile — start with: docker compose --profile cert up -d
   cert-agent-01:
     image: praxova-agent:latest
+    profiles: [cert]
     build:
       context: ./agent
       dockerfile: Dockerfile
@@ -151,10 +160,14 @@ services:
       start_period: 120s
       retries: 5
 
-  # ── Certificate Tool Server (TLS probe + cert discovery) ─────
+  # ── Certificate Tool Server (TLS probe + vCenter cert discovery) ──
+  # Behind the `cert` profile. Build context points to the sibling repo at
+  # ../../projects/praxova-cert-toolserver — clone that repo alongside this
+  # one before starting with --profile cert.
   cert-tool-server:
+    profiles: [cert]
     build:
-      context: ../praxova-cert-toolserver
+      context: ../../projects/praxova-cert-toolserver
       dockerfile: Dockerfile
     container_name: praxova-cert-tool-server
     restart: unless-stopped

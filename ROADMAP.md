@@ -23,8 +23,9 @@ with supervised human approval gates.
   issued from this CA, with no external certificate authority required (ADR-014 Part A)
 - ✅ **Secrets Encryption** — Envelope encryption (AES-256-GCM, Argon2id) for all stored
   credentials; database dump alone exposes nothing (ADR-015 Part A)
-- ✅ **Pluggable LLM Providers** — Ollama (local), OpenAI, Anthropic, Azure OpenAI,
-  AWS Bedrock — swap without code changes (ADR-006)
+- ✅ **Pluggable LLM Providers** — llama.cpp (local, default — ships with native
+  TLS via the Praxova internal CA), Ollama (local), OpenAI, Anthropic, Azure
+  OpenAI, AWS Bedrock — swap without code changes (ADR-006)
 - ✅ **Pluggable Triggers** — ServiceNow queue polling and manual trigger for testing (ADR-011)
 - ✅ **Capability Routing** — Agent requests capabilities by name; portal resolves to tool
   server at runtime, decoupling agent logic from infrastructure (ADR-007)
@@ -87,13 +88,6 @@ what exists more reliable and enterprise-ready.
 
 ### Infrastructure
 
-- 📋 **Ollama TLS** (TD-008)
-  - Add Nginx/Caddy TLS-terminating sidecar for Ollama, or switch to llama.cpp server
-    which supports `--ssl-cert-file` natively
-  - All inter-service traffic encrypted end-to-end
-- 📋 **Clean up `.env.example`**
-  - Remove stale Python tool server variables
-  - Document only current variables with accurate descriptions
 - 📋 **Installer verification** — validate `provision-toolserver-certs.ps1` and
   tool server installer against current build artifacts
 
