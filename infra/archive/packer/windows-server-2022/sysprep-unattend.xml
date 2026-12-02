@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<unattend xmlns="urn:schemas-microsoft-com:unattend"
+          xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+    <settings pass="oobeSystem">
+        <component name="Microsoft-Windows-Shell-Setup"
+                   processorArchitecture="amd64"
+                   publicKeyToken="31bf3856ad364e35"
+                   language="neutral" versionScope="nonSxS">
+            <OOBE>
+                <HideEULAPage>true</HideEULAPage>
+                <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>
+                <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+                <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+                <ProtectYourPC>3</ProtectYourPC>
+            </OOBE>
+            <UserAccounts>
+                <AdministratorPassword>
+                    <Value><REDACTED></Value>
+                    <PlainText>true</PlainText>
+                </AdministratorPassword>
+            </UserAccounts>
+            <AutoLogon>
+                <Username>Administrator</Username>
+                <Enabled>true</Enabled>
+                <LogonCount>3</LogonCount>
+                <Password>
+                    <Value><REDACTED></Value>
+                    <PlainText>true</PlainText>
+                </Password>
+            </AutoLogon>
+<FirstLogonCommands>
+    <SynchronousCommand wcm:action="add">
+        <Order>1</Order>
+        <CommandLine>cmd.exe /c powershell -ExecutionPolicy Bypass -Command "$a = Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | Select-Object -First 1; New-NetIPAddress -InterfaceIndex $a.ifIndex -IPAddress '10.0.0.90' -PrefixLength 24 -DefaultGateway '10.0.0.1'; Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @('10.0.0.1')"</CommandLine>
+        <Description>Set static IP for Tofu provisioning</Description>
+    </SynchronousCommand>
+    <SynchronousCommand wcm:action="add">
+        <Order>2</Order>
+        <CommandLine>cmd.exe /c powershell -ExecutionPolicy Bypass -Command "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False"</CommandLine>
+        <Description>Disable Firewall</Description>
+    </SynchronousCommand>
+    <SynchronousCommand wcm:action="add">
+        <Order>3</Order>
+        <CommandLine>cmd.exe /c powershell -ExecutionPolicy Bypass -Command "winrm quickconfig -q; winrm set winrm/config/service @{AllowUnencrypted='true'}; winrm set winrm/config/service/auth @{Basic='true'}; net stop winrm; sc config winrm start=auto; net start winrm"</CommandLine>
+        <Description>Enable WinRM for Tofu</Description>
+    </SynchronousCommand>
+</FirstLogonCommands>
+        </component>
+        <component name="Microsoft-Windows-International-Core"
+                   processorArchitecture="amd64"
+                   publicKeyToken="31bf3856ad364e35"
+                   language="neutral" versionScope="nonSxS">
+            <InputLocale>en-US</InputLocale>
+            <SystemLocale>en-US</SystemLocale>
+            <UILanguage>en-US</UILanguage>
+            <UserLocale>en-US</UserLocale>
+        </component>
+    </settings>
+</unattend>

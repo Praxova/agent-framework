@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  sysprep-unattend.xml — Post-Sysprep Answer File for Horizon VDI Gold Image
+  ===========================================================================
+  This file is consumed when the sysprepped image boots (either manually or
+  when Horizon creates a full/linked clone pool with a customization spec).
+
+  IMPORTANT — Horizon Instant Clones:
+    Instant clones use ClonePrep, NOT sysprep. If you're building for instant
+    clones, you may want to skip sysprep entirely:
+      1. Set convert_to_template = false in the Packer template
+      2. Remove the sysprep.ps1 provisioner
+      3. Horizon will use the VM as a "parent" image directly
+
+  For full clone or linked clone pools, sysprep is still needed, and this file
+  provides the OOBE answer so the clone boots cleanly. Horizon's customization
+  spec handles hostname/domain join — this file just handles the basics.
+-->
+<unattend xmlns="urn:schemas-microsoft-com:unattend"
+          xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+
+  <settings pass="oobeSystem">
+
+    <component name="Microsoft-Windows-Shell-Setup"
+               processorArchitecture="amd64"
+               publicKeyToken="31bf3856ad364e35"
+               language="neutral"
+               versionScope="nonSxS">
+
+      <OOBE>
+        <HideEULAPage>true</HideEULAPage>
+        <HideLocalAccountScreen>false</HideLocalAccountScreen>
+        <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+        <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+        <NetworkLocation>Work</NetworkLocation>
+        <ProtectYourPC>3</ProtectYourPC>
+        <SkipMachineOOBE>true</SkipMachineOOBE>
+        <SkipUserOOBE>true</SkipUserOOBE>
+      </OOBE>
+
+      <!-- Local admin password — Horizon customization spec can override this.
+           Set a known password so the image is accessible for troubleshooting. -->
+      <UserAccounts>
+        <AdministratorPassword>
+          <Value><REDACTED></Value>
+          <PlainText>true</PlainText>
+        </AdministratorPassword>
+      </UserAccounts>
+
+      <AutoLogon>
+        <Password>
+          <Value><REDACTED></Value>
+          <PlainText>true</PlainText>
+        </Password>
+        <Enabled>true</Enabled>
+        <Username>Administrator</Username>
+        <LogonCount>3</LogonCount>
+      </AutoLogon>
+
+      <FirstLogonCommands>
+
+        <!-- 1. Set network to Private (required for WinRM) -->
+        <SynchronousCommand wcm:action="add">
+          <Order>1</Order>
+          <Description>Set network to Private</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "Set-NetConnectionProfile -NetworkCategory Private"</CommandLine>
+        </SynchronousCommand>
+
+        <!-- 2. Disable firewall (lab only — use GPO in production) -->
+        <SynchronousCommand wcm:action="add">
+          <Order>2</Order>
+          <Description>Disable firewall</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False"</CommandLine>
+        </SynchronousCommand>
+
+        <!-- 3. Enable WinRM for remote management -->
+        <SynchronousCommand wcm:action="add">
+          <Order>3</Order>
+          <Description>Enable WinRM</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "winrm quickconfig -quiet; winrm set winrm/config/service '@{AllowUnencrypted=\"true\"}'; winrm set winrm/config/service/auth '@{Basic=\"true\"}'; Set-Item WSMan:\localhost\Client\TrustedHosts -Value '*' -Force"</CommandLine>
+        </SynchronousCommand>
+
+      </FirstLogonCommands>
+
+    </component>
+
+  </settings>
+
+</unattend>

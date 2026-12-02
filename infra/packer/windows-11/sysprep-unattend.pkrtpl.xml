@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  sysprep-unattend.xml — Windows 11 Post-Sysprep Answer File
+  =============================================================
+  This file is copied to C:\Windows\Panther\unattend.xml by the
+  Packer cleanup provisioner, then consumed by sysprep /generalize.
+
+  When OpenTofu clones the template, the cloned VM runs through
+  OOBE using this file, which:
+    1. Sets a static IP of 10.0.0.90 (the "build IP" OpenTofu expects)
+    2. Re-enables WinRM so OpenTofu can connect
+    3. Sets the Administrator password to the post-clone credential
+
+  OpenTofu's setup-client.ps1 then changes the IP to 10.0.0.210,
+  renames the machine to CLIENT01, and joins the domain.
+
+  NOTE: Unlike the Packer autounattend.xml, this file does NOT have
+  build-time variables — it's static, committed to the repo, and
+  baked into the template at Packer build time.
+-->
+<unattend xmlns="urn:schemas-microsoft-com:unattend">
+
+  <!-- oobeSystem pass runs when the cloned VM first boots after sysprep -->
+  <settings pass="oobeSystem">
+
+    <component name="Microsoft-Windows-Shell-Setup"
+               processorArchitecture="amd64"
+               publicKeyToken="31bf3856ad364e35"
+               language="neutral"
+               versionScope="nonSxS"
+               xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+
+      <OOBE>
+        <HideEULAPage>true</HideEULAPage>
+        <HideLocalAccountScreen>false</HideLocalAccountScreen>
+        <HideOnlineAccountScreens>true</HideOnlineAccountScreens>
+        <HideWirelessSetupInOOBE>true</HideWirelessSetupInOOBE>
+        <NetworkLocation>Work</NetworkLocation>
+        <ProtectYourPC>3</ProtectYourPC>
+        <SkipMachineOOBE>true</SkipMachineOOBE>
+        <SkipUserOOBE>true</SkipUserOOBE>
+      </OOBE>
+
+      <!-- Post-clone Administrator password
+           Must match winrm_password variable in OpenTofu terraform.tfvars -->
+      <UserAccounts>
+        <AdministratorPassword>
+          <Value>${winrm_password}</Value>
+          <PlainText>true</PlainText>
+        </AdministratorPassword>
+      </UserAccounts>
+
+      <!-- Auto-logon so FirstLogonCommands execute without human interaction -->
+      <AutoLogon>
+        <Password>
+          <Value>${winrm_password}</Value>
+          <PlainText>true</PlainText>
+        </Password>
+        <Enabled>true</Enabled>
+        <Username>Administrator</Username>
+        <LogonCount>3</LogonCount>
+      </AutoLogon>
+
+      <FirstLogonCommands>
+
+        <!-- 1. Network profile must be Private before WinRM will work -->
+        <SynchronousCommand wcm:action="add">
+          <Order>1</Order>
+          <Description>Set network to Private</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "Set-NetConnectionProfile -NetworkCategory Private"</CommandLine>
+        </SynchronousCommand>
+
+        <!-- 2. Disable firewall -->
+        <SynchronousCommand wcm:action="add">
+          <Order>2</Order>
+          <Description>Disable firewall</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False"</CommandLine>
+        </SynchronousCommand>
+
+        <!-- 3. Set static IP 10.0.0.90 — OpenTofu connects here first -->
+        <SynchronousCommand wcm:action="add">
+          <Order>3</Order>
+          <Description>Set static build IP</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "$a=Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | Select-Object -First 1; New-NetIPAddress -InterfaceIndex $a.ifIndex -IPAddress 10.0.0.90 -PrefixLength 24 -DefaultGateway 10.0.0.1; Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses 10.0.0.1"</CommandLine>
+        </SynchronousCommand>
+
+        <!-- 4. Enable WinRM -->
+        <SynchronousCommand wcm:action="add">
+          <Order>4</Order>
+          <Description>Enable WinRM</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "winrm quickconfig -quiet; winrm set winrm/config/service '@{AllowUnencrypted=\"true\"}'; winrm set winrm/config/service/auth '@{Basic=\"true\"}'; Set-Item WSMan:\localhost\Client\TrustedHosts -Value '*' -Force"</CommandLine>
+        </SynchronousCommand>
+
+      </FirstLogonCommands>
+
+    </component>
+
+  </settings>
+
+</unattend>
