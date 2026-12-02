@@ -9,16 +9,8 @@ __pycache__/
 # Distribution / packaging
 .Python
 build/
-develop-eggs/
 dist/
-downloads/
-eggs/
 .eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
 wheels/
 share/python-wheels/
 *.egg-info/
@@ -26,9 +18,6 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-# PyInstaller
-*.manifest
-*.spec
 
 # Installer logs
 pip-log.txt
@@ -54,7 +43,6 @@ cover/
 *.pot
 
 # Django stuff:
-*.log
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
@@ -105,9 +93,6 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-.env
-.env.local
-.env.*.local
 .venv
 env/
 venv/
@@ -165,9 +150,6 @@ config/agent.yaml
 config/servicenow.yaml
 config/tools.yaml
 
-# Logs
-logs/
-*.log
 
 # Local development
 .local/
@@ -175,17 +157,14 @@ scratch/
 tmp/
 temp/
 
-# Internal docs — not ready for public release
-# User-facing documentation lives in docs/user-guide/ and IS tracked
-docs/
-!docs/user-guide/
-!docs/user-guide/**
-infra/
-env-setup/
-
-# Claude Code project context — internal dev tooling
+# ---------------------------------------------------------------------------
+# Claude Code — only machine-local files are ignored; shared settings, skills
+# and agents under .claude/ are tracked.
+# ---------------------------------------------------------------------------
+.claude/settings.local.json
+CLAUDE.local.md
+# CLAUDE.md is still untracked pending the Claude config overhaul (separate prompt).
 CLAUDE.md
-.claude/
 
 # ServiceNow export files
 *.xml.bak
@@ -199,9 +178,7 @@ tool-server/dotnet/obj/
 test-results/
 .test-output/
 
-# Docker
 docker-compose.override.yml
-.env
 
 # Local development certificates — Admin Portal
 docker/certs/*.pem
@@ -227,3 +204,79 @@ tool-server/dotnet/src/LucidToolServer/certs/*.crt
 
 # Tool server compiled output — built by build scripts, not source controlled
 tool-server/dotnet/publish/
+
+# Docker (local override)
+docker-compose.override.yml
+
+# ---------------------------------------------------------------------------
+# Secrets — scanned by gitleaks (.gitleaks.toml); these patterns are a backstop
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+credentials.*
+!credentials.*.example
+*.tfvars
+!*.tfvars.example
+*.auto.tfvars
+!*.auto.tfvars.example
+*.auto.pkrvars.hcl
+!*.auto.pkrvars.hcl.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa
+id_rsa.*
+id_ed25519
+id_ed25519.*
+*.secret
+# Tracked public CA certs used for trust-store bootstrap (no private keys)
+!agent/certs/ca-trust/*.crt
+
+# ---------------------------------------------------------------------------
+# OpenTofu / Terraform state and providers
+# ---------------------------------------------------------------------------
+# State contains decrypted credentials — never commit.
+*.tfstate
+*.tfstate.*
+.terraform/
+# NOTE: .terraform.lock.hcl IS tracked (provider version pinning).
+crash.log
+crash.*.log
+# Local dev overrides
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ---------------------------------------------------------------------------
+# Packer artifacts and vendor binaries
+# ---------------------------------------------------------------------------
+output-*/
+packer_cache/
+packer-manifest.json
+infra/**/manifest.json
+installers/
+*.iso
+*.ova
+*.ovf
+*.vmdk
+*.vmx
+*.vhd
+*.vhdx
+*.qcow2
+# Binaries/archives scoped to infra so product build tooling and sources are unaffected
+infra/**/*.exe
+infra/**/*.msi
+infra/**/*.zip
+infra/**/*.tar.gz
+infra/**/*.tgz
+
+# ---------------------------------------------------------------------------
+# Logs
+# ---------------------------------------------------------------------------
+*.log
+**/logs/
