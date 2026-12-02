@@ -1,0 +1,63 @@
+# Gitleaks configuration — extends the default ruleset.
+title = "Praxova gitleaks config"
+
+[extend]
+useDefault = true
+
+# ---------------------------------------------------------------------------
+# Custom rules
+# ---------------------------------------------------------------------------
+
+[[rules]]
+id = "proxmox-api-token-secret"
+description = "Proxmox API token secret (UUID assigned to a token/api_token key)"
+regex = '''(?i)(?:token[_-]?secret|api[_-]?token(?:[_-]?secret)?|pm_api_token_secret)["']?\s*[:=]\s*["']?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})["']?'''
+keywords = ["token", "secret"]
+secretGroup = 1
+
+[[rules]]
+id = "proxmox-pveapitoken-header"
+description = "Proxmox PVEAPIToken= authorization string containing a secret"
+regex = '''PVEAPIToken=[^\s"'=]+=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})'''
+keywords = ["pveapitoken"]
+secretGroup = 1
+
+[[rules]]
+id = "windows-unattend-password-value"
+description = "Plaintext <Password>/<AdministratorPassword> <Value> in a Windows unattend file"
+regex = '''(?is)<(?:Administrator)?Password>\s*<Value>\s*([^<\s][^<]*?)\s*</Value>'''
+keywords = ["<value>"]
+secretGroup = 1
+[rules.allowlist]
+# Template placeholders rendered by Packer templatefile() are not secrets.
+regexTarget = "match"
+regexes = ['''\$\{[^}]+\}''', '''%[A-Za-z_]+%''']
+
+[[rules]]
+id = "hcl-literal-password"
+description = "HCL/tfvars password assigned a string literal (not a variable reference)"
+regex = '''(?i)^\s*[\w.-]*(?:password|passwd)[\w.-]*\s*=\s*"([^"$%{}\s][^"$]*)"'''
+path = '''(?i)\.(?:tf|tfvars|hcl)$'''
+keywords = ["password", "passwd"]
+secretGroup = 1
+[rules.allowlist]
+regexTarget = "secret"
+regexes = ['''(?i)^(?:changeme|change-me|placeholder|your-password|<[^>]+>|example)$''']
+
+# ---------------------------------------------------------------------------
+# Global allowlist — narrow, path-scoped, verified placeholders only
+# ---------------------------------------------------------------------------
+
+[allowlist]
+description = "Verified fake fixtures and documentation placeholders"
+paths = [
+  # Dummy PEM bodies ("MIIB...", "NEW_KEY") used as mocked API payloads in unit tests.
+  '''agent/tests/config/test_admin_client_cert_fetch\.py''',
+  '''agent/tests/runtime/test_cert_renewal\.py''',
+]
+
+# Documentation and UI hints use the literal text "sk-ant-..." as an API-key placeholder.
+# Allowlisted by matched content (not by path) so real keys in those files are still caught.
+regexes = [
+  '''sk-ant-\.\.\.''',
+]
