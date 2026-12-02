@@ -1,0 +1,30 @@
+# ============================================================================
+# terraform.tfvars.example — docker-bootstrap (post-deploy portal bootstrap)
+# ============================================================================
+# Copy to terraform.tfvars (gitignored; holds secrets and your environment) and edit.
+# Values shown are the "reference lab" layout (10.0.0.0/24, montanifarms.com); use your own.
+# Variables with no default are required and uncommented; variables with a default are
+# shown commented out — uncomment to override. NEVER commit terraform.tfvars or *.tfstate.
+
+# --- variables.tf ------------------------------------------------
+# IP address of the Ubuntu Docker host VM
+# docker_host_ip = "10.0.0.51"
+# SSH username for the Docker host
+# docker_host_user = "packer"
+# SSH password for the Docker host
+docker_host_password = "<DOCKER_HOST_PASSWORD>"
+# Admin portal username
+# portal_admin_user = "admin"
+# Admin portal password
+portal_admin_password = "<PORTAL_ADMIN_PASSWORD>"
+# Name of the Praxova agent to create/bootstrap
+# agent_name = "test-agent"
+# Display name for the agent in the portal UI
+# agent_display_name = "Helpdesk Agent"
+# Ollama model to pre-pull during bootstrap
+# ollama_model = "llama3.1"
+# Directory on the remote host where the Docker stack lives
+# remote_stack_dir = "/opt/praxova"
+# HTTP URL for the portal, as seen from inside the Docker host
+# portal_http_url = "http://localhost:5000"
+# deployment_tag = "dev"

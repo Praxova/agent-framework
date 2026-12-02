@@ -1,0 +1,39 @@
+# ============================================================================
+# terraform.tfvars.example — backup (earlier minimal lab definition)
+# ============================================================================
+# Copy to terraform.tfvars (gitignored; holds secrets and your environment) and edit.
+# Values shown are the "reference lab" layout (10.0.0.0/24, montanifarms.com); use your own.
+# Variables with no default are required and uncommented; variables with a default are
+# shown commented out — uncomment to override. NEVER commit terraform.tfvars or *.tfstate.
+
+# --- variables.tf ------------------------------------------------
+# Proxmox VE API URL
+# proxmox_url = "https://10.0.0.2:8006"
+# Proxmox API token in format: user@realm!tokenid=secret
+proxmox_api_token = "<PROXMOX_API_TOKEN>"
+# Proxmox node name
+# proxmox_node = "pia-dev"
+# Proxmox network bridge
+# network_bridge = "vmbr0"
+# Default gateway for VMs/CTs
+# network_gateway = "10.0.0.1"
+# DNS server (gateway initially, dc01 after AD setup)
+# network_dns = "10.0.0.1"
+# Windows Server 2022 ISO filename on Proxmox local storage
+# windows_iso = "local:iso/SERVER_EVAL_x64FRE_en-us.iso"
+# Domain Controller IP
+# dc01_ip = "10.0.0.200"
+# Tool Server IP
+# tool_server_ip = "10.0.0.201"
+# Ollama LLM server IP
+# ollama_ip = "10.0.0.100"
+# Admin Portal IP
+# admin_portal_ip = "10.0.0.101"
+# IT Agent IP
+# it_agent_ip = "10.0.0.102"
+# Active Directory domain name
+# ad_domain = "montanifarms.com"
+# Active Directory NetBIOS name
+# ad_netbios = "MONTANIFARMS"
+# Proxmox storage pool for VM disks
+# datastore_id = "local-lvm"

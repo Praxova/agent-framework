@@ -1,0 +1,190 @@
+# ============================================================================
+# terraform.tfvars.example — OpenTofu lab (Proxmox: DC, tool server, docker host, client VMs, nested ESXi/vCenter/Horizon)
+# ============================================================================
+# Copy to terraform.tfvars (gitignored; holds secrets and your environment) and edit.
+# Values shown are the "reference lab" layout (10.0.0.0/24, montanifarms.com); use your own.
+# Variables with no default are required and uncommented; variables with a default are
+# shown commented out — uncomment to override. NEVER commit terraform.tfvars or *.tfstate.
+
+# --- docker-variables.tf -----------------------------------------
+# VM ID of the Packer-built Ubuntu Docker host template
+# docker_template_vm_id = 9010
+# Docker host static IP address
+# docker01_ip = "10.0.0.51"
+# SSH password for the packer user on the Docker host
+docker_host_password = "<DOCKER_HOST_PASSWORD>"
+docker_ssh_public_key = "<DOCKER_SSH_PUBLIC_KEY>"
+
+# --- esxi01-variables.tf -----------------------------------------
+# VM ID of the Packer-built ESXi 8 template
+# esxi_template_vm_id = 9020
+# VM ID for the nested ESXi host
+# esxi01_vm_id = 300
+# Static IP for the nested ESXi host
+# esxi01_ip = "10.0.0.30"
+# Hostname for the nested ESXi host
+# esxi01_hostname = "esxi01"
+# IP baked into the ESXi template (used for initial SSH connection after clone)
+# esxi_build_ip = "10.0.0.55"
+# Root password for ESXi (must match what was set during manual install)
+esxi_root_password = "<ESXI_ROOT_PASSWORD>"
+
+# --- horizon-cs01-variables.tf -----------------------------------
+# VM ID for the Horizon Connection Server
+# horizon_cs_vm_id = 204
+# Static IP for the Horizon Connection Server
+# horizon_cs_ip = "10.0.0.204"
+# Hostname for the Horizon Connection Server (max 15 chars for NetBIOS)
+# horizon_cs_hostname = "HORIZON-CS01"
+# Local path to the Horizon Connection Server installer EXE
+# horizon_cs_installer_path = "/home/alton/packer-lab/iso/Horizon/Omnissa-Horizon-Connection-Server-x86_64-2506-8.16.0-16594022598.exe"
+# Data Recovery password for Horizon Connection Server (used to backup/restore LDAP config)
+horizon_cs_recovery_password = "<HORIZON_CS_RECOVERY_PASSWORD>"
+
+# --- horizon-variables.tf ----------------------------------------
+# VM ID for the Horizon API tool server
+# horizon_tool_vm_id = 203
+# Static IP for the Horizon API tool server
+# horizon_tool_ip = "10.0.0.203"
+# Hostname for the Horizon API tool server
+# horizon_tool_hostname = "horizon-tool01"
+# Proxmox host IP for direct SSH commands (bypasses API timeouts)
+# proxmox_host_ip = "10.0.0.2"
+
+# --- toolserver-variables.tf -------------------------------------
+# Local path to the PraxovaToolServer.msi artifact
+# toolserver_msi_path = "/home/alton/projects/praxova-agent-framework/build/artifacts/PraxovaToolServer.msi"
+# Windows service identity. Use 'LocalSystem' for basic, 'DOMAIN\\user$' for gMSA, or 'DOMAIN\\user' for domain account.
+# toolserver_service_account = "LocalSystem"
+# Password for domain service accounts. Leave empty for LocalSystem or gMSA (gMSA passwords are managed by AD automatically).
+# toolserver_service_password = "<TOOLSERVER_SERVICE_PASSWORD>"
+# Path to TLS certificate on the Windows server (e.g., C:\\certs\\toolserver.pfx). Empty = no TLS.
+# toolserver_cert_path = ""
+# Path to TLS private key on the Windows server. Empty = no separate key file.
+# toolserver_cert_key_path = ""
+# HTTPS listener port for the tool server
+# toolserver_https_port = 8443
+# HTTP health check port for the tool server
+# toolserver_http_port = 8080
+# AD domain name for the tool server. Empty = not set in MSI properties.
+# toolserver_domain_name = ""
+# Set to false to skip tool server deployment (useful during infra-only iterations)
+# toolserver_deploy_enabled = true
+
+# --- variables.tf ------------------------------------------------
+# Proxmox VE API URL
+# proxmox_url = "https://10.0.0.2:8006"
+# Proxmox API token in format: user@realm!tokenid=secret
+proxmox_api_token = "<PROXMOX_API_TOKEN>"
+# Proxmox node name
+# proxmox_node = "pia-dev"
+# VM ID of the Packer-built Server 2022 template
+# template_vm_id = 9000
+# VM ID of the Packer-built Windows 11 template
+# win11_template_vm_id = 9001
+# IP the template boots with (used for initial WinRM connection)
+# template_ip = "10.0.0.90"
+# Administrator password (must match what Packer baked into the template)
+windows_admin_password = "<WINDOWS_ADMIN_PASSWORD>"
+# Directory Services Restore Mode password for AD DS
+dsrm_password = "<DSRM_PASSWORD>"
+# Proxmox network bridge
+# network_bridge = "vmbr0"
+# Default gateway for VMs
+# network_gateway = "10.0.0.1"
+# Network prefix length (e.g. 24 for /24)
+# network_prefix = 24
+# Domain Controller IP
+# dc01_ip = "10.0.0.200"
+# Tool Server IP
+# tool01_ip = "10.0.0.201"
+# Client workstation 01 IP (employee desktop for demo)
+# client01_ip = "10.0.0.210"
+# Client workstation 02 IP (manager desktop for demo)
+# client02_ip = "10.0.0.211"
+# Active Directory domain name
+# ad_domain = "montanifarms.com"
+# Active Directory NetBIOS name
+# ad_netbios = "MONTANIFARMS"
+# Ollama LLM server IP
+# ollama_ip = "10.0.0.100"
+# Admin Portal IP
+# admin_portal_ip = "10.0.0.101"
+# IT Agent IP
+# it_agent_ip = "10.0.0.102"
+# Secondary/fallback DNS server handed to cloned VMs
+# fallback_dns = "8.8.8.8"
+
+# --- vcsa-variables.tf -------------------------------------------
+# Static IP for the vCenter Server Appliance
+# vcsa_ip = "10.0.0.31"
+# FQDN for the vCenter Server Appliance
+# vcsa_hostname = "vcsa01.montanifarms.com"
+# Root password for the VCSA appliance OS
+vcsa_root_password = "<VCSA_ROOT_PASSWORD>"
+# SSO administrator@vsphere.local password
+vcsa_sso_password = "<VCSA_SSO_PASSWORD>"
+# Mount point for the VCSA ISO on the workstation
+# vcsa_iso_mount = "/mnt/vcsa"
+# Path to the VCSA deployment JSON spec
+# vcsa_deploy_spec = ""
+
+
+# ============================================================================
+# Tool server deployment — phased examples (formerly terraform.tfvars.toolserver-examples)
+# ============================================================================
+# =============================================================================
+# terraform.tfvars — Tool Server Examples
+# =============================================================================
+# Add these to your existing terraform.tfvars alongside the Proxmox credentials
+# you already have. Only uncomment what you need for your current phase.
+# =============================================================================
+
+# =============================================================================
+# PHASE 1: Basic Install (LocalSystem) — Start here
+# =============================================================================
+# You don't actually need to add anything! All defaults work out of the box.
+# Just make sure the MSI exists at the default path after 'make build'.
+#
+# The only thing you might customize:
+#
+# toolserver_msi_path = "<repo>/build/artifacts/PraxovaToolServer.msi"
+
+
+# =============================================================================
+# PHASE 2: gMSA Service Account — When you're ready for managed identities
+# =============================================================================
+# gMSA accounts are the gold standard for Windows services. AD manages the
+# password automatically (rotates every 30 days). The trailing '$' tells
+# Windows this is a managed service account, not a regular user.
+#
+# Prerequisites on DC01 before this works:
+#   - KDS root key created:  Add-KdsRootKey -EffectiveImmediately
+#   - gMSA created:          New-ADServiceAccount -Name svc-toolserver ...
+#   - TOOL01 allowed to use:  Set-ADServiceAccount ... -PrincipalsAllowedToRetrieveManagedPassword TOOL01$
+#
+# toolserver_service_account = "MONTANIFARMS\\svc-toolserver$"
+# toolserver_domain_name     = "montanifarms.com"
+
+
+# =============================================================================
+# PHASE 3: Domain Account + TLS — Full production-style deployment
+# =============================================================================
+# This is the target state: dedicated service account, TLS certs, custom ports.
+#
+# toolserver_service_account  = "MONTANIFARMS\\svc-praxova"
+# toolserver_service_password = "<TOOLSERVER_SERVICE_PASSWORD>"  # Move to vault in prod!
+# toolserver_domain_name      = "montanifarms.com"
+# toolserver_cert_path        = "C:\\certs\\toolserver.pfx"
+# toolserver_cert_key_path    = "C:\\certs\\toolserver.key"
+# toolserver_https_port       = 8443
+# toolserver_http_port        = 8080
+
+
+# =============================================================================
+# OPTIONAL: Skip app deployment (infra-only iteration)
+# =============================================================================
+# Set this to false when you're working on the VM/domain infrastructure
+# and don't want to wait for the MSI install on every apply.
+#
+# toolserver_deploy_enabled = false
