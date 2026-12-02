@@ -34,7 +34,7 @@ stop and resolve it first.
 |---|---|---|
 | vCenter login with permission to create VMs | Phase 1 | Log in to the vCenter web client, confirm "New VM" is not greyed out |
 | Network details for the demo VM (IP, gateway, netmask, DNS) | Phase 2 | Decision point 3 below |
-| ServiceNow PDI URL + admin password | Phase 5/6 | Try `curl -u ***REMOVED*** https://<pdi>.service-now.com/api/now/table/incident?sysparm_limit=1` from your laptop |
+| ServiceNow PDI URL + admin password | Phase 5/6 | Try `curl -u admin:<ADMIN_PASSWORD> https://<pdi>.service-now.com/api/now/table/incident?sysparm_limit=1` from your laptop |
 | Ubuntu 24.04 LTS Server ISO uploaded to a vCenter datastore | Phase 1 | Browse datastores in vCenter; ubuntu-24.04.x-live-server-amd64.iso visible |
 | LLM provider key (OpenAI, Anthropic) — *only if Decision 1 = external* | Phase 5 | Test the key against the provider's API |
 | Network reachability to TOOL01 (10.0.0.201) — *only if Decision 2 = high-fidelity* | Phase 5 | `ping 10.0.0.201` from a host on the demo VM's planned subnet |
