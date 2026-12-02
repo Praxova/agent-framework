@@ -215,7 +215,7 @@ cat <<EOF
 
     2. Continue at "Phase 4: Deploy the stack" in the runbook:
 
-         /home/alton/Documents/lucid-it-agent/docs/demo/vmware-handbuild-runbook.md
+         /home/alton/projects/praxova-agent-framework/docs/demo/vmware-handbuild-runbook.md
 
        Quick recap:
 
