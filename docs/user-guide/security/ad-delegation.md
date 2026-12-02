@@ -123,6 +123,7 @@ groups Praxova will manage:
 3. Custom task → **Only the following objects** → **Group objects**
 4. Property-specific → **Read and write member**
 
+
 ### Method B — PowerShell
 
 For scripted or repeatable deployments, use PowerShell. This approach is easier
@@ -265,6 +266,7 @@ After configuring the AD service account in the portal:
 
 A successful test confirms that the tool server can bind to AD using the
 `svc-praxova` credentials and reach the configured domain controller over LDAPS.
+
 
 ---
 

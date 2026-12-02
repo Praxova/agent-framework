@@ -58,6 +58,22 @@ stored credentials until the passphrase is provided again.
 This design is the same approach used by HashiCorp Vault, KeePass, and most
 purpose-built secrets managers.
 
+> **A note on scope:** The internal encrypted store is designed for lab
+> environments, small deployments, and evaluations — not as a long-term
+> production secrets management strategy. For production deployments in
+> regulated or high-security environments, Praxova supports external vault
+> backends (HashiCorp Vault, Azure Key Vault, AWS Secrets Manager) as
+> credential storage targets.
+>
+> That said: the internal store exists for a reason. The alternative — asking
+> every deployer to configure an external vault before they can get Praxova
+> running — results in people skipping that step and storing credentials as
+> plaintext in `.env` files instead. The internal store makes the secure path
+> the path of least resistance. Credentials are encrypted by default, on the
+> first run, with no extra steps required. You can graduate to an external vault
+> when your environment calls for it. You should not need to find that out the
+> hard way first.
+
 → [Secrets Management](secrets-management.md)
 
 ### Layer 2 — Internal PKI and Encrypted Connections
@@ -74,6 +90,7 @@ a certificate not issued by the Praxova CA will be rejected.
 
 The connection to Active Directory is LDAPS — encrypted LDAP on port 636. Plain
 LDAP on port 389 is not supported for connections that carry credentials.
+
 
 ### Layer 3 — Mutual TLS Between Agent and Tool Server
 
@@ -156,6 +173,7 @@ to AD are accessible to the attacker. Securing the tool server host is a
 standard Windows Server hardening exercise and is outside Praxova's scope.
 
 ---
+
 
 ## A Note on Cloud LLM Providers
 

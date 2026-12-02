@@ -80,6 +80,7 @@ PRAXOVA_UNSEAL_PASSPHRASE=<your-passphrase>
 You will be prompted to enter the passphrase. The script sets the following
 permissions on the file and its parent directory:
 
+
 | Path | Owner | Permissions | What this means |
 |------|-------|-------------|-----------------|
 | `/etc/praxova/` | `root:root` | `700` | Only root can list or enter the directory |
@@ -180,6 +181,7 @@ The portal will unseal via the recovery key path. The startup log will contain:
 ```
 Secrets store unsealed via PRAXOVA_RECOVERY_KEY — change the passphrase as soon as possible
 ```
+
 
 Once unsealed, immediately set a new passphrase and remove the recovery key from
 the environment:
