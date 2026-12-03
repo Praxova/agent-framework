@@ -7,9 +7,9 @@ Prerequisites:
 2. An agent created in Admin Portal with LLM service account configured
 3. API key created for the agent
 4. Environment variables set:
-   - LUCID_ADMIN_URL (e.g., http://localhost:5000)
-   - LUCID_API_KEY (the API key created for the agent)
-   - LUCID_AGENT_NAME (name of the agent in Admin Portal)
+   - PRAXOVA_ADMIN_URL (e.g., http://localhost:5000)
+   - PRAXOVA_API_KEY (the API key created for the agent)
+   - PRAXOVA_AGENT_NAME (name of the agent in Admin Portal)
 
 Usage:
     python scripts/test_admin_integration.py
@@ -44,16 +44,16 @@ def check_environment():
     print_header("Environment Check")
     
     required_vars = {
-        'LUCID_ADMIN_URL': os.environ.get('LUCID_ADMIN_URL'),
-        'LUCID_API_KEY': os.environ.get('LUCID_API_KEY'),
-        'LUCID_AGENT_NAME': os.environ.get('LUCID_AGENT_NAME'),
+        'PRAXOVA_ADMIN_URL': os.environ.get('PRAXOVA_ADMIN_URL'),
+        'PRAXOVA_API_KEY': os.environ.get('PRAXOVA_API_KEY'),
+        'PRAXOVA_AGENT_NAME': os.environ.get('PRAXOVA_AGENT_NAME'),
     }
     
     all_set = True
     for var, value in required_vars.items():
         if value:
             # Mask sensitive values
-            display_value = value if var != 'LUCID_API_KEY' else f"{value[:10]}...{value[-4:]}" if len(value) > 14 else "***"
+            display_value = value if var != 'PRAXOVA_API_KEY' else f"{value[:10]}...{value[-4:]}" if len(value) > 14 else "***"
             print(f"  {var}: {display_value}")
         else:
             print(f"  {var}: NOT SET")
@@ -62,9 +62,9 @@ def check_environment():
     if not all_set:
         print("\n  ERROR: Missing required environment variables.")
         print("  Please set the following before running tests:")
-        print("    export LUCID_ADMIN_URL=http://localhost:5000")
-        print("    export LUCID_API_KEY=lk_your_api_key_here")
-        print("    export LUCID_AGENT_NAME=your-agent-name")
+        print("    export PRAXOVA_ADMIN_URL=http://localhost:5000")
+        print("    export PRAXOVA_API_KEY=lk_your_api_key_here")
+        print("    export PRAXOVA_AGENT_NAME=your-agent-name")
         return False
     
     return True
@@ -184,7 +184,7 @@ def test_ollama_driver(llm_config):
         # Test a simple prompt
         print("\n  Testing inference with simple prompt...")
         agent = Agent(prompt_driver=driver)
-        result = agent.run("Say 'Hello from Lucid!' and nothing else.")
+        result = agent.run("Say 'Hello from Praxova!' and nothing else.")
         
         response = result.output_task.output.value if hasattr(result.output_task.output, 'value') else str(result.output_task.output)
         print_result("Run test prompt", True)
@@ -225,7 +225,7 @@ def test_openai_driver(llm_config):
         # Test a simple prompt
         print("\n  Testing inference with simple prompt...")
         agent = Agent(prompt_driver=driver)
-        result = agent.run("Say 'Hello from Lucid!' and nothing else.")
+        result = agent.run("Say 'Hello from Praxova!' and nothing else.")
         
         response = result.output_task.output.value if hasattr(result.output_task.output, 'value') else str(result.output_task.output)
         print_result("Run test prompt", True)
@@ -266,7 +266,7 @@ def test_anthropic_driver(llm_config):
         # Test a simple prompt
         print("\n  Testing inference with simple prompt...")
         agent = Agent(prompt_driver=driver)
-        result = agent.run("Say 'Hello from Lucid!' and nothing else.")
+        result = agent.run("Say 'Hello from Praxova!' and nothing else.")
         
         response = result.output_task.output.value if hasattr(result.output_task.output, 'value') else str(result.output_task.output)
         print_result("Run test prompt", True)
@@ -325,7 +325,7 @@ def test_full_agent(config):
         
         # Create agent with Praxova identity ruleset
         ruleset = Ruleset(
-            name="Praxova IT Agent",
+            name="Praxova Agent Framework",
             rules=[
                 Rule("You are Praxova, an AI-powered IT helpdesk assistant."),
                 Rule("You help resolve IT support tickets autonomously."),
@@ -358,7 +358,7 @@ def test_full_agent(config):
 def main():
     """Run all integration tests."""
     print("\n" + "="*60)
-    print(" LUCID IT AGENT - Admin Integration Tests")
+    print(" PRAXOVA IT AGENT - Admin Integration Tests")
     print(f" {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("="*60)
     

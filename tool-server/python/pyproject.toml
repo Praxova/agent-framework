@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "lucid-tool-server"
+name = "praxova-tool-server"
 version = "0.1.0"
-description = "Tool server for Lucid IT Agent"
+description = "Tool server for Praxova Agent Framework"
 requires-python = ">=3.10"
 license = {text = "Apache-2.0"}
 authors = [

@@ -2,7 +2,7 @@
 
 Agent authentication:
 1. Generate an API key for this agent in the Admin Portal (API Keys page)
-2. Set LUCID_API_KEY=<key> in the agent's environment (.env file or docker-compose)
+2. Set PRAXOVA_API_KEY=<key> in the agent's environment (.env file or docker-compose)
 3. The agent uses this key for all portal API calls (credentials, heartbeats, approvals)
 """
 from __future__ import annotations
@@ -31,7 +31,7 @@ class ConfigLoader:
         Args:
             admin_portal_url: Base URL of Admin Portal (e.g., http://localhost:5000)
             agent_name: Name of the agent to load
-            api_key: API key for portal authentication (from LUCID_API_KEY env var)
+            api_key: API key for portal authentication (from PRAXOVA_API_KEY env var)
         """
         self.admin_portal_url = admin_portal_url.rstrip('/')
         self.agent_name = agent_name
@@ -216,7 +216,7 @@ class ConfigLoader:
 
             if not result.get("password"):
                 logger.warning("Database credential storage used but no password found. "
-                               "Set LUCID_API_KEY for portal fetch, or "
+                               "Set PRAXOVA_API_KEY for portal fetch, or "
                                "set SERVICENOW_PASSWORD env var as fallback.")
             logger.info("Credentials resolved via environment variable fallback")
             return result

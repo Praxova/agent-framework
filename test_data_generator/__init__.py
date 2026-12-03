@@ -1,4 +1,4 @@
-"""Praxova IT Agent — Test Data Generator
+"""Praxova Agent Framework — Test Data Generator
 
 A framework for generating realistic IT helpdesk tickets for:
 - E2E agent testing

@@ -50,7 +50,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 # Create FastAPI app
 app = FastAPI(
-    title="Lucid IT Agent - Tool Server",
+    title="Praxova Agent Framework - Tool Server",
     description="HTTP API for IT automation tools (Active Directory, file systems, etc.)",
     version="0.1.0",
     lifespan=lifespan,
@@ -77,7 +77,7 @@ async def root() -> dict[str, str]:
         Dictionary with service name and version.
     """
     return {
-        "service": "Lucid IT Agent - Tool Server",
+        "service": "Praxova Agent Framework - Tool Server",
         "version": "0.1.0",
         "docs": "/docs",
     }

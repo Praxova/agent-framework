@@ -34,7 +34,7 @@ class CertScanRunner:
         self.scan_interval = scan_interval
         self.heartbeat_interval = heartbeat_interval
 
-        api_key = os.environ.get("LUCID_API_KEY", "")
+        api_key = os.environ.get("PRAXOVA_API_KEY", "")
         self._portal = CertPortalClient(portal_url, api_key=api_key)
 
         self._tool_server_url = os.environ.get(

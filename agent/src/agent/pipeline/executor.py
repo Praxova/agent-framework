@@ -327,7 +327,7 @@ class TicketExecutor:
             TicketUpdate(
                 state=TicketState.IN_PROGRESS,
                 assigned_to=self.config.agent_user,
-                work_notes="Ticket claimed by Praxova IT Agent for automated processing.",
+                work_notes="Ticket claimed by Praxova Agent Framework for automated processing.",
             ),
         )
 
@@ -346,7 +346,7 @@ class TicketExecutor:
         """
         logger.info(f"Escalating ticket {ticket.number}: {reason}")
 
-        work_note = f"""Praxova IT Agent could not automatically resolve this ticket.
+        work_note = f"""Praxova Agent Framework could not automatically resolve this ticket.
 
 Classification: {classification.ticket_type}
 Confidence: {classification.confidence:.2f}
@@ -382,7 +382,7 @@ This ticket has been reassigned to {self.config.escalation_group} for manual rev
         """
         try:
             work_note = (
-                f"EMERGENCY ESCALATION — Praxova IT Agent encountered an "
+                f"EMERGENCY ESCALATION — Praxova Agent Framework encountered an "
                 f"unhandled error while processing this ticket.\n\n"
                 f"Error: {type(error).__name__}: {error}\n\n"
                 f"This ticket has been escalated to {self.config.escalation_group} "
@@ -432,7 +432,7 @@ This ticket has been reassigned to {self.config.escalation_group} for manual rev
             # Close ticket if handler says to
             if result.should_close:
                 await self._connector.close_ticket(
-                    ticket.id, resolution=f"Resolved by Praxova IT Agent. {result.message}"
+                    ticket.id, resolution=f"Resolved by Praxova Agent Framework. {result.message}"
                 )
         else:
             logger.warning(

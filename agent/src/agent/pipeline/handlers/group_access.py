@@ -156,10 +156,10 @@ User {username} has been added to the {group_name} group. The new permissions sh
 
 If you have any issues accessing the requested resources, please reply to this ticket.
 
-— Praxova IT Agent"""
+— Praxova Agent Framework"""
         else:
             return f"""Your access removal request has been completed.
 
 User {username} has been removed from the {group_name} group. The change should take effect within a few minutes.
 
-— Praxova IT Agent"""
+— Praxova Agent Framework"""

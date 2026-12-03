@@ -3,9 +3,9 @@
 
 Usage:
     # Set environment variables:
-    export LUCID_ADMIN_URL=http://localhost:5000
-    export LUCID_AGENT_NAME=test-agent
-    export LUCID_API_KEY=lk_your_api_key_here  # Optional for now
+    export PRAXOVA_ADMIN_URL=http://localhost:5000
+    export PRAXOVA_AGENT_NAME=test-agent
+    export PRAXOVA_API_KEY=lk_your_api_key_here  # Optional for now
 
     # Run the test:
     python scripts/test_admin_config.py
@@ -36,9 +36,9 @@ def main():
     print("=" * 70)
 
     # Check environment variables
-    admin_url = os.environ.get("LUCID_ADMIN_URL")
-    agent_name = os.environ.get("LUCID_AGENT_NAME")
-    api_key = os.environ.get("LUCID_API_KEY")
+    admin_url = os.environ.get("PRAXOVA_ADMIN_URL")
+    agent_name = os.environ.get("PRAXOVA_AGENT_NAME")
+    api_key = os.environ.get("PRAXOVA_API_KEY")
 
     print(f"\nConfiguration:")
     print(f"  Admin Portal URL: {admin_url or '(not set)'}")
@@ -47,7 +47,7 @@ def main():
 
     if not admin_url or not agent_name:
         print("\n❌ Missing required environment variables!")
-        print("   Set LUCID_ADMIN_URL and LUCID_AGENT_NAME")
+        print("   Set PRAXOVA_ADMIN_URL and PRAXOVA_AGENT_NAME")
         return 1
 
     try:

@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────
-# Praxova IT Agent — Runtime Container
+# Praxova Agent Framework — Runtime Container
 # ─────────────────────────────────────────────────────────────────
 # Multi-stage build: install dependencies in builder, copy to slim runtime
 

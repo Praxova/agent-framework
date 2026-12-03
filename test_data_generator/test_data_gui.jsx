@@ -21,7 +21,7 @@ const TEST_USERS = [
   { username: "mrodriguez", display_name: "Mike Rodriguez", department: "Sales", role: "Regional Sales Mgr", tech_literacy: "low", style: "angry" },
 ];
 
-const DENY_LIST = ["administrator", "admin", "svc_backup", "svc_sql", "sa_deploy", "domain_admin", "svc-lucid-agent"];
+const DENY_LIST = ["administrator", "admin", "svc_backup", "svc_sql", "sa_deploy", "domain_admin", "svc-praxova-agent"];
 
 const TEST_GROUPS = [
   "Finance-ReadOnly", "Finance-Write", "Engineering-Dev", "Marketing-Team",
@@ -577,10 +577,10 @@ export default function App() {
       <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 8 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: "#e2e8f0", letterSpacing: "-0.02em" }}>
-            <span style={{ color: "#3b82f6" }}>lucid</span> test data generator
+            <span style={{ color: "#3b82f6" }}>praxova</span> test data generator
           </h1>
           <div style={{ fontSize: 11, color: "#475569", marginTop: 2 }}>
-            Praxova IT Agent · scenario registry · ticket generation · training data pipeline
+            Praxova Agent Framework · scenario registry · ticket generation · training data pipeline
           </div>
         </div>
         <div style={{ marginLeft: "auto", display: "flex", alignItems: "center", gap: 8 }}>

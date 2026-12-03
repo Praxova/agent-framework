@@ -702,7 +702,7 @@ async def list_permissions(path: str) -> FilePermissionListResponse:
     """List permissions on a path.
 
     Args:
-        path: URL-encoded path (e.g., 172.16.119.20/lucidtestshare/folder).
+        path: URL-encoded path (e.g., 172.16.119.20/praxovatestshare/folder).
                Will be converted to UNC path format.
 
     Returns:
@@ -712,8 +712,8 @@ async def list_permissions(path: str) -> FilePermissionListResponse:
         HTTPException: If operation fails.
     """
     # URL decode and fix path format
-    # Path comes in as: 172.16.119.20/lucidtestshare/folder
-    # Need to convert to: \\172.16.119.20\lucidtestshare\folder
+    # Path comes in as: 172.16.119.20/praxovatestshare/folder
+    # Need to convert to: \\172.16.119.20\praxovatestshare\folder
     #unc_path = f"\\\\{path.replace('/', '\\')}" # To fix issue with Python 3.10
     path_fixed = path.replace('/', '\\')
     unc_path = f"\\\\{path_fixed}"

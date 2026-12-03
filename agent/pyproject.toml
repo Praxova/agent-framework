@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "lucid-it-agent"
+name = "praxova-agent"
 version = "0.1.0"
 description = "AI-powered IT helpdesk automation agent"
 requires-python = ">=3.10"
@@ -52,7 +52,7 @@ dev = [
 ]
 
 [project.scripts]
-lucid-agent = "agent.runtime.cli:main"
+praxova-agent = "agent.runtime.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/agent"]

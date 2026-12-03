@@ -4,7 +4,7 @@
 Requirements:
 - Tool server running on port 8100
 - WinRM accessible on DC (172.16.119.20)
-- Test share exists: \\172.16.119.20\lucidtestshare
+- Test share exists: \\172.16.119.20\praxovatestshare
 """
 
 import asyncio
@@ -14,7 +14,7 @@ import httpx
 
 BASE_URL = "http://127.0.0.1:8100"
 TEST_USER = "luke.skywalker"
-TEST_PATH = r"\\172.16.119.20\lucidtestshare\Department1"
+TEST_PATH = r"\\172.16.119.20\praxovatestshare\Department1"
 TEST_TICKET = "INC0000003"
 
 

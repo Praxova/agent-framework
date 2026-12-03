@@ -9,7 +9,7 @@ Requirements:
 - Tool Server running on localhost:8000
 - Active Directory accessible and configured in .env
 - Test user and test group exist in AD
-- svc-lucid-agent account has group membership delegation
+- svc-praxova-agent account has group membership delegation
 
 Environment Variables:
 - TEST_USER: Username for testing (default: testuser1)
@@ -286,7 +286,7 @@ async def main():
     print("1. Tool Server running on http://localhost:8000")
     print("2. Active Directory accessible")
     print("3. Test user and group exist (set TEST_USER, TEST_GROUP env vars)")
-    print("4. svc-lucid-agent account has group membership delegation")
+    print("4. svc-praxova-agent account has group membership delegation")
     print("\nEnvironment:")
     print(f"  TEST_USER={os.getenv('TEST_USER', 'testuser1')}")
     print(f"  TEST_GROUP={os.getenv('TEST_GROUP', 'Test-Group')}")

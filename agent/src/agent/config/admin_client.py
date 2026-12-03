@@ -183,32 +183,32 @@ class AdminPortalClient:
         """Initialize Admin Portal client.
 
         Args:
-            base_url: Base URL of Admin Portal API. Defaults to LUCID_ADMIN_URL env var.
-            agent_name: Name of the agent. Defaults to LUCID_AGENT_NAME env var.
-            api_key: API key for authentication. Defaults to LUCID_API_KEY env var.
+            base_url: Base URL of Admin Portal API. Defaults to PRAXOVA_ADMIN_URL env var.
+            agent_name: Name of the agent. Defaults to PRAXOVA_AGENT_NAME env var.
+            api_key: API key for authentication. Defaults to PRAXOVA_API_KEY env var.
             timeout: Request timeout in seconds.
 
         Raises:
             ValueError: If required configuration is missing.
         """
-        self.base_url = (base_url or os.environ.get("LUCID_ADMIN_URL", "")).rstrip("/")
-        self.agent_name = agent_name or os.environ.get("LUCID_AGENT_NAME", "")
-        self.api_key = api_key or os.environ.get("LUCID_API_KEY", "")
+        self.base_url = (base_url or os.environ.get("PRAXOVA_ADMIN_URL", "")).rstrip("/")
+        self.agent_name = agent_name or os.environ.get("PRAXOVA_AGENT_NAME", "")
+        self.api_key = api_key or os.environ.get("PRAXOVA_API_KEY", "")
         self.timeout = timeout
 
         if not self.base_url:
             raise ValueError(
-                "Admin Portal URL not configured. Set LUCID_ADMIN_URL environment variable."
+                "Admin Portal URL not configured. Set PRAXOVA_ADMIN_URL environment variable."
             )
 
         if not self.agent_name:
             raise ValueError(
-                "Agent name not configured. Set LUCID_AGENT_NAME environment variable."
+                "Agent name not configured. Set PRAXOVA_AGENT_NAME environment variable."
             )
 
         if not self.api_key:
             logger.warning(
-                "API key not configured. Set LUCID_API_KEY for authenticated requests."
+                "API key not configured. Set PRAXOVA_API_KEY for authenticated requests."
             )
 
         # Build headers

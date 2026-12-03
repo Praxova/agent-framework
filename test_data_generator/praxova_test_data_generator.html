@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Lucid Test Data Generator</title>
+<title>Praxova Test Data Generator</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -41,7 +41,7 @@ var TEST_USERS=[
 {username:"pjones",display_name:"Patricia Jones",department:"Accounting",tech_literacy:"low",style:"rambling"},
 {username:"mrodriguez",display_name:"Mike Rodriguez",department:"Sales",tech_literacy:"low",style:"angry"}
 ];
-var DENY_LIST=["administrator","admin","svc_backup","svc_sql","sa_deploy","domain_admin","svc-lucid-agent"];
+var DENY_LIST=["administrator","admin","svc_backup","svc_sql","sa_deploy","domain_admin","svc-praxova-agent"];
 var TEST_GROUPS=["Finance-ReadOnly","Finance-Write","Engineering-Dev","Marketing-Team","HR-Confidential","IT-Helpdesk","IT-Admins","VPN-Users","RemoteDesktop-Users","Project-Alpha","Old-Project-Team","Sales-Team","Accounting-Reports","Executive-Shared"];
 var TEST_SHARES=["\\\\fileserver\\finance\\Q4-Reports","\\\\fileserver\\finance\\budgets","\\\\fileserver\\shared\\project-alpha","\\\\fileserver\\shared\\team-docs","\\\\fileserver\\projects\\active","\\\\fileserver\\hr\\policies","\\\\fileserver\\hr\\onboarding","\\\\nas01\\departments\\marketing\\campaigns","\\\\nas01\\departments\\marketing\\brand","\\\\fileserver\\it\\scripts","\\\\fileserver\\executive\\board-materials","\\\\fileserver\\accounting\\ap-invoices"];
 
@@ -254,8 +254,8 @@ var s1=useState("Overview"),tab=s1[0],setTab=s1[1];
 return h("div",{style:{minHeight:"100vh",backgroundColor:"#0f1219",color:"#e2e8f0",padding:"24px 32px"}},
 h("div",{style:{display:"flex",alignItems:"center",gap:16,marginBottom:8}},
 h("div",null,
-h("h1",{style:{margin:0,fontSize:20,fontWeight:700,letterSpacing:"-0.02em"}},h("span",{style:{color:"#3b82f6"}},"lucid")," test data generator"),
-h("div",{style:{fontSize:11,color:"#475569",marginTop:2}},"Praxova IT Agent \u2014 scenario registry \u2014 ticket generation \u2014 training pipeline")),
+h("h1",{style:{margin:0,fontSize:20,fontWeight:700,letterSpacing:"-0.02em"}},h("span",{style:{color:"#3b82f6"}},"praxova")," test data generator"),
+h("div",{style:{fontSize:11,color:"#475569",marginTop:2}},"Praxova Agent Framework \u2014 scenario registry \u2014 ticket generation \u2014 training pipeline")),
 h("div",{style:{marginLeft:"auto",display:"flex",alignItems:"center",gap:8}},
 h("div",{style:{width:8,height:8,borderRadius:"50%",backgroundColor:"#22c55e"}}),
 h("span",{style:{fontSize:11,color:"#64748b"}},"15 users \u00b7 14 groups \u00b7 12 shares"))),

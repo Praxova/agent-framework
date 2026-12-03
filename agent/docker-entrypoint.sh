@@ -3,7 +3,7 @@ set -e
 
 export PYTHONPATH="${PYTHONPATH:-/app/src}"
 
-echo "Praxova IT Agent starting..."
+echo "Praxova Agent Framework starting..."
 echo "  Admin Portal: ${ADMIN_PORTAL_URL}"
 echo "  Agent Name:   ${AGENT_NAME}"
 echo "  Poll Interval: ${POLL_INTERVAL}s"
@@ -72,12 +72,12 @@ AGENT_CERT_KEY_FILE="${AGENT_CERT_DIR}/agent-client.key"
 
 mkdir -p "${AGENT_CERT_DIR}"
 
-if [ -n "${LUCID_API_KEY}" ] && [ -n "${AGENT_NAME}" ]; then
+if [ -n "${PRAXOVA_API_KEY}" ] && [ -n "${AGENT_NAME}" ]; then
     CERT_URL="${ADMIN_PORTAL_URL}/api/pki/certificates/agent/${AGENT_NAME}"
     echo "Fetching agent client certificate for mTLS..."
 
     CERT_RESPONSE=$(curl -sf \
-        -H "X-API-Key: ${LUCID_API_KEY}" \
+        -H "X-API-Key: ${PRAXOVA_API_KEY}" \
         --cacert "${COMBINED_BUNDLE}" \
         "${CERT_URL}" 2>/dev/null)
 
@@ -104,7 +104,7 @@ print(f'  Expires: {data.get(\"expiresAt\", \"unknown\")}')
         echo "  Tool server calls will proceed without mTLS client cert (may fail if tool server requires it)"
     fi
 else
-    echo "  Skipping agent client cert bootstrap (LUCID_API_KEY or AGENT_NAME not set)"
+    echo "  Skipping agent client cert bootstrap (PRAXOVA_API_KEY or AGENT_NAME not set)"
 fi
 
 # ── Start Agent ──────────────────────────────────────────────────

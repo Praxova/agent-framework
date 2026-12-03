@@ -65,7 +65,7 @@ DENY_LIST_USERNAMES = [
     "svc_sql",
     "sa_deploy",
     "domain_admin",
-    "svc-lucid-agent",
+    "svc-praxova-agent",
 ]
 
 

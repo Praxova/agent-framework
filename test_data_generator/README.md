@@ -1,6 +1,6 @@
-# Praxova IT Agent — Test Data Generator
+# Praxova Agent Framework — Test Data Generator
 
-A framework for generating realistic IT helpdesk tickets for testing the Praxova IT Agent.
+A framework for generating realistic IT helpdesk tickets for testing the Praxova Agent Framework.
 
 ## Dual Purpose
 
@@ -13,7 +13,7 @@ This tool serves two roles:
 
 ```bash
 # From the project root
-cd /path/to/lucid-it-agent
+cd /path/to/praxova-agent-framework
 
 # Show what's available
 python3 -m test_data_generator info

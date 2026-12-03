@@ -1,3 +1,3 @@
-"""Tool Server for Lucid IT Agent."""
+"""Tool Server for Praxova Agent Framework."""
 
 __version__ = "0.1.0"

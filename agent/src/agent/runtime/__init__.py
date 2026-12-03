@@ -1,4 +1,4 @@
-"""Praxova IT Agent workflow runtime."""
+"""Praxova Agent Framework workflow runtime."""
 from .models import (
     AgentExport,
     WorkflowExportInfo,

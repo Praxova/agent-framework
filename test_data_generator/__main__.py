@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI for the Praxova IT Agent Test Data Generator.
+"""CLI for the Praxova Agent Framework Test Data Generator.
 
 Usage:
     # Show registry summary
@@ -193,7 +193,7 @@ def cmd_cleanup(args: argparse.Namespace) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Lucid IT Agent — Test Data Generator",
+        description="Praxova Agent Framework — Test Data Generator",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     subparsers = parser.add_subparsers(dest="command", help="Command to run")

@@ -154,4 +154,4 @@ Your temporary password is: {temp_password}
 
 Please log in and change your password immediately. If you have any issues, reply to this ticket.
 
-— Praxova IT Agent"""
+— Praxova Agent Framework"""

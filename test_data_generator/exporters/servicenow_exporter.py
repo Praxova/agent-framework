@@ -62,12 +62,12 @@ class ServiceNowExporter:
     def from_env(cls, assignment_group: str = "Help Desk") -> ServiceNowExporter:
         """Create exporter from environment variables.
 
-        Checks SERVICENOW_*, LUCID_SERVICENOW_*, and SNOW_* prefixes.
+        Checks SERVICENOW_*, PRAXOVA_SERVICENOW_*, and SNOW_* prefixes.
         """
         def _env(key: str, default: str = "") -> str:
             return (
                 os.environ.get(f"SERVICENOW_{key}")
-                or os.environ.get(f"LUCID_SERVICENOW_{key}")
+                or os.environ.get(f"PRAXOVA_SERVICENOW_{key}")
                 or os.environ.get(f"SNOW_{key}")
                 or default
             )
@@ -82,7 +82,7 @@ class ServiceNowExporter:
         if not password:
             raise ValueError(
                 "ServiceNow password not set. "
-                "Set SERVICENOW_PASSWORD, LUCID_SERVICENOW_PASSWORD, or SNOW_PASSWORD"
+                "Set SERVICENOW_PASSWORD, PRAXOVA_SERVICENOW_PASSWORD, or SNOW_PASSWORD"
             )
 
         return cls(instance, username, password, assignment_group)

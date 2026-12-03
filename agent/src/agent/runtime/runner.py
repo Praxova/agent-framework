@@ -70,7 +70,7 @@ class AgentRunner:
         self.heartbeat_interval = heartbeat_interval
 
         # API key for portal authentication
-        self._api_key = os.environ.get("LUCID_API_KEY", "")
+        self._api_key = os.environ.get("PRAXOVA_API_KEY", "")
 
         self._running = False
         self._config_loader: ConfigLoader | None = None
@@ -129,8 +129,8 @@ class AgentRunner:
                 logger.info("Portal client configured with API key authentication")
             else:
                 logger.warning(
-                    "No LUCID_API_KEY set — portal calls will be unauthenticated. "
-                    "Set LUCID_API_KEY for credential fetch, heartbeats, and approvals."
+                    "No PRAXOVA_API_KEY set — portal calls will be unauthenticated. "
+                    "Set PRAXOVA_API_KEY for credential fetch, heartbeats, and approvals."
                 )
             self._portal_client = httpx.AsyncClient(
                 headers=headers, timeout=10.0

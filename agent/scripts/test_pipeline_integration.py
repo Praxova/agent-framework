@@ -43,7 +43,7 @@ async def create_test_ticket(connector: ServiceNowConnector, ticket_type: str) -
         },
         "group_add": {
             "short_description": "Need access to Contributors group - TEST",
-            "description": "Please add han.solo to the LucidTest-Contributors group. He needs access for the new project. (TEST TICKET)",
+            "description": "Please add han.solo to the PraxovaTest-Contributors group. He needs access for the new project. (TEST TICKET)",
         },
         "unknown": {
             "short_description": "Printer not working - TEST",

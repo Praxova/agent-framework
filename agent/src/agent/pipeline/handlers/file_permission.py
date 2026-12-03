@@ -152,4 +152,4 @@ The new permissions should be active within a few minutes. You may need to log o
 
 If you have any issues accessing the requested location, please reply to this ticket.
 
-— Praxova IT Agent"""
+— Praxova Agent Framework"""

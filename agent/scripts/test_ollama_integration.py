@@ -206,7 +206,7 @@ def test_agent_with_rules() -> bool:
         it_support_rules = Ruleset(
             name="IT Support Agent",
             rules=[
-                Rule("You are an IT support agent named 'Lucid'"),
+                Rule("You are an IT support agent named 'Praxova'"),
                 Rule("Always be professional and helpful"),
                 Rule("Keep responses concise"),
             ]
@@ -228,12 +228,12 @@ def test_agent_with_rules() -> bool:
         
         output = result.output_task.output.value if result.output_task.output else "No output"
         
-        # Check if the agent identifies as Lucid
-        mentions_lucid = "lucid" in output.lower()
+        # Check if the agent identifies as Praxova
+        mentions_praxova = "praxova" in output.lower()
         
         print_result("Ruleset execution", True, f"Completed in {elapsed:.2f}s")
         print(f"       Response: {output[:200]}...")
-        print_result("Agent identifies as 'Lucid'", mentions_lucid)
+        print_result("Agent identifies as 'Praxova'", mentions_praxova)
         
         return True  # Rules test passes even if name isn't perfect
         
@@ -247,7 +247,7 @@ def test_agent_with_rules() -> bool:
 def main() -> int:
     """Run all integration tests."""
     print("\n" + "=" * 60)
-    print("   LUCID IT AGENT - Integration Test Suite")
+    print("   PRAXOVA IT AGENT - Integration Test Suite")
     print("=" * 60)
     
     results = []

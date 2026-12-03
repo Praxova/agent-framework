@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """
-ServiceNow Test Ticket Generator for Praxova IT Agent E2E Testing.
+ServiceNow Test Ticket Generator for Praxova Agent Framework E2E Testing.
 
 Creates test incidents in a ServiceNow PDI instance with various
 ticket types to exercise different workflow paths.
 
 Automatically loads .env file from the project root if python-dotenv
-is installed. Also checks both SERVICENOW_* and LUCID_SERVICENOW_*
+is installed. Also checks both SERVICENOW_* and PRAXOVA_SERVICENOW_*
 env var prefixes.
 
 Usage:
@@ -105,14 +105,14 @@ def _env(key: str, default: str = "") -> str:
 
     Checks in order:
       1. SERVICENOW_{key}       (standard)
-      2. LUCID_SERVICENOW_{key} (project .env convention)
+      2. PRAXOVA_SERVICENOW_{key} (project .env convention)
       3. SNOW_{key}             (common shorthand)
 
     Returns default if none found.
     """
     return (
         os.environ.get(f"SERVICENOW_{key}")
-        or os.environ.get(f"LUCID_SERVICENOW_{key}")
+        or os.environ.get(f"PRAXOVA_SERVICENOW_{key}")
         or os.environ.get(f"SNOW_{key}")
         or default
     )
@@ -483,7 +483,7 @@ def do_cleanup(client: ServiceNowTestClient, group_id: str):
             number = t.get("number", "???")
             if sys_id:
                 try:
-                    client.close_incident(sys_id, close_notes="Lucid E2E test cleanup")
+                    client.close_incident(sys_id, close_notes="Praxova E2E test cleanup")
                     print(f"  ✓  Closed {number}")
                     closed_count += 1
                 except Exception as e:
@@ -498,7 +498,7 @@ def do_cleanup(client: ServiceNowTestClient, group_id: str):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="ServiceNow Test Ticket Generator for Praxova IT Agent",
+        description="ServiceNow Test Ticket Generator for Praxova Agent Framework",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Scenarios:
@@ -511,9 +511,9 @@ Scenarios:
   not_it_ticket            Non-IT request (classify as unknown → escalate)
 
 Environment variables (checked in order):
-  SERVICENOW_INSTANCE / LUCID_SERVICENOW_INSTANCE / SNOW_INSTANCE
-  SERVICENOW_USERNAME / LUCID_SERVICENOW_USERNAME / SNOW_USERNAME
-  SERVICENOW_PASSWORD / LUCID_SERVICENOW_PASSWORD / SNOW_PASSWORD
+  SERVICENOW_INSTANCE / PRAXOVA_SERVICENOW_INSTANCE / SNOW_INSTANCE
+  SERVICENOW_USERNAME / PRAXOVA_SERVICENOW_USERNAME / SNOW_USERNAME
+  SERVICENOW_PASSWORD / PRAXOVA_SERVICENOW_PASSWORD / SNOW_PASSWORD
 
 Loads .env file automatically if python-dotenv is installed.
 
