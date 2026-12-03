@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Creates test computer objects in Active Directory for Lucid IT Agent testing.
+    Creates test computer objects in Active Directory for Praxova Agent Framework testing.
     Run this on the Domain Controller after Setup-TestEnvironment.ps1.
 .DESCRIPTION
     Creates computer objects in the IT Equipment OU with managedBy set to
@@ -19,7 +19,7 @@ $domainDN = ($Domain -split "\." | ForEach-Object { "DC=$_" }) -join ","
 # Ensure OU exists
 $ouPath = "OU=IT Equipment,$domainDN"
 if (-not (Get-ADOrganizationalUnit -Filter "DistinguishedName -eq '$ouPath'" -ErrorAction SilentlyContinue)) {
-    New-ADOrganizationalUnit -Name "IT Equipment" -Path $domainDN -Description "Computer objects for Lucid testing"
+    New-ADOrganizationalUnit -Name "IT Equipment" -Path $domainDN -Description "Computer objects for Praxova testing"
     Write-Host "Created OU: $ouPath" -ForegroundColor Green
 }
 
@@ -65,4 +65,4 @@ foreach ($comp in $computers) {
 
 Write-Host ""
 Write-Host "Test computers created. Luke Skywalker has 2 devices (desktop + laptop) for multi-device testing." -ForegroundColor Cyan
-Write-Host "Run the Lucid Tool Server endpoint: GET /api/v1/user/luke.skywalker/computers" -ForegroundColor Cyan
+Write-Host "Run the Praxova Tool Server endpoint: GET /api/v1/user/luke.skywalker/computers" -ForegroundColor Cyan

@@ -10,7 +10,7 @@
 #                                (e.g., http://admin-portal:5000)
 #   ADMIN_PORTAL_URL           — HTTPS URL for PKI API calls
 #                                (e.g., https://admin-portal:5001)
-#   LUCID_API_KEY              — API key for PKI certificate issuance
+#   PRAXOVA_API_KEY              — API key for PKI certificate issuance
 # ─────────────────────────────────────────────────────────────────
 set -e
 
@@ -73,10 +73,10 @@ else
     echo "Provisioning TLS certificate from portal PKI..."
 
     PORTAL_URL="${ADMIN_PORTAL_URL:-https://admin-portal:5001}"
-    API_KEY="${LUCID_API_KEY:-}"
+    API_KEY="${PRAXOVA_API_KEY:-}"
 
     if [ -z "${API_KEY}" ]; then
-        echo "ERROR: LUCID_API_KEY is not set. Cannot provision TLS certificate."
+        echo "ERROR: PRAXOVA_API_KEY is not set. Cannot provision TLS certificate."
         exit 1
     fi
 

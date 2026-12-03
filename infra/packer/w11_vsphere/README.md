@@ -230,7 +230,7 @@ Before creating a pool, you can test by converting the template back to a VM:
 | Drivers | VirtIO + QEMU Guest Agent | VMware Tools |
 | Autounattend delivery | Pre-built ISO (build-answer-iso.sh) | Packer floppy_content + templatefile() |
 | WinPE driver loading | PnpCustomizationsWinPE for VirtIO SCSI | Not needed (LSI Logic SAS is native) |
-| VDI agent | None (IT Agent demo) | Horizon Agent (silent install) |
+| VDI agent | None (Praxova agent demo) | Horizon Agent (silent install) |
 | Optimizations | configure-win11.ps1 only | configure-win11.ps1 + VMware OSOT |
 | Post-build use | OpenTofu clone → domain join | Horizon pool creation |
 

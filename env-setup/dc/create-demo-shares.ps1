@@ -161,7 +161,7 @@ New-DemoFile "$mkt\Market Research" "Buyer Persona Research.docx" 60
 New-DemoFile "$mkt\Social Media\Scheduled" "March Posts - Scheduled.xlsx" 2
 New-DemoFile "$mkt\Social Media\Published" "Feb Posts - Published.xlsx" 14
 New-DemoFile "$mkt\Website\Copy" "Homepage Copy v3.docx" 7
-New-DemoFile "$mkt\Website\Copy" "Product Page - IT Agent.docx" 5
+New-DemoFile "$mkt\Website\Copy" "Product Page - Praxova agent.docx" 5
 New-DemoFile "$mkt\Website\Copy" "Pricing Page Copy.docx" 12
 
 Write-Host "  [+] Marketing share fully created" -ForegroundColor Green

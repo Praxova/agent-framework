@@ -11,7 +11,7 @@
 #   - Disables fast startup (causes issues with domain joins in some configurations)
 #
 # What this does NOT do:
-#   - Remove Microsoft Store (Chocolatey and IT Agent may need it)
+#   - Remove Microsoft Store (Chocolatey and Praxova agent may need it)
 #   - Disable Windows Update (managed centrally or via WSUS in production)
 #   - Configure user-level settings (those belong in Group Policy or DEM)
 

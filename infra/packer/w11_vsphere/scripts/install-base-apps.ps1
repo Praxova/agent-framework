@@ -7,7 +7,7 @@
 # has them from first boot. Additional apps can be added by:
 #   - Editing this list and rebuilding the template
 #   - Using App Volumes for layered apps
-#   - Using the IT Agent (Praxova) for on-demand installs
+#   - Using the Praxova agent (Praxova) for on-demand installs
 
 Write-Host "=== Installing Base VDI Applications ==="
 

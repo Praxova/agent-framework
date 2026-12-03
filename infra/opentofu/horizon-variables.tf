@@ -1,8 +1,8 @@
 # ============================================================================
 # Variables — Horizon API Tool Server (VM 203)
 # ============================================================================
-# This server acts as an intermediary between the Praxova IT Agent and
-# the Omnissa Horizon environment. The IT Agent sends API calls to this
+# This server acts as an intermediary between the Praxova Agent Framework and
+# the Omnissa Horizon environment. The Praxova agent sends API calls to this
 # server, which in turn executes Horizon operations (reset sessions,
 # check pool status, etc.) via the Horizon REST API.
 #

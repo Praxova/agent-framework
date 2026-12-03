@@ -3,7 +3,7 @@
 # ============================================================================
 # Clones the Packer-built Ubuntu 24.04 template (9010) and configures a
 # static IP via cloud-init. This server acts as a bridge between the
-# Praxova IT Agent and the Omnissa Horizon REST API, allowing the agent
+# Praxova Agent Framework and the Omnissa Horizon REST API, allowing the agent
 # to perform helpdesk operations (reset sessions, check pool status, etc.).
 #
 # Pattern: Clone via provider, then configure cloud-init and start via
@@ -29,7 +29,7 @@ resource "proxmox_virtual_environment_vm" "horizon_tool01" {
   name        = var.horizon_tool_hostname
   node_name   = var.proxmox_node
   vm_id       = var.horizon_tool_vm_id
-  description = "Horizon API Tool Server — Praxova IT Agent intermediary"
+  description = "Horizon API Tool Server — Praxova Agent Framework intermediary"
   tags        = ["ubuntu", "horizon", "praxova"]
 
   clone {

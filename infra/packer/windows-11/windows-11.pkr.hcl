@@ -286,7 +286,7 @@ build {
   }
 
   # ── Step 5: Install Chocolatey ──
-  # Installs Chocolatey package manager. The IT Agent uses Chocolatey to install
+  # Installs Chocolatey package manager. The Praxova agent uses Chocolatey to install
   # applications on demand — no apps are pre-installed in the gold image.
   provisioner "powershell" {
     script = "scripts/install-chocolatey.ps1"

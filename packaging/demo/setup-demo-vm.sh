@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Praxova IT Agent — Demo VM Setup
+# Praxova Agent Framework — Demo VM Setup
 # =============================================================================
 # Run this on a fresh Ubuntu 24.04 LTS Server VM after the OS install completes
 # and you've logged in as your sudo user.
@@ -219,8 +219,8 @@ cat <<EOF
 
        Quick recap:
 
-         git clone <repo-url> ~/lucid-it-agent
-         cd ~/lucid-it-agent
+         git clone <repo-url> ~/praxova-agent-framework
+         cd ~/praxova-agent-framework
          cp packaging/demo/.env.demo.example .env
          chmod 600 .env
          \$EDITOR .env                          # fill in placeholders

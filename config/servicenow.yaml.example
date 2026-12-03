@@ -106,7 +106,7 @@ updates:
   
   # Close notes template
   close_notes_template: |
-    This incident was automatically resolved by Lucid IT Agent.
+    This incident was automatically resolved by Praxova Agent Framework.
     
     Actions taken:
     {actions}
@@ -164,7 +164,7 @@ pdi:
     
     # Test assignment groups
     test_groups:
-      - name: Lucid IT Agent
+      - name: Praxova Agent Framework
         description: Automated IT support queue
       - name: IT Support L2
         description: Human escalation queue

@@ -1,5 +1,5 @@
 # =============================================================================
-# lucid-it-agent — Build & Deploy Pipeline
+# praxova-agent-framework — Build & Deploy Pipeline
 # =============================================================================
 # Usage:
 #   make              → show this help
@@ -51,7 +51,7 @@ CYAN   := \033[36m
 
 .PHONY: help
 help:
-	@printf "$(BOLD)lucid-it-agent pipeline$(RESET)  TAG=$(TAG)  HOST=$(HOST)\n\n"
+	@printf "$(BOLD)praxova-agent-framework pipeline$(RESET)  TAG=$(TAG)  HOST=$(HOST)\n\n"
 	@printf "$(BOLD)CORE TARGETS$(RESET)\n"
 	@printf "  $(GREEN)make build$(RESET)               Build all images + save tarballs\n"
 	@printf "  $(GREEN)make build-skip-llm$(RESET)      Build but skip the LLM server image\n"
@@ -209,7 +209,7 @@ full: build _pre-deploy
 	@printf "  API:     https://$(HOST_IP):5000/api/health/\n"
 	@printf "\n  Next steps:\n"
 	@printf "    1. Visit portal, API Keys, New Key, Role Agent\n"
-	@printf "    2. Add LUCID_API_KEY to .env\n"
+	@printf "    2. Add PRAXOVA_API_KEY to .env\n"
 	@printf "    3. Run: make deploy-skip-llm\n"
 
 # =============================================================================

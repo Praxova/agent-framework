@@ -11,7 +11,7 @@ output "bootstrap_summary" {
       Ollama Model: ${var.ollama_model}
       Deploy Tag  : ${var.deployment_tag}
 
-      The LUCID_API_KEY has been written to ${var.remote_stack_dir}/.env
+      The PRAXOVA_API_KEY has been written to ${var.remote_stack_dir}/.env
       on the remote host and the agent has been restarted.
 
       To verify:

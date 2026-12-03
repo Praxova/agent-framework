@@ -29,7 +29,7 @@ proxmox_api_token = "<PROXMOX_API_TOKEN>"
 # ollama_ip = "10.0.0.100"
 # Admin Portal IP
 # admin_portal_ip = "10.0.0.101"
-# IT Agent IP
+# Praxova agent IP
 # it_agent_ip = "10.0.0.102"
 # Active Directory domain name
 # ad_domain = "montanifarms.com"

@@ -69,7 +69,7 @@ ssh "$BUILD_HOST" "New-Item -Path 'C:\build\praxova-toolserver' -ItemType Direct
 
 # Clean remote build dir and copy source via scp
 ssh "$BUILD_HOST" "Remove-Item -Path '${BUILD_DIR}\*' -Recurse -Force -ErrorAction SilentlyContinue"
-scp -r "${TOOL_SERVER_SRC}/src" "${TOOL_SERVER_SRC}/tests" "${TOOL_SERVER_SRC}/LucidToolServer.sln" "${BUILD_HOST}:${BUILD_DIR}/"
+scp -r "${TOOL_SERVER_SRC}/src" "${TOOL_SERVER_SRC}/tests" "${TOOL_SERVER_SRC}/Praxova.ToolServer.sln" "${BUILD_HOST}:${BUILD_DIR}/"
 
 echo "  Source synced."
 
@@ -79,7 +79,7 @@ echo "── [2/5] Building tool server (self-contained, win-x64) ────�
 
 ssh "$BUILD_HOST" "Set-Location '${BUILD_DIR}'; dotnet restore"
 
-ssh "$BUILD_HOST" "Set-Location '${BUILD_DIR}'; dotnet publish src/LucidToolServer/LucidToolServer.csproj -c ${CONFIGURATION} -r win-x64 --self-contained true -o publish/win-service"
+ssh "$BUILD_HOST" "Set-Location '${BUILD_DIR}'; dotnet publish src/Praxova.ToolServer/Praxova.ToolServer.csproj -c ${CONFIGURATION} -r win-x64 --self-contained true -o publish/win-service"
 
 echo "  Publish complete."
 
@@ -87,7 +87,7 @@ echo "  Publish complete."
 if [[ "$BUILD_MSI" == "true" ]]; then
     echo ""
     echo "── [3/5] Building MSI installer ───────────────────────────────"
-    ssh "$BUILD_HOST" "Set-Location '${BUILD_DIR}'; dotnet build src/LucidToolServer.Installer/LucidToolServer.Installer.wixproj -c ${CONFIGURATION} -o publish/msi"
+    ssh "$BUILD_HOST" "Set-Location '${BUILD_DIR}'; dotnet build src/Praxova.ToolServer.Installer/Praxova.ToolServer.Installer.wixproj -c ${CONFIGURATION} -o publish/msi"
     echo "  MSI build complete."
 
     echo ""
@@ -95,7 +95,7 @@ if [[ "$BUILD_MSI" == "true" ]]; then
 
     # Download VC++ Redistributable to bundle prereqs dir (cached across builds)
     ssh "$BUILD_HOST" "$(cat <<'PWSH'
-$prereqDir = "C:\build\praxova-toolserver\src\LucidToolServer.Bundle\prereqs"
+$prereqDir = "C:\build\praxova-toolserver\src\Praxova.ToolServer.Bundle\prereqs"
 New-Item -Path $prereqDir -ItemType Directory -Force | Out-Null
 $vcRedistPath = Join-Path $prereqDir "vc_redist.x64.exe"
 if (-not (Test-Path $vcRedistPath)) {
@@ -111,7 +111,7 @@ PWSH
 )"
 
     # Build the Bundle (bootstrapper EXE with embedded prereqs + MSI)
-    ssh "$BUILD_HOST" "Set-Location '${BUILD_DIR}'; dotnet build src/LucidToolServer.Bundle/LucidToolServer.Bundle.wixproj -c ${CONFIGURATION} -o publish/setup"
+    ssh "$BUILD_HOST" "Set-Location '${BUILD_DIR}'; dotnet build src/Praxova.ToolServer.Bundle/Praxova.ToolServer.Bundle.wixproj -c ${CONFIGURATION} -o publish/setup"
     echo "  Setup EXE bundle complete."
 else
     echo ""

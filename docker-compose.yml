@@ -1,5 +1,5 @@
 # ─────────────────────────────────────────────────────────────────
-# Praxova IT Agent — Full Stack Docker Compose
+# Praxova Agent Framework — Full Stack Docker Compose
 # ─────────────────────────────────────────────────────────────────
 # Usage:
 #   docker compose up -d                    # Start the helpdesk stack
@@ -44,7 +44,7 @@ services:
       Kestrel__Certificates__Default__Path: /app/data/certs/portal-cert.pem
       Kestrel__Certificates__Default__KeyPath: /app/data/certs/portal-key.pem
       Kestrel__Certificates__Default__ReloadOnChange: "true"
-      ConnectionStrings__DefaultConnection: "Data Source=/app/data/lucid-admin.db"
+      ConnectionStrings__DefaultConnection: "Data Source=/app/data/praxova-admin.db"
       Database__Provider: Sqlite
       PRAXOVA_AD_BIND_PASSWORD: "${PRAXOVA_AD_BIND_PASSWORD:-}"
     volumes:
@@ -52,7 +52,7 @@ services:
       - admin-logs:/app/logs
     restart: unless-stopped
     networks:
-      - lucid-net
+      - praxova-net
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:5000/api/health/"]
       interval: 15s
@@ -81,13 +81,13 @@ services:
       POLL_INTERVAL: "30"
       HEARTBEAT_INTERVAL: "60"
       LOG_LEVEL: INFO
-      LUCID_API_KEY: "${LUCID_API_KEY:-}"
+      PRAXOVA_API_KEY: "${PRAXOVA_API_KEY:-}"
       SERVICENOW_USERNAME: admin
       SERVICENOW_PASSWORD: ${SERVICENOW_PASSWORD}
       LLM_BASE_URL: https://llm:8443/v1
     restart: unless-stopped
     networks:
-      - lucid-net
+      - praxova-net
     depends_on:
       admin-portal:
         condition: service_healthy
@@ -114,12 +114,12 @@ services:
       SCAN_INTERVAL: "3600"
       HEARTBEAT_INTERVAL: "60"
       LOG_LEVEL: INFO
-      LUCID_API_KEY: "${LUCID_API_KEY:-}"
+      PRAXOVA_API_KEY: "${PRAXOVA_API_KEY:-}"
       CERT_TOOL_SERVER_URL: "http://cert-tool-server:8444"
       CERT_TOOL_API_KEY: "${CERT_TOOL_API_KEY:-}"
     restart: unless-stopped
     networks:
-      - lucid-net
+      - praxova-net
     depends_on:
       admin-portal:
         condition: service_healthy
@@ -136,7 +136,7 @@ services:
     environment:
       ADMIN_PORTAL_BOOTSTRAP_URL: http://admin-portal:5000
       ADMIN_PORTAL_URL: https://admin-portal:5001
-      LUCID_API_KEY: "${LUCID_API_KEY:-}"
+      PRAXOVA_API_KEY: "${PRAXOVA_API_KEY:-}"
     volumes:
       - llm-models:/models
       - llm-certs:/certs
@@ -149,7 +149,7 @@ services:
               capabilities: [gpu]
     restart: unless-stopped
     networks:
-      - lucid-net
+      - praxova-net
     depends_on:
       admin-portal:
         condition: service_healthy
@@ -175,7 +175,7 @@ services:
       - API_KEY=${CERT_TOOL_API_KEY:-}
       - LOG_LEVEL=INFO
     networks:
-      - lucid-net
+      - praxova-net
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8444/api/health')"]
       interval: 30s
@@ -193,6 +193,6 @@ volumes:
     name: praxova-llm-certs
 
 networks:
-  lucid-net:
+  praxova-net:
     name: praxova-network
     driver: bridge

@@ -3,7 +3,7 @@
 
 Prerequisites:
   - Admin Portal running on http://localhost:5000
-  - Fresh database (rm lucid-admin.db && dotnet run)
+  - Fresh database (rm praxova-admin.db && dotnet run)
 
 Usage:
   python scripts/test_approval_api.py [--base-url http://localhost:5000]
@@ -390,7 +390,7 @@ def main():
         print(f"  {e}")
         print()
         print("Make sure the portal is running:")
-        print("  cd admin/dotnet/src/LucidAdmin.Web && dotnet run")
+        print("  cd admin/dotnet/src/Praxova.Admin.Web && dotnet run")
         return 1
 
     suite = TestSuite()

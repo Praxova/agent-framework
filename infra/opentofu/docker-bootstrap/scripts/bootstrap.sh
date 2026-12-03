@@ -144,8 +144,8 @@ KEY_RESPONSE=$(curl -sf \
   exit 1
 }
 
-LUCID_API_KEY=$(echo "$KEY_RESPONSE" | jq -r '.plaintextKey // empty')
-if [[ -z "$LUCID_API_KEY" ]]; then
+PRAXOVA_API_KEY=$(echo "$KEY_RESPONSE" | jq -r '.plaintextKey // empty')
+if [[ -z "$PRAXOVA_API_KEY" ]]; then
   log "ERROR: API key response missing plaintextKey"
   log "Response: $KEY_RESPONSE"
   exit 1
@@ -157,7 +157,7 @@ log "  This is the only time the full key will be available."
 
 # ── Step 6: Write API key to .env ───────────────────────────────
 ENV_FILE="${STACK_DIR}/.env"
-log "Writing LUCID_API_KEY to ${ENV_FILE}..."
+log "Writing PRAXOVA_API_KEY to ${ENV_FILE}..."
 
 if [[ ! -f "$ENV_FILE" ]]; then
   log "ERROR: .env not found at ${ENV_FILE}"
@@ -165,14 +165,14 @@ if [[ ! -f "$ENV_FILE" ]]; then
   exit 1
 fi
 
-# Remove any existing LUCID_API_KEY line, then append the new one.
+# Remove any existing PRAXOVA_API_KEY line, then append the new one.
 # Handles both first-run (no key) and re-bootstrap (stale key) cases.
-if grep -q "^LUCID_API_KEY=" "$ENV_FILE" 2>/dev/null; then
-  sed -i "s|^LUCID_API_KEY=.*|LUCID_API_KEY=${LUCID_API_KEY}|" "$ENV_FILE"
-  log "  Updated existing LUCID_API_KEY entry"
+if grep -q "^PRAXOVA_API_KEY=" "$ENV_FILE" 2>/dev/null; then
+  sed -i "s|^PRAXOVA_API_KEY=.*|PRAXOVA_API_KEY=${PRAXOVA_API_KEY}|" "$ENV_FILE"
+  log "  Updated existing PRAXOVA_API_KEY entry"
 else
-  echo "LUCID_API_KEY=${LUCID_API_KEY}" >> "$ENV_FILE"
-  log "  Appended LUCID_API_KEY to .env"
+  echo "PRAXOVA_API_KEY=${PRAXOVA_API_KEY}" >> "$ENV_FILE"
+  log "  Appended PRAXOVA_API_KEY to .env"
 fi
 
 # ── Step 7: Restart agent container ─────────────────────────────

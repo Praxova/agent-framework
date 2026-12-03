@@ -19,7 +19,7 @@
     Password for all test users (mandatory SecureString, no default)
 
 .PARAMETER OUName
-    Name of the OU to create (default: LucidTest)
+    Name of the OU to create (default: PraxovaTest)
 
 .PARAMETER DataDir
     Path to CSV data directory (default: auto-detected)
@@ -44,7 +44,7 @@ param(
     [switch]$Cleanup,
     [Parameter(Mandatory)]
     [SecureString]$TestPassword,
-    [string]$OUName = "LucidTest",
+    [string]$OUName = "PraxovaTest",
     [string]$DataDir = ""
 )
 
@@ -87,7 +87,7 @@ $groupsCSV = Join-Path $DataDir "test_groups.csv"
 $sharesCSV = Join-Path $DataDir "test_shares.csv"
 
 Write-Host "═══════════════════════════════════════════" -ForegroundColor Cyan
-Write-Host " Lucid IT Agent — AD Test Environment Setup" -ForegroundColor Cyan
+Write-Host " Praxova Agent Framework — AD Test Environment Setup" -ForegroundColor Cyan
 Write-Host " Source: CSV data files (single source of truth)" -ForegroundColor Cyan
 Write-Host "═══════════════════════════════════════════" -ForegroundColor Cyan
 Write-Host ""
@@ -111,7 +111,7 @@ Write-Host ""
 # ─────────────────────────────────────────────────────────────────────
 if ($Cleanup) {
     Write-Host "CLEANUP MODE — Removing test objects..." -ForegroundColor Yellow
-    $confirm = Read-Host "Remove all Lucid test objects? (yes/no)"
+    $confirm = Read-Host "Remove all Praxova test objects? (yes/no)"
     if ($confirm -ne "yes") { Write-Host "Cancelled."; exit 0 }
 
     # Remove users
@@ -132,11 +132,11 @@ if ($Cleanup) {
 
     # Remove shares
     Write-Host "  Removing file shares..." -ForegroundColor Yellow
-    $shareName = "LucidTestShare"
+    $shareName = "PraxovaTestShare"
     if (Get-SmbShare -Name $shareName -ErrorAction SilentlyContinue) {
         Remove-SmbShare -Name $shareName -Force
     }
-    $sharePath = "C:\LucidTestShare"
+    $sharePath = "C:\PraxovaTestShare"
     if (Test-Path $sharePath) {
         Remove-Item -Path $sharePath -Recurse -Force
     }
@@ -206,7 +206,7 @@ foreach ($u in $users) {
             -Enabled $true `
             -PasswordNeverExpires $false `
             -ChangePasswordAtLogon $false `
-            -Description "Lucid IT Agent test user ($($u.department))"
+            -Description "Praxova Agent Framework test user ($($u.department))"
         Write-Host "  ✓ Created: $sam ($($u.display_name)) - $($u.department)" -ForegroundColor Gray
         $userCount++
     } else {
@@ -253,8 +253,8 @@ foreach ($g in $groups) {
 
 # Step 4: Create file share structure
 Write-Host "`n[4/4] Creating file share structure..." -ForegroundColor Cyan
-$sharePath = "C:\LucidTestShare"
-$shareName = "LucidTestShare"
+$sharePath = "C:\PraxovaTestShare"
+$shareName = "PraxovaTestShare"
 
 if (-not (Test-Path $sharePath)) {
     New-Item -Path $sharePath -ItemType Directory | Out-Null

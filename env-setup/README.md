@@ -88,23 +88,23 @@ cd env-setup\dc
 
 ### What It Creates
 
-**Users** (in OU=LucidTest,OU=Users):
+**Users** (in OU=PraxovaTest,OU=Users):
 - TestUser01 through TestUser10
 - Password: supplied by you via the mandatory `-TestPassword` parameter (no default)
 - Attributes set for testing
 
-**Groups** (in OU=LucidTest,OU=Groups):
-- LucidTest-ReadOnly
-- LucidTest-Contributors
-- LucidTest-Managers
-- LucidTest-VPNUsers
+**Groups** (in OU=PraxovaTest,OU=Groups):
+- PraxovaTest-ReadOnly
+- PraxovaTest-Contributors
+- PraxovaTest-Managers
+- PraxovaTest-VPNUsers
 
 **File Shares**:
-- \\DC\LucidTestShare (with test folder structure)
+- \\DC\PraxovaTestShare (with test folder structure)
 - Various NTFS permissions for testing
 
 **Service Account**:
-- svc-lucid-agent (for tool server)
+- svc-praxova-agent (for tool server)
 - Minimal permissions for testing
 
 ### Script parameters (dc/)

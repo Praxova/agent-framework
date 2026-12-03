@@ -1,13 +1,13 @@
 # install-chocolatey.ps1
 # =======================
 # Installs Chocolatey package manager on the Windows 11 gold image.
-# No packages are installed here — the IT Agent installs packages on demand
+# No packages are installed here — the Praxova agent installs packages on demand
 # when users request applications through the helpdesk portal.
 #
 # After this runs:
 #   - choco.exe is at C:\ProgramData\chocolatey\bin\choco.exe
 #   - PATH includes the Chocolatey bin directory (system-wide)
-#   - The IT Agent can run: choco install <package> -y --no-progress
+#   - The Praxova agent can run: choco install <package> -y --no-progress
 #
 # Chocolatey requires TLS 1.2+ for the community repository.
 
@@ -62,7 +62,7 @@ choco feature enable -n=allowGlobalConfirmation --yes
 choco feature enable -n=useRememberedArgumentsForUpgrades --yes
 
 Write-Host ""
-Write-Host "Chocolatey is ready. The IT Agent can install packages using:"
+Write-Host "Chocolatey is ready. The Praxova agent can install packages using:"
 Write-Host "  choco install <package> -y --no-progress"
 Write-Host ""
 Write-Host "=== Chocolatey installation complete ==="

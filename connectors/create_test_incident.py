@@ -38,7 +38,7 @@ async def create_test_incident(client: ServiceNowClient) -> str | None:
         # Create incident data
         incident_data = {
             "short_description": f"[TEST] Password reset request - {datetime.now().strftime('%Y-%m-%d %H:%M')}",
-            "description": "User reports they forgot their password and cannot log in to their workstation. This is a test incident created by the Lucid IT Agent connector.",
+            "description": "User reports they forgot their password and cannot log in to their workstation. This is a test incident created by the Praxova Agent Framework connector.",
             "caller_id": "admin",  # Using admin as caller for testing
             "assignment_group": "Helpdesk",
             "category": "inquiry",

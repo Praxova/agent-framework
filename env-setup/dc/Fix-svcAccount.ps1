@@ -2,7 +2,7 @@
 
 # Variables
 param(
-    [string]$ServiceAccount = "svc-lucid-agent",
+    [string]$ServiceAccount = "svc-praxova-agent",
     # DNS domain name (reference lab: montanifarms.com)
     [string]$Domain = "montanifarms.com",
     # Domain DN (default derived from -Domain, e.g. DC=montanifarms,DC=com)
@@ -18,7 +18,7 @@ $SID = New-Object System.Security.Principal.SecurityIdentifier($Account.SID)
 
 # Get the Users OU (or wherever your test users are)
 # Adjust this path if your users are in a different OU
-$TargetOU = "OU=Lucid-IT-Test,$DomainDN"
+$TargetOU = "OU=Praxova-IT-Test,$DomainDN"
 
 # Get the ACL for the OU
 $ACL = Get-Acl "AD:\$TargetOU"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ─────────────────────────────────────────────────────────────────
-# Praxova IT Agent — Development Certificate Setup
+# Praxova Agent Framework — Development Certificate Setup
 # ─────────────────────────────────────────────────────────────────
 # This script sets up locally-trusted TLS certificates for the
 # Admin Portal using mkcert. Run this once on a new dev machine.
@@ -21,7 +21,7 @@ CERT_DIR="$PROJECT_ROOT/docker/certs"
 CA_TRUST_DIR="$CERT_DIR/ca-trust"
 
 echo "═══════════════════════════════════════════════════════════"
-echo " Praxova IT Agent — Certificate Setup"
+echo " Praxova Agent Framework — Certificate Setup"
 echo "═══════════════════════════════════════════════════════════"
 echo ""
 

@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Sets up a test environment for Lucid IT Agent development.
+    Sets up a test environment for Praxova Agent Framework development.
 
 .DESCRIPTION
     This script creates test users, groups, and file shares in Active Directory
-    for use in developing and testing the Lucid IT Agent.
+    for use in developing and testing the Praxova Agent Framework.
     
-    All objects are created in a dedicated OU (LucidTest) to keep them isolated
+    All objects are created in a dedicated OU (PraxovaTest) to keep them isolated
     from production objects.
 
 .PARAMETER Cleanup
@@ -71,11 +71,11 @@ $domainNetBIOS = $domain.NetBIOSName
 
 # Set OU path if not specified
 if ([string]::IsNullOrEmpty($OUPath)) {
-    $OUPath = "OU=LucidTest,$domainDN"
+    $OUPath = "OU=PraxovaTest,$domainDN"
 }
 
 Write-Host "========================================" -ForegroundColor Cyan
-Write-Host "Lucid IT Agent - Test Environment Setup" -ForegroundColor Cyan
+Write-Host "Praxova Agent Framework - Test Environment Setup" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "Domain: $($domain.DNSRoot)" -ForegroundColor Gray
@@ -90,7 +90,7 @@ if ($Cleanup) {
     Write-Host ""
     
     # Confirm
-    $confirm = Read-Host "Are you sure you want to remove all Lucid test objects? (yes/no)"
+    $confirm = Read-Host "Are you sure you want to remove all Praxova test objects? (yes/no)"
     if ($confirm -ne "yes") {
         Write-Host "Cleanup cancelled." -ForegroundColor Yellow
         exit 0
@@ -114,7 +114,7 @@ if ($Cleanup) {
     
     # Remove service account
     Write-Host "Removing service account..." -ForegroundColor Yellow
-    Get-ADUser -Filter "SamAccountName -eq 'svc-lucid-agent'" -ErrorAction SilentlyContinue | 
+    Get-ADUser -Filter "SamAccountName -eq 'svc-praxova-agent'" -ErrorAction SilentlyContinue | 
         ForEach-Object {
             Write-Host "  Removing: $($_.SamAccountName)" -ForegroundColor Gray
             Remove-ADUser -Identity $_ -Confirm:$false
@@ -139,13 +139,13 @@ if ($Cleanup) {
     
     # Remove file share
     Write-Host "Removing file share..." -ForegroundColor Yellow
-    $shareName = "LucidTestShare"
+    $shareName = "PraxovaTestShare"
     if (Get-SmbShare -Name $shareName -ErrorAction SilentlyContinue) {
         Remove-SmbShare -Name $shareName -Force
         Write-Host "  Removed share: $shareName" -ForegroundColor Gray
     }
     
-    $sharePath = "C:\LucidTestShare"
+    $sharePath = "C:\PraxovaTestShare"
     if (Test-Path $sharePath) {
         Remove-Item -Path $sharePath -Recurse -Force
         Write-Host "  Removed folder: $sharePath" -ForegroundColor Gray
@@ -167,7 +167,7 @@ Write-Host ""
 Write-Host "[1/5] Creating Organizational Units..." -ForegroundColor Cyan
 
 $ousToCreate = @(
-    @{ Path = $OUPath; Name = "LucidTest" },
+    @{ Path = $OUPath; Name = "PraxovaTest" },
     @{ Path = "OU=Users,$OUPath"; Name = "Users" },
     @{ Path = "OU=Groups,$OUPath"; Name = "Groups" },
     @{ Path = "OU=ServiceAccounts,$OUPath"; Name = "ServiceAccounts" }
@@ -209,7 +209,7 @@ for ($i = 1; $i -le $TestUserCount; $i++) {
             -Enabled $true `
             -PasswordNeverExpires $false `
             -ChangePasswordAtLogon $false `
-            -Description "Lucid IT Agent test user"
+            -Description "Praxova Agent Framework test user"
         
         Write-Host "  Created user: $userName" -ForegroundColor Gray
     } else {
@@ -218,9 +218,9 @@ for ($i = 1; $i -le $TestUserCount; $i++) {
 }
 
 # Create service account
-$svcAccountName = "svc-lucid-agent"
+$svcAccountName = "svc-praxova-agent"
 if (-not (Get-ADUser -Filter "SamAccountName -eq '$svcAccountName'" -ErrorAction SilentlyContinue)) {
-    New-ADUser -Name "Lucid Agent Service" `
+    New-ADUser -Name "Praxova Agent Service" `
         -SamAccountName $svcAccountName `
         -UserPrincipalName "$svcAccountName@$($domain.DNSRoot)" `
         -Path "OU=ServiceAccounts,$OUPath" `
@@ -228,7 +228,7 @@ if (-not (Get-ADUser -Filter "SamAccountName -eq '$svcAccountName'" -ErrorAction
         -Enabled $true `
         -PasswordNeverExpires $true `
         -CannotChangePassword $true `
-        -Description "Service account for Lucid IT Agent tool server"
+        -Description "Service account for Praxova Agent Framework tool server"
     
     Write-Host "  Created service account: $svcAccountName" -ForegroundColor Gray
 } else {
@@ -240,11 +240,11 @@ Write-Host ""
 Write-Host "[3/5] Creating test groups..." -ForegroundColor Cyan
 
 $groupsToCreate = @(
-    @{ Name = "LucidTest-ReadOnly"; Description = "Test group - Read Only access" },
-    @{ Name = "LucidTest-Contributors"; Description = "Test group - Contributor access" },
-    @{ Name = "LucidTest-Managers"; Description = "Test group - Manager access" },
-    @{ Name = "LucidTest-VPNUsers"; Description = "Test group - VPN access" },
-    @{ Name = "LucidTest-RemoteDesktop"; Description = "Test group - Remote Desktop access" }
+    @{ Name = "PraxovaTest-ReadOnly"; Description = "Test group - Read Only access" },
+    @{ Name = "PraxovaTest-Contributors"; Description = "Test group - Contributor access" },
+    @{ Name = "PraxovaTest-Managers"; Description = "Test group - Manager access" },
+    @{ Name = "PraxovaTest-VPNUsers"; Description = "Test group - VPN access" },
+    @{ Name = "PraxovaTest-RemoteDesktop"; Description = "Test group - Remote Desktop access" }
 )
 
 foreach ($group in $groupsToCreate) {
@@ -264,16 +264,16 @@ foreach ($group in $groupsToCreate) {
 
 # Add some users to groups for testing
 Write-Host "  Adding sample memberships..." -ForegroundColor Gray
-Add-ADGroupMember -Identity "LucidTest-ReadOnly" -Members "TestUser01", "TestUser02", "TestUser03" -ErrorAction SilentlyContinue
-Add-ADGroupMember -Identity "LucidTest-Contributors" -Members "TestUser04", "TestUser05" -ErrorAction SilentlyContinue
-Add-ADGroupMember -Identity "LucidTest-Managers" -Members "TestUser06" -ErrorAction SilentlyContinue
+Add-ADGroupMember -Identity "PraxovaTest-ReadOnly" -Members "TestUser01", "TestUser02", "TestUser03" -ErrorAction SilentlyContinue
+Add-ADGroupMember -Identity "PraxovaTest-Contributors" -Members "TestUser04", "TestUser05" -ErrorAction SilentlyContinue
+Add-ADGroupMember -Identity "PraxovaTest-Managers" -Members "TestUser06" -ErrorAction SilentlyContinue
 
 # Create file share
 Write-Host ""
 Write-Host "[4/5] Creating test file share..." -ForegroundColor Cyan
 
-$sharePath = "C:\LucidTestShare"
-$shareName = "LucidTestShare"
+$sharePath = "C:\PraxovaTestShare"
+$shareName = "PraxovaTestShare"
 
 if (-not (Test-Path $sharePath)) {
     New-Item -Path $sharePath -ItemType Directory | Out-Null

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =============================================================================
-# Praxova IT Agent — Pre-Demo Readiness Check
+# Praxova Agent Framework — Pre-Demo Readiness Check
 # =============================================================================
 # Run this from the project root on the demo VM. No side effects — it just
 # reads state and reports.
@@ -39,9 +39,9 @@ ADMIN_USERNAME="${ADMIN_USERNAME:-admin}"
 ADMIN_PASSWORD="${ADMIN_PASSWORD:-${PRAXOVA_ADMIN_PASSWORD:-}}"
 AGENT_NAME="${AGENT_NAME:-helpdesk-01}"
 TOOL_SERVER_URL="${TOOL_SERVER_URL:-}"
-SERVICENOW_INSTANCE="${SERVICENOW_INSTANCE:-${LUCID_SERVICENOW_INSTANCE:-https://dev341394.service-now.com}}"
-SERVICENOW_USERNAME="${SERVICENOW_USERNAME:-${LUCID_SERVICENOW_USERNAME:-admin}}"
-SERVICENOW_PASSWORD="${SERVICENOW_PASSWORD:-${LUCID_SERVICENOW_PASSWORD:-}}"
+SERVICENOW_INSTANCE="${SERVICENOW_INSTANCE:-${PRAXOVA_SERVICENOW_INSTANCE:-https://dev341394.service-now.com}}"
+SERVICENOW_USERNAME="${SERVICENOW_USERNAME:-${PRAXOVA_SERVICENOW_USERNAME:-admin}}"
+SERVICENOW_PASSWORD="${SERVICENOW_PASSWORD:-${PRAXOVA_SERVICENOW_PASSWORD:-}}"
 LLM_URL="${LLM_URL:-https://localhost:8443}"
 
 PASS=0

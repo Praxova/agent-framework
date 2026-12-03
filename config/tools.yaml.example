@@ -169,7 +169,7 @@ audit:
   enabled: true
   
   # Audit log file
-  log_file: /var/log/lucid-agent/audit.log
+  log_file: /var/log/praxova-agent/audit.log
   
   # Fields to include in audit log
   fields:

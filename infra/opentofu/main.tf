@@ -6,7 +6,7 @@
 # Architecture:
 #   Template 9000 (Packer Win2022) → dc01   (10.0.0.200) — AD DS + DNS
 #   Template 9000 (Packer Win2022) → tool01 (10.0.0.201) — Domain member
-#   LXC containers for Ollama, Admin Portal, IT Agent (TBD)
+#   LXC containers for Ollama, Admin Portal, Praxova agent (TBD)
 #
 # Build order: dc01 → (verify AD) → tool01 → (verify join)
 # Only one Windows clone builds at a time (they share .90 on first boot)

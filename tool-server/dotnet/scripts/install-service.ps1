@@ -35,7 +35,7 @@ param(
 
 $ServiceName = "PraxovaToolServer"
 $DisplayName = "Praxova Tool Server"
-$Description = "Praxova Tool Server - Provides Active Directory, file permission, and remote management operations for the IT Agent."
+$Description = "Praxova Tool Server - Provides Active Directory, file permission, and remote management operations for the Praxova agent."
 $ExePath = Join-Path $InstallPath "Praxova.ToolServer.exe"
 
 # Validate install path

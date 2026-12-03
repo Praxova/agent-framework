@@ -3,7 +3,7 @@
 **Date:** February 18, 2026
 **Template ID:** 9010
 **Build Time:** ~11 minutes
-**Project:** lucid-it-agent / infra / packer / ubuntu-docker-host
+**Project:** praxova-agent-framework / infra / packer / ubuntu-docker-host
 
 ---
 
@@ -36,7 +36,7 @@ ubuntu-docker-host/
 ## How to Build
 
 ```bash
-cd ~/Documents/lucid-it-agent/infra/packer/ubuntu-docker-host
+cd ~/projects/praxova-agent-framework/infra/packer/ubuntu-docker-host
 
 # First time only — download the proxmox plugin
 packer init .

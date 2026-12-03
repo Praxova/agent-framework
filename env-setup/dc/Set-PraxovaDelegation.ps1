@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Delegates all Praxova IT Agent AD permissions to svc-praxova-tool on OU=PraxovaTest.
+    Delegates all Praxova Agent Framework AD permissions to svc-praxova-tool on OU=PraxovaTest.
 
 .DESCRIPTION
     Grants the minimum required delegated permissions for the Praxova tool server

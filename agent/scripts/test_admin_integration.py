@@ -358,7 +358,7 @@ def test_full_agent(config):
 def main():
     """Run all integration tests."""
     print("\n" + "="*60)
-    print(" PRAXOVA IT AGENT - Admin Integration Tests")
+    print(" PRAXOVA AGENT FRAMEWORK - Admin Integration Tests")
     print(f" {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
     print("="*60)
     

@@ -87,7 +87,7 @@ variable "admin_portal_ip" {
 }
 
 variable "it_agent_ip" {
-  description = "IT Agent IP"
+  description = "Praxova agent IP"
   type        = string
   default     = "10.0.0.102"
 }

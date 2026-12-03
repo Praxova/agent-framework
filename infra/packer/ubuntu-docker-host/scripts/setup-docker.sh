@@ -46,7 +46,7 @@ docker compose version
 
 # --- Create /opt/praxova directory structure for app deployment ---
 # Tofu will populate these with docker-compose.yml and .env files
-mkdir -p /opt/praxova/{ollama,admin-portal,it-agent}
+mkdir -p /opt/praxova/{ollama,admin-portal,agent-framework}
 mkdir -p /opt/praxova/data/{ollama-models,portal-data,agent-data}
 
 echo "=== Docker CE installation complete ==="

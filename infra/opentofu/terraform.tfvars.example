@@ -110,7 +110,7 @@ dsrm_password = "<DSRM_PASSWORD>"
 # ollama_ip = "10.0.0.100"
 # Admin Portal IP
 # admin_portal_ip = "10.0.0.101"
-# IT Agent IP
+# Praxova agent IP
 # it_agent_ip = "10.0.0.102"
 # Secondary/fallback DNS server handed to cloned VMs
 # fallback_dns = "8.8.8.8"

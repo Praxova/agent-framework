@@ -1,4 +1,4 @@
-# Lucid IT Agent - Main Configuration
+# Praxova Agent Framework - Main Configuration
 # Copy this file to agent.yaml and customize for your environment
 
 # =============================================================================
@@ -66,7 +66,7 @@ logging:
   format: json
   
   # Log file (null for stdout only)
-  file: /var/log/lucid-agent/agent.log
+  file: /var/log/praxova-agent/agent.log
   
   # Rotate logs
   max_size_mb: 100

@@ -247,7 +247,7 @@ def test_agent_with_rules() -> bool:
 def main() -> int:
     """Run all integration tests."""
     print("\n" + "=" * 60)
-    print("   PRAXOVA IT AGENT - Integration Test Suite")
+    print("   PRAXOVA AGENT FRAMEWORK - Integration Test Suite")
     print("=" * 60)
     
     results = []
