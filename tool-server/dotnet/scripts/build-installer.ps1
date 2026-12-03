@@ -37,7 +37,7 @@ Write-Host "=======================================" -ForegroundColor Cyan
 # Step 1: Publish the tool server (self-contained)
 Write-Host ""
 Write-Host "[1/4] Publishing Tool Server (self-contained, win-x64)..." -ForegroundColor Yellow
-dotnet publish "$SolutionDir\src\LucidToolServer\LucidToolServer.csproj" `
+dotnet publish "$SolutionDir\src\Praxova.ToolServer\Praxova.ToolServer.csproj" `
     -c $Configuration `
     -r win-x64 `
     --self-contained true `
@@ -46,7 +46,7 @@ dotnet publish "$SolutionDir\src\LucidToolServer\LucidToolServer.csproj" `
 # Step 2: Build the MSI
 Write-Host ""
 Write-Host "[2/4] Building MSI installer..." -ForegroundColor Yellow
-dotnet build "$SolutionDir\src\LucidToolServer.Installer\LucidToolServer.Installer.wixproj" `
+dotnet build "$SolutionDir\src\Praxova.ToolServer.Installer\Praxova.ToolServer.Installer.wixproj" `
     -c $Configuration `
     -o "$PublishDir\msi"
 
@@ -55,7 +55,7 @@ if (-not $SkipBundle) {
     Write-Host ""
     Write-Host "[3/4] Downloading prerequisites..." -ForegroundColor Yellow
 
-    $prereqDir = Join-Path $SolutionDir "src\LucidToolServer.Bundle\prereqs"
+    $prereqDir = Join-Path $SolutionDir "src\Praxova.ToolServer.Bundle\prereqs"
     New-Item -Path $prereqDir -ItemType Directory -Force | Out-Null
     $vcRedistPath = Join-Path $prereqDir "vc_redist.x64.exe"
 
@@ -74,7 +74,7 @@ if (-not $SkipBundle) {
     # Step 4: Build the Setup EXE bundle
     Write-Host ""
     Write-Host "[4/4] Building Setup EXE bundle..." -ForegroundColor Yellow
-    $bundleProj = "$SolutionDir\src\LucidToolServer.Bundle\LucidToolServer.Bundle.wixproj"
+    $bundleProj = "$SolutionDir\src\Praxova.ToolServer.Bundle\Praxova.ToolServer.Bundle.wixproj"
     if (Test-Path $bundleProj) {
         dotnet build $bundleProj -c $Configuration -o "$PublishDir\setup"
     }

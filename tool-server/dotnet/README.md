@@ -1,14 +1,14 @@
 # Praxova Tool Server (.NET 8)
 
-.NET 8 implementation of the Praxova IT Agent Tool Server for native Windows/Active Directory integration.
+.NET 8 implementation of the Praxova Tool Server for native Windows/Active Directory integration.
 
 ## Project Structure
 
 ```
 tool-server/dotnet/
-├── LucidToolServer.sln             # Solution file
+├── Praxova.ToolServer.sln             # Solution file
 ├── src/
-│   └── LucidToolServer/            # Main web API project
+│   └── Praxova.ToolServer/            # Main web API project
 │       ├── Configuration/          # Configuration classes
 │       ├── Models/                 # Request/Response models
 │       │   ├── Requests/
@@ -19,7 +19,7 @@ tool-server/dotnet/
 │       ├── appsettings.json        # Configuration
 │       └── Dockerfile              # Windows container
 └── tests/
-    └── LucidToolServer.Tests/      # Unit tests
+    └── Praxova.ToolServer.Tests/      # Unit tests
         └── Services/
 ```
 
@@ -69,7 +69,7 @@ dotnet build
 dotnet test
 
 # Run application
-dotnet run --project src/LucidToolServer/LucidToolServer.csproj
+dotnet run --project src/Praxova.ToolServer/Praxova.ToolServer.csproj
 
 # Publish for deployment
 dotnet publish -c Release -o ./publish
@@ -103,7 +103,7 @@ Configuration is managed through `appsettings.json` and environment variables:
 By default, the server listens on `http://0.0.0.0:5000`, making it accessible from remote machines. To bind to a different address or port, update the `Kestrel:Endpoints:Http:Url` setting in `appsettings.json` or pass `--urls` on the command line:
 
 ```bash
-dotnet run --project src/LucidToolServer/LucidToolServer.csproj --urls "http://localhost:8080"
+dotnet run --project src/Praxova.ToolServer/Praxova.ToolServer.csproj --urls "http://localhost:8080"
 ```
 
 ## Docker
@@ -111,7 +111,7 @@ dotnet run --project src/LucidToolServer/LucidToolServer.csproj --urls "http://l
 Build Windows container:
 
 ```powershell
-docker build -t praxova-tool-server:latest -f src/LucidToolServer/Dockerfile .
+docker build -t praxova-tool-server:latest -f src/Praxova.ToolServer/Dockerfile .
 ```
 
 Run container (must be domain-joined Windows host):
@@ -171,4 +171,4 @@ Key differences from the Python implementation:
 
 ## License
 
-Part of the Praxova IT Agent project.
+Part of the Praxova Agent Framework project.

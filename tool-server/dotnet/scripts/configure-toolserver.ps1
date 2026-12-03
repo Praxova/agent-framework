@@ -1,7 +1,7 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-    Configures the Praxova IT Agent Tool Server after installation.
+    Configures the Praxova Tool Server after installation.
 
 .DESCRIPTION
     Interactive configuration wizard that sets up:
@@ -34,7 +34,7 @@ if (-not (Test-Path $settingsPath)) {
 
 Write-Host ""
 Write-Host "======================================================" -ForegroundColor Cyan
-Write-Host "  Praxova IT Agent Tool Server Configuration" -ForegroundColor Cyan
+Write-Host "  Praxova Tool Server Configuration" -ForegroundColor Cyan
 Write-Host "======================================================" -ForegroundColor Cyan
 Write-Host ""
 

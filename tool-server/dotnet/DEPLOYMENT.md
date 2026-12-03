@@ -1,4 +1,4 @@
-# Praxova IT Agent Tool Server — Deployment Guide
+# Praxova Tool Server — Deployment Guide
 
 ## Recommended: Setup EXE (PraxovaToolServer-Setup.exe)
 

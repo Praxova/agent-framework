@@ -1,7 +1,7 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-    Uninstalls the Praxova IT Agent Tool Server Windows Service.
+    Uninstalls the Praxova Tool Server Windows Service.
 #>
 
 $ServiceName = "PraxovaToolServer"

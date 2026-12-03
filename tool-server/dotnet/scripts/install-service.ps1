@@ -1,7 +1,7 @@
 #Requires -RunAsAdministrator
 <#
 .SYNOPSIS
-    Installs the Praxova IT Agent Tool Server as a Windows Service.
+    Installs the Praxova Tool Server as a Windows Service.
 
 .DESCRIPTION
     Creates a Windows Service for the Praxova Tool Server. Supports running
@@ -34,9 +34,9 @@ param(
 )
 
 $ServiceName = "PraxovaToolServer"
-$DisplayName = "Praxova IT Agent Tool Server"
-$Description = "Praxova IT Agent Tool Server - Provides Active Directory, file permission, and remote management operations for the IT Agent."
-$ExePath = Join-Path $InstallPath "LucidToolServer.exe"
+$DisplayName = "Praxova Tool Server"
+$Description = "Praxova Tool Server - Provides Active Directory, file permission, and remote management operations for the IT Agent."
+$ExePath = Join-Path $InstallPath "Praxova.ToolServer.exe"
 
 # Validate install path
 if (-not (Test-Path $ExePath)) {
