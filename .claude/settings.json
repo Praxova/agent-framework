@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build *)",
+      "Bash(dotnet test *)",
+      "Bash(dotnet restore *)",
+      "Bash(dotnet --list-sdks)",
+      "Bash(dotnet --version)",
+      "Bash(python3 -m venv .venv)",
+      "Bash(.venv/bin/pip install *)",
+      "Bash(.venv/bin/pip list *)",
+      "Bash(.venv/bin/python -m pytest *)",
+      "Bash(../.venv/bin/python -m pytest *)",
+      "Bash(../../.venv/bin/python -m pytest *)",
+      "Bash(.venv/bin/python -m black --check *)",
+      "Bash(.venv/bin/python -m ruff check *)",
+      "Bash(docker compose config -q)",
+      "Bash(docker compose config --quiet)",
+      "Bash(docker compose --profile cert config -q)",
+      "Bash(docker compose config --services)",
+      "Bash(docker compose ps *)",
+      "Bash(docker compose logs *)",
+      "Bash(docker ps *)",
+      "Bash(gitleaks detect *)",
+      "Bash(gitleaks dir *)",
+      "Bash(gitleaks version)",
+      "Bash(pre-commit run *)",
+      "Bash(tofu fmt *)",
+      "Bash(tofu validate *)",
+      "Bash(tofu plan *)",
+      "Bash(tofu version)",
+      "Bash(tofu init *)",
+      "Bash(packer fmt *)",
+      "Bash(packer validate *)",
+      "Bash(packer version)",
+      "Bash(packer init *)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git branch *)",
+      "Bash(git ls-files *)",
+      "Bash(git grep *)",
+      "Bash(git check-ignore *)",
+      "Bash(git rev-parse *)",
+      "Bash(xmllint --noout *)",
+      "Bash(jq *)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(make deploy*)",
+      "Bash(make ship)",
+      "Bash(make full)",
+      "Bash(make clean-remote)",
+      "Bash(docker compose up*)",
+      "Bash(docker compose down*)",
+      "Read(**/.env)",
+      "Edit(**/.env)",
+      "Read(**/*.tfvars)",
+      "Edit(**/*.tfvars)",
+      "Read(**/credentials.auto.pkrvars.hcl)",
+      "Edit(**/credentials.auto.pkrvars.hcl)",
+      "Read(**/credentials.pkrvars.hcl)",
+      "Edit(**/credentials.pkrvars.hcl)",
+      "Read(**/*.tfstate*)",
+      "Edit(**/*.tfstate*)",
+      "Read(**/*.pem)",
+      "Edit(**/*.pem)",
+      "Read(**/*.key)",
+      "Edit(**/*.key)"
+    ],
+    "deny": [
+      "Bash(tofu apply *)",
+      "Bash(tofu destroy *)",
+      "Bash(terraform apply *)",
+      "Bash(terraform destroy *)",
+      "Bash(packer build *)",
+      "Bash(git push --force *)",
+      "Bash(git push -f *)",
+      "Bash(git filter-repo *)",
+      "Bash(* --no-verify *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bash.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/scan-written-file.sh",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}
