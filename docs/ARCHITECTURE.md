@@ -313,7 +313,7 @@ complete audit trail.
 | `servicenow-basic` | ServiceNow API with Basic Auth |
 | `servicenow-oauth` | ServiceNow API with OAuth |
 | `llm-llamacpp` | llama.cpp local LLM (default in the v1.0 docker-compose stack) |
-| `llm-ollama` | Ollama local LLM |
+| `llm-ollama` | Ollama local LLM (portal provider only — see note below) |
 | `llm-openai` | OpenAI API |
 | `llm-anthropic` | Anthropic API |
 | `llm-azure-openai` | Azure OpenAI |
@@ -321,7 +321,16 @@ complete audit trail.
 | `ca-adcs` | AD Certificate Services (post-launch) |
 | `ca-vault-pki` | HashiCorp Vault PKI (post-launch) |
 
-### Capability Routing (ADR-007)
+> **Note (verified against code):** the portal registers the provider ids above, but the agent's
+> `DriverFactory` (`agent/src/agent/drivers/factory.py`) currently accepts only `llm-local`,
+> `llm-openai` and `llm-anthropic`. If the portal sends `llm-llamacpp` or `llm-ollama` as the
+> `providerType`, `DriverFactory` raises "Unsupported LLM provider". The default compose stack serves the model with
+> llama.cpp over TLS (`docker/llama-server`, `LLM_BASE_URL=https://llm:8443/v1`), which the agent
+> talks to through Griptape's OpenAI-compatible driver. Reconciling the ids is open work.
+
+### Capability Routing
+
+(An earlier version of this document cited "ADR-007" here. No ADR-007 was ever written; the design is described in this section and in ADR-009.)
 
 Agents request **capabilities** by name — they never reference tool servers directly.
 The `CapabilityRouter` in the agent queries the admin portal at runtime to discover
@@ -391,9 +400,14 @@ terminal step (`End` or `Escalate`).
 
 ### Human Approval Gates (ADR-013)
 
-When an `Approval` step is reached, execution **pauses** — the `WorkflowExecution`
-is persisted with status `AwaitingApproval` and the agent moves on to other tickets.
-A `PendingApproval` record is created and surfaced in the admin portal UI.
+When an `Approval` step is reached, execution **pauses**: the portal stores an
+`ApprovalRequest` (carrying a `ContextSnapshotJson` and `ResumeAfterStep`) and the agent moves on
+to other tickets. The request is surfaced in the admin portal UI.
+
+> **Implemented today:** `ApprovalRequest` and `AuditEvent`. There is **no** `WorkflowExecution`
+> entity and no `PendingApproval` entity (the latter is what `ApprovalRequest` is).
+> A persisted `WorkflowExecution` record is **planned** (ADR-019, Phase 1A); the pseudo-flow
+> below uses the planned names where marked.
 
 A human reviews the proposed action and approves or rejects. The agent's approval
 poller detects the decision and resumes the workflow from where it paused. Approval
@@ -403,8 +417,8 @@ state survives agent restarts.
 Workflow reaches Approval step
         │
         ▼
-WorkflowExecution.Status = AwaitingApproval  (persisted)
-PendingApproval record created
+[planned: WorkflowExecution.Status = AwaitingApproval]
+ApprovalRequest record created (today)
 Notification sent to reviewer
         │
         (time passes — minutes, hours, days)
@@ -487,7 +501,7 @@ are stateless — all persistent configuration lives in the portal.
 - Capability and CapabilityMapping management
 - WorkflowDefinition storage and versioning
 - Agent registration and configuration serving
-- Human approval queue (`PendingApproval` records)
+- Human approval queue (`ApprovalRequest` records)
 - Audit event log
 
 **Key REST API surface (consumed by agent and tool server):**
@@ -518,7 +532,7 @@ Praxova.Admin.Infrastructure — EF Core, ISecretsService impl, ICertificateMana
 Praxova.Admin.Web            — Blazor pages, Minimal API endpoints, DI wiring
 ```
 
-### Python Agent (Griptape 1.9.0)
+### Python Agent (Griptape 1.x)
 
 The agent runtime. Stateless between restarts — all state is in the portal database.
 
@@ -540,10 +554,9 @@ agent/src/agent/
 └── drivers/            create_prompt_driver() factory — supports all LLM providers
 ```
 
-**Griptape 1.9.0 import paths (use these, not the old 0.x paths):**
+**Griptape 1.x import paths (use these, not the old 0.x paths; `pyproject.toml` requires `>=1.8.0`):**
 ```python
-from griptape.drivers.prompt.ollama import OllamaPromptDriver
-from griptape.drivers.prompt.openai import OpenAiChatPromptDriver
+from griptape.drivers.prompt.openai import OpenAiChatPromptDriver   # also used for the local llama.cpp server
 from griptape.drivers.prompt.anthropic import AnthropicPromptDriver
 from griptape.structures import Agent, Pipeline, Workflow
 from griptape.tasks import PromptTask, ToolkitTask
@@ -618,24 +631,25 @@ WorkflowDefinition
   steps_json                ← full step graph
   is_dispatcher             ← true for the top-level dispatcher workflow
 
-WorkflowExecution
+WorkflowExecution                 ← PLANNED (ADR-019, Phase 1A) — NOT implemented today
   id, workflow_definition_id FK
   status                    ← Running, AwaitingApproval, Completed, Failed, Escalated
   context_json              ← ExecutionContext (ticket data + variables)
   current_step_id
   started_at, completed_at
 
-PendingApproval
-  id, workflow_execution_id FK
-  step_id, step_description
+ApprovalRequest                   ← implemented (this is what earlier drafts called PendingApproval)
+  id, workflow_name, step_name, agent_name, ticket_id, ticket_short_description
   proposed_action           ← human-readable description of what will happen
-  status                    ← Pending, Approved, Rejected
-  decided_by, decided_at, decision_notes
+  context_snapshot_json, resume_after_step   ← state needed to resume the workflow
+  workflow_definition_id (nullable), confidence, auto_approve_threshold, was_auto_approved
+  status                    ← ApprovalStatus (Pending, Approved, Rejected, AutoApproved, TimedOut, Cancelled)
+  decision, decided_by, decided_at, timeout_minutes, expires_at, acknowledged_at
 
-AuditEvent
-  id, timestamp, agent_id, event_type
-  workflow_execution_id FK (nullable)
-  capability, tool_server_url, result, detail_json
+AuditEvent                        ← implemented (hash-chained)
+  id, timestamp, action (AuditAction), agent_id, tool_server_id, capability_id
+  performed_by, target_resource, ticket_number, success, error_message, details_json
+  sequence_number, record_hash, previous_record_hash   ← tamper-evident chain
 ```
 
 ---
