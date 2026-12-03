@@ -1,4 +1,4 @@
-# Praxova IT Agent — Dev Quick Reference
+# Praxova Agent Framework — Dev Quick Reference
 
 > Build, deploy, and test cheat sheet for the Praxova stack.
 > Last updated: 2026-02-27
@@ -194,7 +194,7 @@ The agent authenticates to the portal using an API key. Without it, heartbeats, 
 4. Copy the plaintext key (shown only once)
 5. Add to `.env`:
    ```
-   LUCID_API_KEY=prx_xxxxxxxxxxxxxxxx
+   PRAXOVA_API_KEY=prx_xxxxxxxxxxxxxxxx
    ```
 6. Restart the agent:
    ```bash
@@ -213,10 +213,10 @@ copy it and edit the two REQUIRED placeholders:
 ```bash
 cp .env.example .env
 chmod 600 .env
-$EDITOR .env                # set LUCID_API_KEY and SERVICENOW_PASSWORD
+$EDITOR .env                # set PRAXOVA_API_KEY and SERVICENOW_PASSWORD
 ```
 
-`LUCID_API_KEY` comes from the portal UI (Settings → API Keys → Create →
+`PRAXOVA_API_KEY` comes from the portal UI (Settings → API Keys → Create →
 Agent role) — see Section 4. `SERVICENOW_PASSWORD` is the password for the
 PDI account whose username is configured in the portal UI.
 

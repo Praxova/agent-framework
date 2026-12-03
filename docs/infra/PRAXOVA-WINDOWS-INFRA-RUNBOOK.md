@@ -438,7 +438,7 @@ Total time: ~15-20 minutes.
 | TOOL01 | 10.0.0.201 | 201 | Domain member server |
 | Ollama | 10.0.0.100 | TBD | LLM service (container) |
 | Admin Portal | 10.0.0.101 | TBD | Web admin UI (container) |
-| IT Agent | 10.0.0.102 | TBD | Helpdesk agent (container) |
+| Praxova agent | 10.0.0.102 | TBD | Helpdesk agent (container) |
 
 ---
 

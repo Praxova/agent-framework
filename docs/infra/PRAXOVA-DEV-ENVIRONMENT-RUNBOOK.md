@@ -1,4 +1,4 @@
-# Praxova IT Agent — Full Dev Environment Runbook
+# Praxova Agent Framework — Full Dev Environment Runbook
 
 **Scope:** Ubuntu Docker host (Packer template) → Container build pipeline → Deployed Praxova stack  
 **Last Updated:** 2026-02-21  
@@ -39,7 +39,7 @@
 │  │  ports 5000/5001     │  │helpdesk-01       │  │port 11434     │  │
 │  │  (Blazor + REST API) │  │(Python/Griptape) │  │(LLM server)   │  │
 │  └─────────────────────┘  └──────────────────┘  └───────────────┘  │
-│                    All on lucid-net (praxova-network)                │
+│                    All on praxova-net (praxova-network)                │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -74,7 +74,7 @@ Use this when VM 9010 does not exist and you need to build the base template fro
 ### 1.1 — Set Up Packer Credentials
 
 ```bash
-cd ~/Documents/lucid-it-agent/infra/packer/ubuntu-docker-host
+cd ~/projects/praxova-agent-framework/infra/packer/ubuntu-docker-host
 
 # Create credentials file from example if it doesn't exist
 cp ubuntu-docker-host.pkrvars.hcl.example ubuntu-docker-host.pkrvars.hcl
@@ -92,7 +92,7 @@ proxmox_node     = "pia-dev"
 ### 1.2 — Initialize and Build
 
 ```bash
-cd ~/Documents/lucid-it-agent/infra/packer/ubuntu-docker-host
+cd ~/projects/praxova-agent-framework/infra/packer/ubuntu-docker-host
 
 # Make provisioner scripts executable (do this once)
 chmod +x scripts/*.sh
@@ -224,7 +224,7 @@ Expected output: Titan Xp with 12GB VRAM, CUDA 13.0, Driver 580+.
 Use this to build fresh container images from source on your workstation.
 
 ```bash
-cd ~/Documents/lucid-it-agent
+cd ~/projects/praxova-agent-framework
 
 # Build all images + save as tarballs (uses git describe for tag)
 scripts/build-containers.sh
@@ -260,7 +260,7 @@ docker compose build agent-helpdesk-01  # Agent only
 The most common development workflow. All containers run on the dev workstation.
 
 ```bash
-cd ~/Documents/lucid-it-agent
+cd ~/projects/praxova-agent-framework
 
 # Start the full stack (uses locally built images)
 docker compose up -d
@@ -294,7 +294,7 @@ Use this to test deployments on the dedicated Ubuntu Docker host with GPU passth
 ### 5.2 — Deploy
 
 ```bash
-cd ~/Documents/lucid-it-agent
+cd ~/projects/praxova-agent-framework
 
 # Full deploy (all three services)
 scripts/deploy-containers.sh packer@10.0.0.51 <TAG>
@@ -321,7 +321,7 @@ scripts/deploy-containers.sh packer@10.0.0.51 <TAG> /path/to/other.env
 When the remote host has nothing deployed:
 
 ```bash
-cd ~/Documents/lucid-it-agent
+cd ~/projects/praxova-agent-framework
 
 # Step 1: Build images
 scripts/build-containers.sh
@@ -340,7 +340,7 @@ ssh packer@10.0.0.51 "cd /opt/praxova && docker compose exec ollama ollama pull 
 # → API Keys → New Key → Name: test-agent, Role: Agent → Copy the key
 
 # Step 5: Add API key to .env and redeploy agent
-echo "LUCID_API_KEY=prx_xxxxxxxxxxxxxxxx" >> .env
+echo "PRAXOVA_API_KEY=prx_xxxxxxxxxxxxxxxx" >> .env
 scripts/deploy-containers.sh --skip-ollama packer@10.0.0.51 ${TAG}
 ```
 
@@ -354,7 +354,7 @@ Minimum required content:
 
 ```bash
 # Agent API key (from portal UI → API Keys)
-LUCID_API_KEY=prx_xxxxxxxxxxxxxxxx
+PRAXOVA_API_KEY=prx_xxxxxxxxxxxxxxxx
 
 # ServiceNow PDI credentials
 SERVICENOW_PASSWORD=<your-sn-password>
@@ -475,7 +475,7 @@ permanent. The correct fix is a one-line change in the portal's ASP.NET middlewa
 exempt `/api/pki/trust-bundle` from the HTTPS redirect. Once done, remove the three lines
 above from docker-compose.yml.
 
-**Required portal fix:** In `LucidAdmin.Web/Program.cs`, exclude the trust-bundle endpoint
+**Required portal fix:** In `Praxova.Admin.Web/Program.cs`, exclude the trust-bundle endpoint
 from `UseHttpsRedirection()`:
 
 ```csharp
@@ -582,7 +582,7 @@ Only needed when the base template itself is stale (driver updates, Ubuntu secur
 ssh root@10.0.0.2 "qm destroy 9010"
 
 # Rebuild
-cd ~/Documents/lucid-it-agent/infra/packer/ubuntu-docker-host
+cd ~/projects/praxova-agent-framework/infra/packer/ubuntu-docker-host
 packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .
 
 # Re-clone and redeploy (see Sections 2 and 5)

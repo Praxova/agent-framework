@@ -1,12 +1,14 @@
 # ADR-005: Windows-Native Tool Server with .NET and Containers
 
+> *Note: this ADR was written when the product was named "Lucid IT Agent"; it has since been renamed Praxova Agent Framework and names below are updated to match.*
+
 ## Status
 
 **Accepted** - January 2025
 
 ## Context
 
-The Lucid IT Agent tool server was initially implemented in Python running on Linux to accelerate MVP development. This approach used:
+The Praxova Agent Framework tool server was initially implemented in Python running on Linux to accelerate MVP development. This approach used:
 
 - `ldap3` library for Active Directory operations via LDAP/LDAPS
 - `pywinrm` for remote PowerShell execution to Windows servers

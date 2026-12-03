@@ -26,7 +26,7 @@ The Python agent now retrieves its complete configuration from the Admin Portal 
 
 ### 1. Enhanced API Endpoint
 
-**File**: `admin/dotnet/src/LucidAdmin.Web/Endpoints/AgentConfigurationEndpoints.cs`
+**File**: `admin/dotnet/src/Praxova.Admin.Web/Endpoints/AgentConfigurationEndpoints.cs`
 
 **Endpoint**: `GET /api/agents/{name}/configuration`
 
@@ -61,12 +61,12 @@ The Python agent now retrieves its complete configuration from the Admin Portal 
     "accountType": "basic-auth",
     "config": {
       "instanceUrl": "https://dev12345.service-now.com",
-      "username": "lucid-integration"
+      "username": "praxova-integration"
     },
     "credentialStorage": "database",
     "credentialReference": null,
     "credentials": {
-      "username": "lucid-integration",
+      "username": "praxova-integration",
       "password": "decrypted-password"
     }
   },
@@ -84,7 +84,7 @@ The Python agent now retrieves its complete configuration from the Admin Portal 
 
 ### 2. Authorization
 
-**File**: `admin/dotnet/src/LucidAdmin.Web/Authorization/AuthorizationPolicies.cs`
+**File**: `admin/dotnet/src/Praxova.Admin.Web/Authorization/AuthorizationPolicies.cs`
 
 - Added `AgentSelfAccess` policy
 - Allows `Agent` and `Admin` roles
@@ -156,9 +156,9 @@ The Python client requires these environment variables:
 
 | Variable | Description | Required |
 |----------|-------------|----------|
-| `LUCID_ADMIN_URL` | Admin Portal URL (e.g., `http://localhost:5000`) | Yes |
-| `LUCID_AGENT_NAME` | Agent name (e.g., `test-agent`) | Yes |
-| `LUCID_API_KEY` | API key for authentication (e.g., `lk_...`) | No (for now) |
+| `PRAXOVA_ADMIN_URL` | Admin Portal URL (e.g., `http://localhost:5000`) | Yes |
+| `PRAXOVA_AGENT_NAME` | Agent name (e.g., `test-agent`) | Yes |
+| `PRAXOVA_API_KEY` | API key for authentication (e.g., `lk_...`) | No (for now) |
 
 ### 3. Configuration Properties
 
@@ -191,9 +191,9 @@ The Python client requires these environment variables:
 **Usage**:
 ```bash
 # Set environment variables
-export LUCID_ADMIN_URL=http://localhost:5000
-export LUCID_AGENT_NAME=test-agent
-export LUCID_API_KEY=lk_your_api_key_here
+export PRAXOVA_ADMIN_URL=http://localhost:5000
+export PRAXOVA_AGENT_NAME=test-agent
+export PRAXOVA_API_KEY=lk_your_api_key_here
 
 # Run test
 python agent/scripts/test_admin_config.py
@@ -258,9 +258,9 @@ curl -X POST http://localhost:5000/api/agents/test-agent/runtime/heartbeat \
 ## File Reference
 
 ### .NET Files Modified/Created
-- `admin/dotnet/src/LucidAdmin.Web/Endpoints/AgentConfigurationEndpoints.cs` - **Enhanced**
-- `admin/dotnet/src/LucidAdmin.Web/Authorization/AuthorizationPolicies.cs` - **Enhanced**
-- `admin/dotnet/src/LucidAdmin.Web/Endpoints/AgentEndpoints.cs` - **Modified** (cleanup)
+- `admin/dotnet/src/Praxova.Admin.Web/Endpoints/AgentConfigurationEndpoints.cs` - **Enhanced**
+- `admin/dotnet/src/Praxova.Admin.Web/Authorization/AuthorizationPolicies.cs` - **Enhanced**
+- `admin/dotnet/src/Praxova.Admin.Web/Endpoints/AgentEndpoints.cs` - **Modified** (cleanup)
 
 ### Python Files Created/Modified
 - `agent/src/agent/config/admin_client.py` - **Replaced**

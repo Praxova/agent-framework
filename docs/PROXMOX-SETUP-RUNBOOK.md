@@ -330,10 +330,10 @@ apt install -y dotnet-sdk-8.0    # SDK for building; use dotnet-runtime-8.0 for 
 dotnet --version  # Verify: should show 8.0.x
 ```
 
-### 4.2 IT Agent (CT 102)
+### 4.2 Praxova agent (CT 102)
 ```bash
 pct create 102 local:vztmpl/ubuntu-22.04-standard_22.04-1_amd64.tar.zst \
-  --hostname it-agent \
+  --hostname agent-framework \
   --memory 2048 \
   --swap 512 \
   --cores 2 \
@@ -441,7 +441,7 @@ After all containers and VMs are up:
 [ ] CT 100 (ollama): ollama serve running, model loaded
 [ ] CT 100 (ollama): curl http://192.168.1.100:11434/api/tags returns model list
 [ ] CT 101 (admin-portal): dotnet --version returns 8.0.x
-[ ] CT 102 (it-agent): python3 --version returns 3.10+
+[ ] CT 102 (agent-framework): python3 --version returns 3.10+
 [ ] VM 200 (dc01): AD DS running, montanifarms.com domain functional
 [ ] VM 200 (dc01): Star Wars test accounts created
 [ ] VM 201 (tool-server): Domain joined, .NET tool server responding

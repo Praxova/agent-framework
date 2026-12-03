@@ -1,5 +1,7 @@
 # ADR-010: Visual Workflow Designer Architecture
 
+> *Note: this ADR was written when the product was named "Lucid IT Agent"; it has since been renamed Praxova Agent Framework and names below are updated to match.*
+
 ## Status
 Accepted
 
@@ -8,7 +10,7 @@ Accepted
 
 ## Context
 
-As Lucid IT Agent matures, we need to enable IT teams to customize agent behavior without writing Python code. The current hardcoded pipeline works for demos but doesn't scale to diverse enterprise environments where each organization has unique:
+As Praxova Agent Framework matures, we need to enable IT teams to customize agent behavior without writing Python code. The current hardcoded pipeline works for demos but doesn't scale to diverse enterprise environments where each organization has unique:
 
 - Ticket classification categories
 - Escalation rules

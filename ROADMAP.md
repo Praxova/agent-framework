@@ -1,4 +1,4 @@
-# Praxova IT Agent — Roadmap
+# Praxova Agent Framework — Roadmap
 
 This document describes what ships in the v1.0 release, what is planned for near-term
 releases, and the longer-term vision for the platform.
@@ -71,7 +71,7 @@ what exists more reliable and enterprise-ready.
   - Password policy enforcement
 - 📋 **Active Directory authentication for portal login**
   - LDAP bind authentication against the domain
-  - AD group → portal role mapping (`LucidAdmin-Admins`, `LucidAdmin-Operators`, `LucidAdmin-Viewers`)
+  - AD group → portal role mapping (`PraxovaAdmin-Admins`, `PraxovaAdmin-Operators`, `PraxovaAdmin-Viewers`)
   - Graceful fallback to local account when AD is unreachable
 - 📋 **Fix portal HTTP→HTTPS redirect on `/api/pki/trust-bundle`**
   - One-line middleware fix; removes the shared-volume workaround from docker-compose.yml
@@ -204,7 +204,7 @@ resolution.
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute to Praxova.  
-Bug reports and feature requests: [GitHub Issues](https://github.com/your-org/praxova-it-agent/issues)
+Bug reports and feature requests: [GitHub Issues](https://github.com/Praxova/agent-framework/issues)
 
 ---
 

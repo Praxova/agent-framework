@@ -1,7 +1,7 @@
 # Docker Host Setup
 
 This page covers preparing your Linux server and deploying the Praxova
-Admin Portal and IT Agent containers. By the end of this page, the portal
+Admin Portal and Praxova agent containers. By the end of this page, the portal
 will be running and accessible in your browser.
 
 **Time required:** 30–60 minutes (plus model download time if using a local LLM)
@@ -16,8 +16,8 @@ will be running and accessible in your browser.
 Clone the Praxova repository onto your Docker host:
 
 ```bash
-git clone https://github.com/praxova/praxova-it-agent.git
-cd praxova-it-agent
+git clone https://github.com/Praxova/agent-framework.git
+cd praxova-agent-framework
 ```
 
 ---
@@ -40,7 +40,7 @@ Open `.env` in a text editor and set the following values:
 PRAXOVA_UNSEAL_PASSPHRASE=your-strong-passphrase-here
 
 # Leave this blank for now — you will fill it in during portal configuration.
-LUCID_API_KEY=
+PRAXOVA_API_KEY=
 ```
 
 > **Keep your `.env` file private.** It is already excluded from version
@@ -100,7 +100,7 @@ docker run --rm -v praxova-llm-models:/models alpine ls -lh /models/
 docker compose up -d
 ```
 
-This starts the Admin Portal, IT Agent, and (if using a local LLM) the LLM
+This starts the Admin Portal, Praxova agent, and (if using a local LLM) the LLM
 server container. On first start, Docker builds the images before launching.
 The llama.cpp server image includes a full CUDA build and takes 10–15 minutes
 to compile. Subsequent starts use the Docker layer cache and are much faster.
@@ -307,7 +307,7 @@ Navigate to **API Keys → New**.
 The portal shows the key once. Copy it immediately and add it to your `.env` file:
 
 ```bash
-LUCID_API_KEY=prx_xxxxxxxxxxxxxxxxxxxxxxxx
+PRAXOVA_API_KEY=prx_xxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 Then restart the agent to pick up the key:

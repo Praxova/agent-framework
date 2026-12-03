@@ -3,7 +3,7 @@
 ## Context for the Intermediary Chat
 
 This prompt was produced by a security architecture session that designed the to-be
-security posture for Praxova IT Agent. It describes WHAT needs to exist and WHY.
+security posture for Praxova Agent Framework. It describes WHAT needs to exist and WHY.
 Your job is to compare this against the current codebase, identify the delta, and
 produce a Claude Code implementation prompt that gets from as-is to to-be.
 
@@ -490,9 +490,9 @@ portal is unsealed). Regeneration:
 
 The portal uses a three-layer architecture:
 ```
-LucidAdmin.Core           — Domain entities, interfaces, enums
-LucidAdmin.Infrastructure — EF Core, ISecretsService, ICertificateManager
-LucidAdmin.Web            — Blazor pages, Minimal API endpoints, DI wiring
+Praxova.Admin.Core           — Domain entities, interfaces, enums
+Praxova.Admin.Infrastructure — EF Core, ISecretsService, ICertificateManager
+Praxova.Admin.Web            — Blazor pages, Minimal API endpoints, DI wiring
 ```
 
 - Password hashing logic belongs in Infrastructure (it's a security service)

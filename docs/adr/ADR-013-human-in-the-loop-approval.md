@@ -1,5 +1,7 @@
 # ADR-013: Human-in-the-Loop Approval Steps
 
+> *Note: this ADR was written when the product was named "Lucid IT Agent"; it has since been renamed Praxova Agent Framework and names below are updated to match.*
+
 **Status**: Accepted — Implemented (all phases complete 2026-02-06)  
 **Date**: 2026-02-06  
 **Decision Makers**: Alton  
@@ -18,7 +20,7 @@ calls in a demo, the production conversation always goes the same way:
 
 This is entirely reasonable. The path to full automation runs through a trust-building
 phase where humans verify the agent's decisions before they're executed. Today,
-Lucid workflows run start-to-finish without pause — there's no way to insert a
+Praxova workflows run start-to-finish without pause — there's no way to insert a
 checkpoint where a human reviews and approves the agent's proposed action.
 
 The goal is a new **Approval** step type that:
@@ -482,8 +484,8 @@ entirely from the workflow in the designer.
 
 **Goal**: ApprovalRequest entity, database migration, API endpoints.
 
-1. Create `ApprovalRequest` entity in `LucidAdmin.Core`
-2. Add `DbSet<ApprovalRequest>` to `LucidDbContext`
+1. Create `ApprovalRequest` entity in `Praxova.Admin.Core`
+2. Add `DbSet<ApprovalRequest>` to `PraxovaDbContext`
 3. Create EF Core migration
 4. Implement API endpoints:
    - `POST /api/approvals` (agent submits)

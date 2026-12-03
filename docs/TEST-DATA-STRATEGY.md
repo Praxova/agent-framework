@@ -297,7 +297,7 @@ organization:
 
   service_accounts:
     - username: svc-praxova-agent
-      description: "Praxova IT Agent service account"
+      description: "Praxova Agent Framework service account"
       ou: "OU=Service Accounts,DC=montanifarms,DC=com"
     - username: svc-praxova-ldap
       description: "Praxova LDAP bind account"

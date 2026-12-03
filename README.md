@@ -1,4 +1,6 @@
-# Praxova IT Agent
+# Praxova Agent Framework
+
+> *Formerly Lucid IT Agent.*
 
 > ⚠️ **Beta Release** — This project is functional but under active development. APIs and configuration formats may change before v1.0 stable. Use in production at your own risk.
 
@@ -6,7 +8,7 @@ An AI-powered IT helpdesk automation platform that autonomously resolves Level 1
 
 ## Overview
 
-Praxova IT Agent monitors your IT ticket queue, classifies incoming tickets using LLM-powered analysis, and automatically resolves common IT requests — while keeping humans in the loop for sensitive actions.
+Praxova Agent Framework monitors your IT ticket queue, classifies incoming tickets using LLM-powered analysis, and automatically resolves common IT requests — while keeping humans in the loop for sensitive actions.
 
 **What it automates today:**
 
@@ -80,8 +82,8 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full system design details.
 
 ```bash
 # Clone the repository
-git clone https://github.com/Praxova/it-agent.git
-cd it-agent
+git clone https://github.com/Praxova/agent-framework.git
+cd agent-framework
 
 # Copy and configure environment
 cp .env.example .env
@@ -98,7 +100,7 @@ docker compose up -d
 
 ### Tool Server (Windows)
 
-The tool server runs as a Windows Service on a domain-joined machine. Install using the provided MSI from the [Releases](https://github.com/Praxova/it-agent/releases) page, then provision certificates:
+The tool server runs as a Windows Service on a domain-joined machine. Install using the provided MSI from the [Releases](https://github.com/Praxova/agent-framework/releases) page, then provision certificates:
 
 ```powershell
 # On the domain-joined tool server machine
@@ -139,7 +141,7 @@ See [docs/DEV-QUICKREF.md](docs/DEV-QUICKREF.md) for the full development quick 
 ## Project Structure
 
 ```
-it-agent/
+agent-framework/
 ├── agent/              # Python/Griptape agent
 ├── admin/              # Blazor Server admin portal
 ├── connectors/         # Queue connectors (ServiceNow, etc.)
@@ -167,7 +169,7 @@ See [ROADMAP.md](ROADMAP.md) for the full roadmap. Current status:
 
 ## Contributing
 
-Bug reports and feature requests: [GitHub Issues](https://github.com/Praxova/it-agent/issues)
+Bug reports and feature requests: [GitHub Issues](https://github.com/Praxova/agent-framework/issues)
 
 Contributions welcome. Please open an issue before submitting a PR for significant changes so we can discuss the approach first.
 
@@ -178,9 +180,9 @@ Apache License 2.0 — See [LICENSE](LICENSE) for details.
 ## Support
 
 - **Documentation**: [docs/](docs/)
-- **Issues**: [GitHub Issues](https://github.com/Praxova/it-agent/issues)
+- **Issues**: [GitHub Issues](https://github.com/Praxova/agent-framework/issues)
 - **Commercial Support**: [support@praxova.ai](mailto:support@praxova.ai)
 
 ---
 
-*Praxova IT Agent is open source software. Commercial support and implementation services available from [Praxova](https://praxova.ai).*
+*Praxova Agent Framework is open source software. Commercial support and implementation services available from [Praxova](https://praxova.ai).*

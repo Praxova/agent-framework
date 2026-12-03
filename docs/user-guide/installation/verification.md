@@ -64,7 +64,7 @@ Running in daemon mode. Polling every 30s.
 ```
 
 If you see authentication errors or "portal unavailable" messages, confirm
-the `LUCID_API_KEY` in your `.env` file matches the key you created in the
+the `PRAXOVA_API_KEY` in your `.env` file matches the key you created in the
 portal, then restart the agent:
 
 ```bash
@@ -247,7 +247,7 @@ Your installation is ready for production use.
 | Symptom | Where to Look |
 |---------|---------------|
 | Component not healthy | [Docker Host Setup](docker-host.md) — check logs for errors |
-| Agent not polling | Confirm `LUCID_API_KEY` in `.env`, restart agent |
+| Agent not polling | Confirm `PRAXOVA_API_KEY` in `.env`, restart agent |
 | Workflows missing | Restart portal, watch for seeder log messages |
 | Ticket not picked up | Confirm assignment group name matches exactly — case-sensitive |
 | Classification wrong or low confidence | Normal during initial deployment — see [Classification and Training](../configuration/classification.md) |

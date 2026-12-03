@@ -15,7 +15,7 @@
   - If missing: `sudo apt install libldap-2.5-0`
 - [x] Confirm portal builds clean:
   ```bash
-  cd ~/Documents/lucid-it-agent/admin/dotnet
+  cd ~/projects/praxova-agent-framework/admin/dotnet
   dotnet build
   ```
   Expected: `Build succeeded. 0 Warning(s) 0 Error(s)`
@@ -24,19 +24,19 @@
 
 - [x] Run the setup script:
   ```powershell
-  cd \\path\to\lucid-it-agent\admin\dotnet\scripts
-  .\Setup-LucidAdminGroups.ps1 -TestUsers @{
+  cd \\path\to\praxova-agent-framework\admin\dotnet\scripts
+  .\Setup-PraxovaAdminGroups.ps1 -TestUsers @{
       Admins = @("luke.skywalker")
       Operators = @("han.solo")
       Viewers = @("leia.organa")
   }
   ```
-- [x] Verify groups exist: `Get-ADGroup -Filter 'Name -like "LucidAdmin-*"' | Select Name`
+- [x] Verify groups exist: `Get-ADGroup -Filter 'Name -like "PraxovaAdmin-*"' | Select Name`
 - [x] Verify membership:
   ```powershell
-  Get-ADGroupMember "LucidAdmin-Admins" | Select SamAccountName
-  Get-ADGroupMember "LucidAdmin-Operators" | Select SamAccountName
-  Get-ADGroupMember "LucidAdmin-Viewers" | Select SamAccountName
+  Get-ADGroupMember "PraxovaAdmin-Admins" | Select SamAccountName
+  Get-ADGroupMember "PraxovaAdmin-Operators" | Select SamAccountName
+  Get-ADGroupMember "PraxovaAdmin-Viewers" | Select SamAccountName
   ```
 
 ### Fresh Database
@@ -45,7 +45,7 @@ Delete the existing DB to test from scratch. This is critical — seeding behavi
 only triggers on a missing admin user or default password.
 
 ```bash
-rm -f ~/Documents/lucid-it-agent/admin/dotnet/src/LucidAdmin.Web/lucid-admin.db
+rm -f ~/projects/praxova-agent-framework/admin/dotnet/src/Praxova.Admin.Web/praxova-admin.db
 ```
 
 ---
@@ -55,7 +55,7 @@ rm -f ~/Documents/lucid-it-agent/admin/dotnet/src/LucidAdmin.Web/lucid-admin.db
 ### Start portal with AD disabled (default)
 
 ```bash
-cd ~/Documents/lucid-it-agent/admin/dotnet/src/LucidAdmin.Web
+cd ~/projects/praxova-agent-framework/admin/dotnet/src/Praxova.Admin.Web
 dotnet run
 ```
 
@@ -94,7 +94,7 @@ Login again as `admin`/`admin` (you'll be back at change-password).
 | 3 | Current: `admin`, New: `Testpassword1`, Confirm: `Testpassword1` → Submit | Error: "special character" | [x] |
 | 4 | Current: `admin`, New: `admin`, Confirm: `admin` → Submit | Error: "cannot be 'admin'" | [x] | -> Actually got 'new passowrd must be different'
 | 5 | Current: `admin`, New: `Admin12345!!`, Confirm: `Admin12345!!` → Submit | Error: "cannot be the same as your username" (case-insensitive) | [ ] | -> THIS WAS ALLOWED
-| 6 | Current: `admin`, New: `<ADMIN_PASSWORD>`, Confirm: `LucidAdmin2025!` → Submit | Error: "do not match" | [x] |
+| 6 | Current: `admin`, New: `<ADMIN_PASSWORD>`, Confirm: `PraxovaAdmin2025!` → Submit | Error: "do not match" | [x] |
 | 7 | Current: `wrongpassword`, New: `<ADMIN_PASSWORD>`, Confirm: `<ADMIN_PASSWORD>` → Submit | Error: "Current password is incorrect" | [x] |
 | 8 | Current: `admin`, New: `<ADMIN_PASSWORD>`, Confirm: `<ADMIN_PASSWORD>` → Submit | Error: "must be different from current password" | [x] |
 
@@ -145,7 +145,7 @@ This tests the Program.cs logic that detects an existing admin with default pass
 |------|--------|-----------------|------|
 | 1 | Stop the portal | — | [ ] |
 | 2 | Use SQLite to check state: | — | [ ] |
-| | `sqlite3 lucid-admin.db "SELECT Username, MustChangePassword FROM Users WHERE Username='admin';"` | Should show `admin|0` (already changed) | [ ] |
+| | `sqlite3 praxova-admin.db "SELECT Username, MustChangePassword FROM Users WHERE Username='admin';"` | Should show `admin|0` (already changed) | [ ] |
 | 3 | Start the portal again | Portal starts normally (no retroactive trigger since password was changed) | [ ] |
 
 **Note:** The retroactive check only fires if `VerifyPassword("admin", hash)` returns true.
@@ -159,7 +159,7 @@ where an existing installation still has the default password.
 ### Enable AD
 
 Edit `appsettings.json` (or create `appsettings.Development.json`) at
-`~/Documents/lucid-it-agent/admin/dotnet/src/LucidAdmin.Web/`:
+`~/projects/praxova-agent-framework/admin/dotnet/src/Praxova.Admin.Web/`:
 
 ```json
 {
@@ -171,9 +171,9 @@ Edit `appsettings.json` (or create `appsettings.Development.json`) at
     "UseLdaps": false,
     "SearchBase": "DC=montanifarms,DC=com",
     "RoleMapping": {
-      "AdminGroup": "LucidAdmin-Admins",
-      "OperatorGroup": "LucidAdmin-Operators",
-      "ViewerGroup": "LucidAdmin-Viewers"
+      "AdminGroup": "PraxovaAdmin-Admins",
+      "OperatorGroup": "PraxovaAdmin-Operators",
+      "ViewerGroup": "PraxovaAdmin-Viewers"
     },
     "DefaultRole": "Viewer",
     "RequireRoleGroup": false
@@ -205,7 +205,7 @@ Restart the portal after this change.
 | Step | Action | Expected Result | Pass |
 |------|--------|-----------------|------|
 | 1 | Login with `luke.skywalker@montanifarms.com` / (AD password) | Success, redirected to home | [x] |
-| 2 | Check role displayed in UI | Should be **Admin** (member of LucidAdmin-Admins) | [x] |
+| 2 | Check role displayed in UI | Should be **Admin** (member of PraxovaAdmin-Admins) | [x] |
 | 3 | Check audit log | Login event with `method: "ActiveDirectory"` | [ ] |  <- ISSUE - NOT IMPLEMENTED YET
 
 ### T2.4 — AD User Login (Plain Username)
@@ -214,7 +214,7 @@ Restart the portal after this change.
 |------|--------|-----------------|------|
 | 1 | Log out | — | [x] |
 | 2 | Login with `han.solo` / (AD password) | Success | [x] |
-| 3 | Check role | Should be **Operator** (member of LucidAdmin-Operators) | [x] |
+| 3 | Check role | Should be **Operator** (member of PraxovaAdmin-Operators) | [x] |
 
 ### T2.5 — AD User Login (DOMAIN\user Format)
 
@@ -222,7 +222,7 @@ Restart the portal after this change.
 |------|--------|-----------------|------|
 | 1 | Log out | — | [x] |
 | 2 | Login with `MONTANIFARMS\leia.organa` / (AD password) | Success | [x] |
-| 3 | Check role | Should be **Viewer** (member of LucidAdmin-Viewers) | [x] |
+| 3 | Check role | Should be **Viewer** (member of PraxovaAdmin-Viewers) | [x] |
 
 ### T2.6 — Shadow User Records
 
@@ -258,11 +258,11 @@ Restart the portal after this change.
 
 ### T2.10 — AD User Without Role Group (DefaultRole)
 
-Requires a test AD user NOT in any LucidAdmin group (e.g., `chewbacca` or any other existing user).
+Requires a test AD user NOT in any PraxovaAdmin group (e.g., `chewbacca` or any other existing user).
 
 | Step | Action | Expected Result | Pass |
 |------|--------|-----------------|------|
-| 1 | Identify an AD user not in any LucidAdmin group | — | [x] |
+| 1 | Identify an AD user not in any PraxovaAdmin group | — | [x] |
 | 2 | Login with that user / (AD password) | Success (RequireRoleGroup=false) | [x] |
 | 3 | Check role | Should be **Viewer** (DefaultRole) | [x] |
 
@@ -273,8 +273,8 @@ Requires a test AD user NOT in any LucidAdmin group (e.g., `chewbacca` or any ot
 | 1 | Stop portal | — | [x] |
 | 2 | Edit appsettings: set `"RequireRoleGroup": true` | — | [x] |
 | 3 | Restart portal | — | [x] |
-| 4 | Login with user from T2.10 (no LucidAdmin group) | Error: "not authorized...contact your administrator" | [x] |
-| 5 | Login with `luke.skywalker` / (AD password) | Success (has LucidAdmin-Admins group) | [x] |
+| 4 | Login with user from T2.10 (no PraxovaAdmin group) | Error: "not authorized...contact your administrator" | [x] |
+| 5 | Login with `luke.skywalker` / (AD password) | Success (has PraxovaAdmin-Admins group) | [x] |
 | 6 | **Cleanup:** Reset `RequireRoleGroup` to `false` and restart | — | [x] |
 
 ### T2.12 — AD Unreachable Fallback
@@ -293,14 +293,14 @@ Requires a test AD user NOT in any LucidAdmin group (e.g., `chewbacca` or any ot
 | Step | Action | Expected Result | Pass |
 |------|--------|-----------------|------|
 | 1 | On DC, move han.solo from Operators to Admins: | — | [x] |
-| | `Remove-ADGroupMember -Identity "LucidAdmin-Operators" -Members "han.solo" -Confirm:$false` |x| |
-| | `Add-ADGroupMember -Identity "LucidAdmin-Admins" -Members "han.solo"` |x| |
+| | `Remove-ADGroupMember -Identity "PraxovaAdmin-Operators" -Members "han.solo" -Confirm:$false` |x| |
+| | `Add-ADGroupMember -Identity "PraxovaAdmin-Admins" -Members "han.solo"` |x| |
 | 2 | Login as `han.solo` | Success | [x] |
 | 3 | Check role | Should now be **Admin** (updated from AD groups) | [x] |
 | 4 | Check Users page — han.solo's role | Updated to Admin | [x] |
 | 5 | **Cleanup:** move han.solo back: | — | [x] |
-| | `Remove-ADGroupMember -Identity "LucidAdmin-Admins" -Members "han.solo" -Confirm:$false` |x| |
-| | `Add-ADGroupMember -Identity "LucidAdmin-Operators" -Members "han.solo"` |x| |
+| | `Remove-ADGroupMember -Identity "PraxovaAdmin-Admins" -Members "han.solo" -Confirm:$false` |x| |
+| | `Add-ADGroupMember -Identity "PraxovaAdmin-Operators" -Members "han.solo"` |x| |
 
 ---
 
@@ -313,7 +313,7 @@ Requires a test AD user NOT in any LucidAdmin group (e.g., `chewbacca` or any ot
 | 1 | Login as admin, navigate to Settings → Active Directory | Page loads | [x] |
 | 2 | Verify green "enabled" banner | "Active Directory authentication is enabled for domain montanifarms.com" | [x] |
 | 3 | Verify Connection Settings card | Shows 172.16.119.20, port 389, search base, LDAPS=No | [x] |
-| 4 | Verify Role Mapping card | LucidAdmin-Admins→Admin (red), Operators→Operator (warning), Viewers→Viewer (blue) | [x] |
+| 4 | Verify Role Mapping card | PraxovaAdmin-Admins→Admin (red), Operators→Operator (warning), Viewers→Viewer (blue) | [x] |
 | 5 | Click "Test Connection" button | Green alert with latency | [x] |
 | 6 | Verify "Role Refresh Behavior" section | Explains next-login behavior | [x] |
 
@@ -427,6 +427,6 @@ sudo iptables -D OUTPUT -d 172.16.119.20 -j DROP 2>/dev/null
 # Edit appsettings.json → RequireRoleGroup: false → restart portal
 
 # Restore han.solo to Operators if T2.13 cleanup was missed (on DC)
-# Remove-ADGroupMember -Identity "LucidAdmin-Admins" -Members "han.solo" -Confirm:$false
-# Add-ADGroupMember -Identity "LucidAdmin-Operators" -Members "han.solo"
+# Remove-ADGroupMember -Identity "PraxovaAdmin-Admins" -Members "han.solo" -Confirm:$false
+# Add-ADGroupMember -Identity "PraxovaAdmin-Operators" -Members "han.solo"
 ```

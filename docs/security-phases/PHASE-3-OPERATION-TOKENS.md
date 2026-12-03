@@ -3,7 +3,7 @@
 ## Context for the Intermediary Chat
 
 This prompt was produced by a security architecture session that designed the to-be
-security posture for Praxova IT Agent. It describes WHAT needs to exist and WHY.
+security posture for Praxova Agent Framework. It describes WHAT needs to exist and WHY.
 Your job is to compare this against the current codebase, identify the delta, and
 produce a Claude Code implementation prompt that gets from as-is to to-be.
 

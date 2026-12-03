@@ -42,9 +42,9 @@ These entities support the visual workflow designer, rules editor, and examples 
 ### Ruleset
 
 ```csharp
-// LucidAdmin.Core/Entities/Ruleset.cs
+// Praxova.Admin.Core/Entities/Ruleset.cs
 
-namespace LucidAdmin.Core.Entities;
+namespace Praxova.Admin.Core.Entities;
 
 /// <summary>
 /// A collection of rules that define behavioral constraints for agent workflows.
@@ -119,9 +119,9 @@ public enum RulesetCategory
 ### Rule
 
 ```csharp
-// LucidAdmin.Core/Entities/Rule.cs
+// Praxova.Admin.Core/Entities/Rule.cs
 
-namespace LucidAdmin.Core.Entities;
+namespace Praxova.Admin.Core.Entities;
 
 /// <summary>
 /// An individual rule within a ruleset.
@@ -174,9 +174,9 @@ public class Rule : BaseEntity
 ### ExampleSet
 
 ```csharp
-// LucidAdmin.Core/Entities/ExampleSet.cs
+// Praxova.Admin.Core/Entities/ExampleSet.cs
 
-namespace LucidAdmin.Core.Entities;
+namespace Praxova.Admin.Core.Entities;
 
 /// <summary>
 /// A collection of few-shot examples for training the LLM classifier.
@@ -223,9 +223,9 @@ public class ExampleSet : BaseEntity
 ### Example
 
 ```csharp
-// LucidAdmin.Core/Entities/Example.cs
+// Praxova.Admin.Core/Entities/Example.cs
 
-namespace LucidAdmin.Core.Entities;
+namespace Praxova.Admin.Core.Entities;
 
 /// <summary>
 /// A single few-shot example for classifier training.
@@ -281,9 +281,9 @@ public class Example : BaseEntity
 ### WorkflowDefinition
 
 ```csharp
-// LucidAdmin.Core/Entities/WorkflowDefinition.cs
+// Praxova.Admin.Core/Entities/WorkflowDefinition.cs
 
-namespace LucidAdmin.Core.Entities;
+namespace Praxova.Admin.Core.Entities;
 
 /// <summary>
 /// A visual workflow definition that can be edited in the designer.
@@ -354,9 +354,9 @@ public class WorkflowDefinition : BaseEntity
 ### WorkflowStep
 
 ```csharp
-// LucidAdmin.Core/Entities/WorkflowStep.cs
+// Praxova.Admin.Core/Entities/WorkflowStep.cs
 
-namespace LucidAdmin.Core.Entities;
+namespace Praxova.Admin.Core.Entities;
 
 /// <summary>
 /// A single step/node in a workflow.
@@ -445,9 +445,9 @@ public enum WorkflowStepType
 ### StepTransition
 
 ```csharp
-// LucidAdmin.Core/Entities/StepTransition.cs
+// Praxova.Admin.Core/Entities/StepTransition.cs
 
-namespace LucidAdmin.Core.Entities;
+namespace Praxova.Admin.Core.Entities;
 
 /// <summary>
 /// A connection between two workflow steps.
@@ -489,9 +489,9 @@ public class StepTransition : BaseEntity
 ### Mapping Tables
 
 ```csharp
-// LucidAdmin.Core/Entities/WorkflowRulesetMapping.cs
+// Praxova.Admin.Core/Entities/WorkflowRulesetMapping.cs
 
-namespace LucidAdmin.Core.Entities;
+namespace Praxova.Admin.Core.Entities;
 
 /// <summary>
 /// Links a ruleset to a workflow (applies to all steps).
@@ -511,9 +511,9 @@ public class WorkflowRulesetMapping : BaseEntity
     public Ruleset? Ruleset { get; set; }
 }
 
-// LucidAdmin.Core/Entities/StepRulesetMapping.cs
+// Praxova.Admin.Core/Entities/StepRulesetMapping.cs
 
-namespace LucidAdmin.Core.Entities;
+namespace Praxova.Admin.Core.Entities;
 
 /// <summary>
 /// Links a ruleset to a specific workflow step.

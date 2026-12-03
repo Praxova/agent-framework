@@ -3,7 +3,7 @@
 ## Context for the Intermediary Chat
 
 This prompt was produced by a security architecture session that designed the to-be
-security posture for Praxova IT Agent. It describes WHAT needs to exist and WHY.
+security posture for Praxova Agent Framework. It describes WHAT needs to exist and WHY.
 Your job is to compare this against the current codebase, identify the delta, and
 produce a Claude Code implementation prompt that gets from as-is to to-be.
 
@@ -118,7 +118,7 @@ codebase where details matter.
 
    # Agent API key for portal authentication.
    # Generate in portal UI → API Keys after first login.
-   LUCID_API_KEY=
+   PRAXOVA_API_KEY=
 
    # Passphrase used to derive the master encryption key via Argon2id.
    # The portal uses this to unseal the secrets store on startup.
@@ -144,7 +144,7 @@ codebase where details matter.
 5. Add a header comment to the file:
 
    ```bash
-   # Praxova IT Agent — Environment Configuration
+   # Praxova Agent Framework — Environment Configuration
    #
    # Copy this file to .env and fill in the required values.
    # See docs/deployment-guide.md for full configuration reference.
@@ -343,7 +343,7 @@ human-in-the-loop supervision model that is core to the product.
 
 - Portal middleware pipeline: look for `UseHttpsRedirection()` in the portal's
   startup configuration (likely `Program.cs` or a similar entry point in
-  `admin/dotnet/src/LucidAdmin.Web/`)
+  `admin/dotnet/src/Praxova.Admin.Web/`)
 - Trust bundle endpoint: search for `trust-bundle` or `pki` in the portal's
   API controllers or minimal API route definitions
 - Docker Compose: `docker-compose.yml` in the project root

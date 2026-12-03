@@ -1,6 +1,6 @@
-# What Is Praxova IT Agent?
+# What Is Praxova Agent Framework?
 
-Praxova IT Agent is an AI-powered automation platform for IT helpdesk teams. It
+Praxova Agent Framework is an AI-powered automation platform for IT helpdesk teams. It
 watches your IT ticket queue, figures out what each ticket is asking for, and
 resolves it — resetting passwords, managing group memberships, unlocking accounts,
 and adjusting file permissions — without anyone on your team needing to touch it.
@@ -87,7 +87,7 @@ A web-based control center where all configuration lives. You use it to:
 The Admin Portal runs as a Docker container on a Linux server. It is the single
 source of truth for all Praxova configuration.
 
-### IT Agent
+### Praxova agent
 
 The automation engine. It polls your ServiceNow queue, classifies tickets,
 runs workflows, and communicates results back. The agent has no credentials

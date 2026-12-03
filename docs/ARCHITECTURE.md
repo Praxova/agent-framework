@@ -1,8 +1,8 @@
-# Praxova IT Agent — Architecture
+# Praxova Agent Framework — Architecture
 
 ## System Overview
 
-Praxova IT Agent is an enterprise AI-powered IT helpdesk automation platform. It
+Praxova Agent Framework is an enterprise AI-powered IT helpdesk automation platform. It
 monitors IT ticket queues, classifies tickets using an LLM, routes them through
 configurable visual workflows with optional human approval gates, then executes
 resolutions against target systems via authenticated tool servers.
@@ -513,9 +513,9 @@ POST /api/tool-servers/{id}/heartbeat
 
 **Three-layer .NET architecture:**
 ```
-LucidAdmin.Core           — Domain entities, interfaces, enums (no external dependencies)
-LucidAdmin.Infrastructure — EF Core, ISecretsService impl, ICertificateManager impl
-LucidAdmin.Web            — Blazor pages, Minimal API endpoints, DI wiring
+Praxova.Admin.Core           — Domain entities, interfaces, enums (no external dependencies)
+Praxova.Admin.Infrastructure — EF Core, ISecretsService impl, ICertificateManager impl
+Praxova.Admin.Web            — Blazor pages, Minimal API endpoints, DI wiring
 ```
 
 ### Python Agent (Griptape 1.9.0)

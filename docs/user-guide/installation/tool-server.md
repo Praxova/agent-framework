@@ -1,7 +1,7 @@
 # Tool Server Installation
 
 The Tool Server is a Windows service that runs on your domain-joined server
-and executes Active Directory operations on behalf of the IT Agent. It is
+and executes Active Directory operations on behalf of the Praxova agent. It is
 the only Praxova component that communicates with Active Directory.
 
 **Time required:** 20–30 minutes
@@ -88,7 +88,7 @@ received its credentials from the portal. That happens in Step 4.
 
 ## Step 3 — Provision TLS Certificates
 
-Praxova secures the connection between the IT Agent and Tool Server using
+Praxova secures the connection between the Praxova agent and Tool Server using
 TLS certificates issued from the Admin Portal's internal certificate authority.
 The provisioning script handles this automatically.
 

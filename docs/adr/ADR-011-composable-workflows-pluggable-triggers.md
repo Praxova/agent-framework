@@ -1,4 +1,6 @@
 # Architecture Vision: Composable Workflows & Pluggable Triggers
+
+> *Note: this ADR was written when the product was named "Lucid IT Agent"; it has since been renamed Praxova Agent Framework and names below are updated to match.*
 # ADR-011: Evolution Toward a Modular Workflow Platform
 
 **Status**: Accepted — Implemented (E2E validated 2026-02-06)  
@@ -9,7 +11,7 @@
 
 ## 1. The Vision (Plain English)
 
-Today, the Lucid IT Agent is a ServiceNow-specific helpdesk automation tool. Every
+Today, the Praxova Agent Framework is a ServiceNow-specific helpdesk automation tool. Every
 workflow starts with "poll ServiceNow for new tickets," every agent hardcodes
 ServiceNow credentials, and every workflow type (password reset, group membership,
 file permissions) independently runs classification — even though classification
@@ -27,7 +29,7 @@ ticket, Jira issue, email, webhook, manual), and the agent configuration screen
 dynamically adapts to show the right service account pickers. The workflow defines
 *what* it needs; the agent defines *which specific credentials* to use.
 
-Together, these transform Lucid from "ServiceNow helpdesk bot" into a general-purpose
+Together, these transform Praxova from "ServiceNow helpdesk bot" into a general-purpose
 IT automation platform that can ingest work from anywhere and compose complex
 multi-step processes from reusable building blocks.
 
@@ -141,7 +143,7 @@ class ServiceNowTriggerProvider(TriggerProvider):
 
     async def acknowledge(self, item: WorkItem):
         await self.client.set_state(item.id, "2")  # In Progress
-        await self.client.add_work_note(item.id, "Picked up by Lucid IT Agent")
+        await self.client.add_work_note(item.id, "Picked up by Praxova Agent Framework")
 
     async def complete(self, item: WorkItem, result: ExecutionContext):
         await self.client.set_state(item.id, "6")  # Resolved

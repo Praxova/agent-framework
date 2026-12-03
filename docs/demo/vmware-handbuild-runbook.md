@@ -208,8 +208,8 @@ It's idempotent — re-running won't break anything. It uses `set -euo pipefail`
 ```bash
 # On the demo VM, from your home directory:
 cd ~
-git clone <repo-url> lucid-it-agent
-cd lucid-it-agent
+git clone <repo-url> praxova-agent-framework
+cd praxova-agent-framework
 sudo ./packaging/demo/setup-demo-vm.sh
 ```
 
@@ -253,7 +253,7 @@ If `docker run hello-world` works without `sudo`, you're done with Phase 3.
 ### A. Configure environment
 
 ```bash
-cd ~/lucid-it-agent
+cd ~/praxova-agent-framework
 cp .env.example .env
 chmod 600 .env
 ```
@@ -262,7 +262,7 @@ Open `.env` in your editor. You're filling in two values for now:
 
 | Variable | What to put |
 |---|---|
-| `LUCID_API_KEY` | **Leave the placeholder for now** — you'll generate this in Phase 5 and come back to fill it in. |
+| `PRAXOVA_API_KEY` | **Leave the placeholder for now** — you'll generate this in Phase 5 and come back to fill it in. |
 | `SERVICENOW_PASSWORD` | The password for the `admin` user on your ServiceNow PDI. |
 
 Everything else can stay as-is. The default unseal passphrase (set by `docker-compose.yml`, not by `.env`) is fine for a demo.
@@ -270,7 +270,7 @@ Everything else can stay as-is. The default unseal passphrase (set by `docker-co
 ### B. Build the images on the VM
 
 ```bash
-cd ~/lucid-it-agent
+cd ~/praxova-agent-framework
 scripts/build-containers.sh --skip-llm
 ```
 
@@ -342,7 +342,7 @@ login page. Default credentials: **admin / admin**.
 
 If `docker compose ps` shows `agent-helpdesk-01` as running but you see
 401 errors in `docker compose logs agent-helpdesk-01`, that's expected —
-the agent doesn't have `LUCID_API_KEY` yet. Phase 5 fixes that.
+the agent doesn't have `PRAXOVA_API_KEY` yet. Phase 5 fixes that.
 
 ---
 
@@ -438,7 +438,7 @@ Save. The portal will start sending health checks. Within ~30 seconds the status
 
 Navigate to **Capability Mappings**.
 
-The seeder ([admin/dotnet/src/LucidAdmin.Infrastructure/Data/Seeding/WorkflowSeeder.cs](../../admin/dotnet/src/LucidAdmin.Infrastructure/Data/Seeding/WorkflowSeeder.cs)) creates capability records at first boot. You're now linking them to the registered tool server.
+The seeder ([admin/dotnet/src/Praxova.Admin.Infrastructure/Data/Seeding/WorkflowSeeder.cs](../../admin/dotnet/src/Praxova.Admin.Infrastructure/Data/Seeding/WorkflowSeeder.cs)) creates capability records at first boot. You're now linking them to the registered tool server.
 
 For each AD capability (`ad-password-reset`, `ad-group-add`, `ad-group-remove`, `ad-account-unlock`, `ad-user-lookup`):
 - Tool server: `tool01`
@@ -450,7 +450,7 @@ If you skipped TOOL01 (classification-only demo), leave the capability mappings 
 
 ### E. Pre-built workflows
 
-Workflows are seeded by [WorkflowSeeder.cs](../../admin/dotnet/src/LucidAdmin.Infrastructure/Data/Seeding/WorkflowSeeder.cs). You don't need to build them by hand. Navigate to **Workflows** to confirm the dispatcher and the sub-workflows are present:
+Workflows are seeded by [WorkflowSeeder.cs](../../admin/dotnet/src/Praxova.Admin.Infrastructure/Data/Seeding/WorkflowSeeder.cs). You don't need to build them by hand. Navigate to **Workflows** to confirm the dispatcher and the sub-workflows are present:
 
 - `dispatcher` (top-level, has `is_dispatcher: true`)
 - `password-reset`
@@ -473,12 +473,12 @@ Click **Create**. The plaintext key is shown **once** — copy it immediately. F
 
 ```bash
 # Back on the VM, edit .env to put the key in:
-$EDITOR ~/lucid-it-agent/.env
+$EDITOR ~/praxova-agent-framework/.env
 
 # Replace:
-#   LUCID_API_KEY=<API_KEY_FROM_PORTAL>
+#   PRAXOVA_API_KEY=<API_KEY_FROM_PORTAL>
 # with:
-#   LUCID_API_KEY=prx_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+#   PRAXOVA_API_KEY=prx_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 # Restart the agent so it picks up the new key:
 docker restart praxova-agent-helpdesk-01
@@ -514,7 +514,7 @@ Phase 5 is done when:
 ### A. Run the readiness check
 
 ```bash
-cd ~/lucid-it-agent
+cd ~/praxova-agent-framework
 
 # The script reads .env automatically for SERVICENOW_PASSWORD.
 # Pass ADMIN_PASSWORD inline (don't put it in .env unless you're comfortable):
@@ -532,7 +532,7 @@ before continuing.
 ### B. Create test tickets
 
 ```bash
-cd ~/lucid-it-agent
+cd ~/praxova-agent-framework
 python3 -m venv .venv
 source .venv/bin/activate
 pip install httpx python-dotenv
@@ -606,7 +606,7 @@ Run this 30 minutes before the demo. Allow time for one diagnosis cycle.
 ```bash
 ssh praxova@10.0.0.50    # SSH into the demo VM
 
-cd ~/lucid-it-agent
+cd ~/praxova-agent-framework
 
 # 1. Stack is healthy
 docker compose ps                              # Everything Healthy/running
@@ -840,7 +840,7 @@ You're in the wrong directory. The script must run from the project root
 (the directory containing `docker-compose.yml`):
 
 ```bash
-cd ~/lucid-it-agent
+cd ~/praxova-agent-framework
 ./packaging/demo/verify-demo.sh
 ```
 

@@ -1,6 +1,6 @@
 # Security Overview
 
-Praxova IT Agent operates with elevated privileges across your Active Directory
+Praxova Agent Framework operates with elevated privileges across your Active Directory
 environment. It can reset passwords, modify group memberships, and change file
 permissions — automatically, on behalf of end users, based on the content of a
 ticket. That capability is the point. It is also the reason the security

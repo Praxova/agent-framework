@@ -1,4 +1,4 @@
-# Lucid IT Agent — Technical Debt Tracker
+# Praxova Agent Framework — Technical Debt Tracker
 
 > Items that are working but need proper long-term solutions.
 > Prioritized by impact and risk.
@@ -107,7 +107,7 @@ Any sub-workflow failure that doesn't match existing transition conditions will 
 **Workaround:** None — single-task processing only
 
 **Problem:**
-When a ticket contains multiple requests (e.g., "add obi-wan.kenobi to LucidTest-VPNUsers AND Department1_FileShare_Group"), the classifier picks up only the first group and the workflow executes a single action. The second group is silently ignored.
+When a ticket contains multiple requests (e.g., "add obi-wan.kenobi to PraxovaTest-VPNUsers AND Department1_FileShare_Group"), the classifier picks up only the first group and the workflow executes a single action. The second group is silently ignored.
 
 This is common in real-world IT tickets — users frequently bundle related requests into one ticket.
 
@@ -146,7 +146,7 @@ Agent cannot process software install tickets if the admin portal is down. Accep
 
 ## TD-007: Admin Portal Authentication — AD Integration and Local Account Hardening (HIGH — MVP BLOCKER)
 
-**Location:** `admin/dotnet/src/LucidAdmin.Web/` (auth middleware, login flow), `LucidAdmin.Infrastructure/Services/`
+**Location:** `admin/dotnet/src/Praxova.Admin.Web/` (auth middleware, login flow), `Praxova.Admin.Infrastructure/Services/`
 **Introduced:** Initial portal scaffold — hardcoded `admin/admin` credentials
 **Workaround:** Static username/password with no password change capability
 
@@ -166,7 +166,7 @@ The built-in local administrator account must remain permanently available — i
 **2. Active Directory Integration (new capability)**
 Operators and administrators should authenticate against the domain (montanifarms.com) using their existing AD credentials:
 - LDAP bind authentication against the domain controller
-- AD group-to-portal-role mapping (e.g., `LucidAdmin-Admins` → Admin role, `LucidAdmin-Operators` → Operator role, `LucidAdmin-Viewers` → Viewer role)
+- AD group-to-portal-role mapping (e.g., `PraxovaAdmin-Admins` → Admin role, `PraxovaAdmin-Operators` → Operator role, `PraxovaAdmin-Viewers` → Viewer role)
 - Leverage the existing `UserRole` enum (Admin, Operator, Viewer)
 - Kerberos/NTLM pass-through for domain-joined browsers (nice-to-have for MVP, not required)
 - Graceful fallback to local account when AD is unreachable
@@ -213,7 +213,7 @@ All options are transparent to the agent thanks to the pluggable driver factory 
 
 ## TD-009: Remove Tool Server API Key Field from Admin Portal UI (LOW)
 
-**Location:** Admin Portal → Tool Servers → Edit panel; `LucidAdmin.Web/Components/Pages/ToolServers/`
+**Location:** Admin Portal → Tool Servers → Edit panel; `Praxova.Admin.Web/Components/Pages/ToolServers/`
 **Introduced:** Original tool server registration design (pre-ADR-014)
 **Decision:** ADR-016 (2026-03-01) — Tool Server API Key Removal
 

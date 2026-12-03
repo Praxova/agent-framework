@@ -36,7 +36,7 @@ Available for Workloads: ~92 GB RAM, 32 threads, 1-2 GPUs
 
 ### Tier 1: Praxova Core Services (LXC Containers)
 
-These are the production services for the IT Agent system.
+These are the production services for the Praxova agent system.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
@@ -48,7 +48,7 @@ These are the production services for the IT Agent system.
 │  │                                                             │   │
 │  │  ┌─────────────┐  ┌─────────────┐  ┌─────────────┐        │   │
 │  │  │ CT 100      │  │ CT 101      │  │ CT 102      │        │   │
-│  │  │ ollama      │  │ admin-portal│  │ it-agent    │        │   │
+│  │  │ ollama      │  │ admin-portal│  │ agent-framework    │        │   │
 │  │  │             │  │             │  │             │        │   │
 │  │  │ Ubuntu 22.04│  │ Ubuntu 22.04│  │ Ubuntu 22.04│        │   │
 │  │  │ 8 cores     │  │ 2 cores     │  │ 2 cores     │        │   │
@@ -98,7 +98,7 @@ These are the production services for the IT Agent system.
 |----|------|------|-----|-----|-----|------|---------|
 | 100 | ollama | LXC | Ubuntu 22.04 | 8c | 16 GB | 20 GB | LLM inference, Titan XP GPU passthrough |
 | 101 | admin-portal | LXC | Ubuntu 22.04 | 2c | 2 GB | 10 GB | .NET 8 Blazor Server, Admin Portal + API |
-| 102 | it-agent | LXC | Ubuntu 22.04 | 2c | 2 GB | 10 GB | Python Griptape agent, ticket processing |
+| 102 | agent-framework | LXC | Ubuntu 22.04 | 2c | 2 GB | 10 GB | Python Griptape agent, ticket processing |
 | 103 | sn-connector | LXC | Ubuntu 22.04 | 1c | 1 GB | 5 GB | ServiceNow queue connector (can merge w/ 102) |
 | 104 | monitoring | LXC | Ubuntu 22.04 | 1c | 1 GB | 20 GB | Grafana + Prometheus + node_exporter |
 | 105 | docker-dev | LXC | Ubuntu 22.04 | 2c | 4 GB | 30 GB | Docker-in-LXC for dev/test, image builds |
@@ -133,7 +133,7 @@ Proxmox Bridge: vmbr0 (bridged to physical NIC)
   │
   ├── CT 100 ollama       → 192.168.10.100  (static)
   ├── CT 101 admin-portal → 192.168.10.101  (static)
-  ├── CT 102 it-agent     → 192.168.10.102  (static)
+  ├── CT 102 agent-framework     → 192.168.10.102  (static)
   ├── CT 103 sn-connector → 192.168.10.103  (static)
   ├── CT 104 monitoring   → 192.168.10.104  (static)
   ├── CT 105 docker-dev   → 192.168.10.105  (static)
@@ -142,10 +142,10 @@ Proxmox Bridge: vmbr0 (bridged to physical NIC)
   └── VM 201 tool-server  → 192.168.10.201  (static)
 
 Key network flows:
-  it-agent → ollama:11434       (LLM inference)
-  it-agent → admin-portal:5000  (configuration API)
-  it-agent → tool-server:8080   (AD operations via REST)
-  it-agent → dev341394.service-now.com (ServiceNow PDI, external)
+  agent-framework → ollama:11434       (LLM inference)
+  agent-framework → admin-portal:5000  (configuration API)
+  agent-framework → tool-server:8080   (AD operations via REST)
+  agent-framework → dev341394.service-now.com (ServiceNow PDI, external)
   admin-portal → dc01:636       (LDAPS for credential validation)
   tool-server → dc01:389/636    (AD operations, Kerberos)
   monitoring → all containers   (Prometheus scraping)
@@ -297,7 +297,7 @@ pveum user token add devops@pve agora --privsep=0
 - Download Ubuntu 22.04 container template
 - Create CT 100 (ollama) with GPU passthrough
 - Create CT 101 (admin-portal) with .NET 8
-- Create CT 102 (it-agent) with Python
+- Create CT 102 (agent-framework) with Python
 - Test inter-container networking
 
 ### Phase 3: Create Windows VMs (2-3 hours)
@@ -309,7 +309,7 @@ pveum user token add devops@pve agora --privsep=0
 ### Phase 4: Validate Praxova Stack (1-2 hours)
 - Start Ollama, pull llama3.1 model
 - Start Admin Portal, configure against new IPs
-- Start IT Agent, verify ticket classification
+- Start Praxova agent, verify ticket classification
 - End-to-end test: create ServiceNow ticket → agent processes → AD action
 
 ### Phase 5: MCP + DevOps Agent Integration (future sprint)

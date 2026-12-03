@@ -77,7 +77,7 @@ missing, expired, or wrong, every portal request returns 401 and the
 agent stops.
 ```bash
 # Check the key is set
-docker compose exec agent-helpdesk-01 printenv LUCID_API_KEY
+docker compose exec agent-helpdesk-01 printenv PRAXOVA_API_KEY
 # If empty or wrong — update .env and restart
 docker compose restart agent-helpdesk-01
 ```
@@ -307,6 +307,6 @@ docker compose logs --tail=100 agent-helpdesk-01 > agent.log
 ```
 
 Raise an issue at the
-[Praxova GitHub repository](https://github.com/praxova/praxova-it-agent/issues)
+[Praxova GitHub repository](https://github.com/Praxova/agent-framework/issues)
 with the log output and a description of what you were doing when the
 problem occurred.

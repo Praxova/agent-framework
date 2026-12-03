@@ -1,4 +1,6 @@
-# ADR-006: Lucid Admin Portal and Config Service
+# ADR-006: Praxova Admin Portal and Config Service
+
+> *Note: this ADR was written when the product was named "Lucid IT Agent"; it has since been renamed Praxova Agent Framework and names below are updated to match.*
 
 ## Status
 
@@ -6,7 +8,7 @@
 
 ## Context
 
-The Lucid IT Agent requires enterprise-grade management capabilities:
+The Praxova Agent Framework requires enterprise-grade management capabilities:
 
 1. **Distributed Tool Servers** - Organizations may deploy multiple tool servers across regions, domains, or security zones
 2. **Service Account Management** - Multiple accounts with different permissions, scopes, and credential types
@@ -22,13 +24,13 @@ Running as Domain Admin (current development approach) is not acceptable for pro
 
 ## Decision
 
-**Create a Lucid Admin Portal with integrated Config Service for centralized management of the Lucid IT Agent ecosystem.**
+**Create a Praxova Admin Portal with integrated Config Service for centralized management of the Praxova Agent Framework ecosystem.**
 
 ### Architecture Overview
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────────┐
-│                         LUCID ADMIN PORTAL                                       │
+│                         PRAXOVA ADMIN PORTAL                                       │
 │                    (Web UI + Config Service API)                                 │
 │                                                                                  │
 │  ┌─────────────────────────────────────────────────────────────────────────┐   │
@@ -159,7 +161,7 @@ public interface IServiceAccountRepository
 // EF Core implementation works with any provider
 public class ServiceAccountRepository : IServiceAccountRepository
 {
-    private readonly LucidDbContext _context;
+    private readonly PraxovaDbContext _context;
     // Implementation uses _context which could be SQLite, SQL Server, etc.
 }
 ```
@@ -199,7 +201,7 @@ Switching providers requires only:
 ┌─────────────────────────────────────────────────────────┐
 │                    Linux Host (Docker)                   │
 │  ┌───────────────────────────────────────────────────┐  │
-│  │        lucid-admin-portal:latest                   │  │
+│  │        praxova-admin-portal:latest                   │  │
 │  │        (ASP.NET Core + Blazor Server)              │  │
 │  │                                                     │  │
 │  │        Ports: 443 (HTTPS), 80 (redirect)          │  │
@@ -217,7 +219,7 @@ Switching providers requires only:
 
 ### Benefits
 
-1. **Centralized Management** - Single UI for all Lucid IT Agent configuration
+1. **Centralized Management** - Single UI for all Praxova Agent Framework configuration
 2. **Enterprise Ready** - Audit logging, RBAC, health monitoring
 3. **Scalable** - Supports multiple Tool Servers across regions/domains
 4. **Secure** - No more Domain Admin; proper service account management

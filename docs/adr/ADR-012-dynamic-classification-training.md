@@ -1,5 +1,7 @@
 # ADR-012: Dynamic Classification Training via Portal
 
+> *Note: this ADR was written when the product was named "Lucid IT Agent"; it has since been renamed Praxova Agent Framework and names below are updated to match.*
+
 **Status**: Accepted — Implemented  
 **Date**: 2026-02-06  
 **Decision Makers**: Alton  
@@ -10,7 +12,7 @@
 
 ## 1. Problem Statement
 
-The classification engine is the brain of every Lucid workflow, but customers can't
+The classification engine is the brain of every Praxova workflow, but customers can't
 teach it anything. Today, the `ClassifyExecutor` has a hardcoded prompt with hardcoded
 categories (`password_reset`, `group_access_add`, etc.) and three inline few-shot
 examples baked into Python code. The Admin Portal already has Example Set and Ruleset
@@ -354,7 +356,7 @@ customer-usable. D4 is designer polish.
 
 - TD-001 in `docs/TECHNICAL_DEBT.md`
 - `agent/src/agent/runtime/executors/classify.py` — Current hardcoded executor
-- `admin/dotnet/src/LucidAdmin.Infrastructure/Data/Seeding/ExampleSetSeeder.cs`
-- `admin/dotnet/src/LucidAdmin.Web/Components/Pages/Examples/`
+- `admin/dotnet/src/Praxova.Admin.Infrastructure/Data/Seeding/ExampleSetSeeder.cs`
+- `admin/dotnet/src/Praxova.Admin.Web/Components/Pages/Examples/`
 - ADR-010 — Visual Workflow Designer (established Example editor)
 - ADR-011 — Composable Workflows (dispatcher depends on correct classification)

@@ -15,7 +15,7 @@ Praxova requires three servers. Two of them can be virtual machines.
 
 ### 1. Docker Host (Linux)
 
-This is where the Admin Portal, LLM Container and IT Agent run. It does not need to be
+This is where the Admin Portal, LLM Container and Praxova agent run. It does not need to be
 domain-joined.
 
 | Requirement | Minimum | Notes |
@@ -91,7 +91,7 @@ New-ADUser `
   -PasswordNeverExpires $true `
   -CannotChangePassword $true `
   -Enabled $true `
-  -Description "Praxova IT Agent service account — do not delete"
+  -Description "Praxova Agent Framework service account — do not delete"
 ```
 
 Store the password securely — you will enter it into the Admin Portal during

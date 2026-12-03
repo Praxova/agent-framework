@@ -1,6 +1,6 @@
-# Praxova IT Agent — Deployment Guide
+# Praxova Agent Framework — Deployment Guide
 
-This guide covers deploying Praxova IT Agent for the first time in a customer environment.
+This guide covers deploying Praxova Agent Framework for the first time in a customer environment.
 It assumes a fresh installation with no existing Praxova components.
 
 For developer setup and day-to-day build/deploy workflows, see `docs/DEV-QUICKREF.md`.  
@@ -66,7 +66,7 @@ New-ADUser -Name "svc-praxova" `
   -PasswordNeverExpires $true `
   -CannotChangePassword $true `
   -Enabled $true `
-  -Description "Praxova IT Agent service account — do not delete"
+  -Description "Praxova Agent Framework service account — do not delete"
 ```
 
 Then delegate permissions on the OUs that contain the users Praxova will manage.
@@ -131,8 +131,8 @@ Answer these questions before starting the deployment:
 ### 3.1 Clone the Repository
 
 ```bash
-git clone https://github.com/your-org/praxova-it-agent.git
-cd praxova-it-agent
+git clone https://github.com/Praxova/agent-framework.git
+cd praxova-agent-framework
 ```
 
 ### 3.2 Create the Environment File
@@ -153,7 +153,7 @@ SERVICENOW_PASSWORD=your_servicenow_password
 PRAXOVA_UNSEAL_PASSPHRASE=pick-a-strong-passphrase-min-32-chars
 
 # Agent API key — leave empty for now; you will fill this in during Step 5
-LUCID_API_KEY=
+PRAXOVA_API_KEY=
 ```
 
 > **Keep `.env` out of version control.** It is already in `.gitignore`. Never commit it.
@@ -318,7 +318,7 @@ Navigate to **API Keys → New**.
 Copy the plaintext key — it is shown only once. Add it to `.env`:
 
 ```bash
-LUCID_API_KEY=prx_xxxxxxxxxxxxxxxxxxxxxxxx
+PRAXOVA_API_KEY=prx_xxxxxxxxxxxxxxxxxxxxxxxx
 ```
 
 ---
@@ -351,7 +351,7 @@ New-Service -Name "PraxovaToolServer" `
   -BinaryPathName "$dest\PraxovaToolServer.exe" `
   -DisplayName "Praxova Tool Server" `
   -StartupType Automatic `
-  -Description "Praxova IT Agent — AD and file system operations"
+  -Description "Praxova Agent Framework — AD and file system operations"
 
 Start-Service PraxovaToolServer
 ```
@@ -433,7 +433,7 @@ docker compose logs -f agent-helpdesk-01
 Expected output:
 
 ```
-Praxova IT Agent starting...
+Praxova Agent Framework starting...
   Admin Portal: https://admin-portal:5001
   Agent Name:   helpdesk-agent
 Waiting for Admin Portal at http://admin-portal:5000...
@@ -586,7 +586,7 @@ This destroys all configuration and generated certificates. You will need to red
 curl -s http://localhost:5000/api/health/ | jq
 
 # Check the agent has an API key
-docker compose exec agent-helpdesk-01 printenv LUCID_API_KEY
+docker compose exec agent-helpdesk-01 printenv PRAXOVA_API_KEY
 
 # Check agent logs for specific error
 docker compose logs --tail=50 agent-helpdesk-01

@@ -588,7 +588,7 @@ docker restart praxova-agent-helpdesk-01
 
 Note this overwrites whatever the entrypoint fetched. After restart, the
 entrypoint will refetch from the portal and clobber our files. Either:
-- Stub `LUCID_API_KEY` to empty so the entrypoint skips the fetch, OR
+- Stub `PRAXOVA_API_KEY` to empty so the entrypoint skips the fetch, OR
 - Modify the entrypoint to skip if `AGENT_CLIENT_CERT` already exists
 
 The cleanest "production" answer is for the portal endpoint to know which CA
@@ -640,7 +640,7 @@ The four code locations identified in the audit (see commit history) have
 the lab, do this with a small patch + rebuild rather than a permanent change:
 
 ```csharp
-// In LucidAdmin.Web/Program.cs and tool-server/dotnet/.../Program.cs
+// In Praxova.Admin.Web/Program.cs and tool-server/dotnet/.../Program.cs
 // Change all four occurrences:
 customChain.ChainPolicy.RevocationMode = X509RevocationMode.Online;
 customChain.ChainPolicy.RevocationFlag  = X509RevocationFlag.EntireChain;

@@ -164,7 +164,7 @@ entirely through the portal with no code changes.
 ## Reporting Issues
 
 If you encounter a problem not listed here, please open an issue at the
-[Praxova GitHub repository](https://github.com/praxova/praxova-it-agent/issues).
+[Praxova GitHub repository](https://github.com/Praxova/agent-framework/issues).
 
 Include a description of what you were doing, what you expected to happen,
 what actually happened, and relevant log output (see

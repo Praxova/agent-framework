@@ -1,4 +1,4 @@
-# Windows Containers Primer for Lucid IT Agent
+# Windows Containers Primer for Praxova Agent Framework
 
 This guide covers Windows container concepts for someone familiar with Linux containers.
 
@@ -11,7 +11,7 @@ This guide covers Windows container concepts for someone familiar with Linux con
 | **Process Isolation** | Container shares host kernel | Production (what we'll use) |
 | **Hyper-V Isolation** | Container has its own kernel | Untrusted workloads, different OS versions |
 
-For Lucid Tool Server, **Process Isolation** is correct because:
+For Praxova Tool Server, **Process Isolation** is correct because:
 - Lower overhead (no hypervisor)
 - gMSA works seamlessly (container uses host's domain membership)
 - Requires OS version match (container ≤ host), which is fine for controlled deployments
@@ -79,16 +79,16 @@ docker run hello-world:nanoserver-ltsc2022
 Add-KdsRootKey -EffectiveImmediately  # Dev only; production: -EffectiveTime ((Get-Date).AddHours(-10))
 
 # 2. Create gMSA
-New-ADServiceAccount -Name svc-lucid-tools `
-    -DNSHostName svc-lucid-tools.montanifarms.com `
+New-ADServiceAccount -Name svc-praxova-tools `
+    -DNSHostName svc-praxova-tools.montanifarms.com `
     -PrincipalsAllowedToRetrieveManagedPassword "Domain Computers" `
-    -ServicePrincipalNames "HTTP/svc-lucid-tools.montanifarms.com"
+    -ServicePrincipalNames "HTTP/svc-praxova-tools.montanifarms.com"
 
 # On Container Host (Member Server)
 # 3. Install AD module and test gMSA
 Install-WindowsFeature RSAT-AD-PowerShell
-Install-ADServiceAccount svc-lucid-tools
-Test-ADServiceAccount svc-lucid-tools  # Should return True
+Install-ADServiceAccount svc-praxova-tools
+Test-ADServiceAccount svc-praxova-tools  # Should return True
 ```
 
 ---
@@ -115,10 +115,10 @@ dotnet --version  # Should show 8.x.x
 ```
 tool-server/
 ├── dotnet/
-│   ├── LucidToolServer.sln
+│   ├── Praxova.ToolServer.sln
 │   ├── src/
-│   │   └── LucidToolServer/
-│   │       ├── LucidToolServer.csproj
+│   │   └── Praxova.ToolServer/
+│   │       ├── Praxova.ToolServer.csproj
 │   │       ├── Program.cs                 # Minimal API entry point
 │   │       ├── Services/
 │   │       │   ├── IActiveDirectoryService.cs
@@ -132,8 +132,8 @@ tool-server/
 │   │       ├── appsettings.json
 │   │       └── Dockerfile
 │   └── tests/
-│       └── LucidToolServer.Tests/
-│           ├── LucidToolServer.Tests.csproj
+│       └── Praxova.ToolServer.Tests/
+│           ├── Praxova.ToolServer.Tests.csproj
 │           └── Services/
 │               ├── ActiveDirectoryServiceTests.cs
 │               └── FilePermissionServiceTests.cs
@@ -154,7 +154,7 @@ dotnet build
 dotnet test
 
 # Run locally (will fail AD calls, but API endpoints work)
-cd src/LucidToolServer
+cd src/PraxovaToolServer
 dotnet run
 # API available at http://localhost:5000
 ```
@@ -165,23 +165,23 @@ On your Windows Server:
 
 ```powershell
 # Clone/copy the code to Windows
-cd C:\Projects\lucid-it-agent\tool-server\dotnet
+cd C:\Projects\praxova-agent-framework\tool-server\dotnet
 
 # Build the container image
-docker build -t lucid-tool-server:dev -f src/LucidToolServer/Dockerfile .
+docker build -t praxova-tool-server:dev -f src/Praxova.ToolServer/Dockerfile .
 
 # Run WITHOUT gMSA (uses current user context - good for initial testing)
-docker run -d -p 8080:8080 --name lucid-tools lucid-tool-server:dev
+docker run -d -p 8080:8080 --name praxova-tools praxova-tool-server:dev
 
 # Test health endpoint
 Invoke-RestMethod http://localhost:8080/api/v1/health
 
 # View logs
-docker logs lucid-tools
+docker logs praxova-tools
 
 # Stop and remove
-docker stop lucid-tools
-docker rm lucid-tools
+docker stop praxova-tools
+docker rm praxova-tools
 ```
 
 ### Run WITH gMSA (Production-like)
@@ -190,16 +190,16 @@ docker rm lucid-tools
 # First, create credential spec (one-time setup)
 # Requires CredentialSpec PowerShell module
 Install-Module CredentialSpec -Force
-New-CredentialSpec -AccountName svc-lucid-tools
+New-CredentialSpec -AccountName svc-praxova-tools
 
-# This creates: C:\ProgramData\Docker\credentialspecs\svc-lucid-tools.json
+# This creates: C:\ProgramData\Docker\credentialspecs\svc-praxova-tools.json
 
 # Run container with gMSA
 docker run -d -p 8080:8080 `
-    --name lucid-tools `
-    --security-opt "credentialspec=file://svc-lucid-tools.json" `
-    --hostname svc-lucid-tools `
-    lucid-tool-server:dev
+    --name praxova-tools `
+    --security-opt "credentialspec=file://svc-praxova-tools.json" `
+    --hostname svc-praxova-tools `
+    praxova-tool-server:dev
 
 # Now AD operations use gMSA identity automatically
 ```
@@ -214,12 +214,12 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0-windowsservercore-ltsc2022 AS build
 WORKDIR /src
 
 # Copy csproj and restore (layer caching)
-COPY ["src/LucidToolServer/LucidToolServer.csproj", "LucidToolServer/"]
-RUN dotnet restore "LucidToolServer/LucidToolServer.csproj"
+COPY ["src/Praxova.ToolServer/Praxova.ToolServer.csproj", "Praxova.ToolServer/"]
+RUN dotnet restore "Praxova.ToolServer/Praxova.ToolServer.csproj"
 
 # Copy everything and build
 COPY src/ .
-WORKDIR /src/LucidToolServer
+WORKDIR /src/PraxovaToolServer
 RUN dotnet publish -c Release -o /app/publish
 
 # Runtime stage
@@ -237,7 +237,7 @@ HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
     CMD curl -f http://localhost:8080/api/v1/health || exit 1
 
 EXPOSE 8080
-ENTRYPOINT ["dotnet", "LucidToolServer.dll"]
+ENTRYPOINT ["dotnet", "Praxova.ToolServer.dll"]
 ```
 
 ---
@@ -279,10 +279,10 @@ Host/container version mismatch. Either:
 ### gMSA: "The specified account does not exist"
 ```powershell
 # On container host, verify gMSA is installed
-Test-ADServiceAccount svc-lucid-tools
+Test-ADServiceAccount svc-praxova-tools
 
 # If False, install it
-Install-ADServiceAccount svc-lucid-tools
+Install-ADServiceAccount svc-praxova-tools
 ```
 
 ### Container can't reach AD
