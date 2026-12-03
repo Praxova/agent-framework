@@ -35,4 +35,4 @@ Phases / commits: 1 admin portal · 2 tool server + installer · 3 Python · 4 r
 - `CLAUDE.md` (gitignored; rewritten by Prompt C).
 
 ## Open ambiguity decisions
-- Persisted data: no value is migrated in place. The SQLite DB is carried over by renaming the file/volume path in the connection string; envelope-encrypted secrets are keyed by `PRAXOVA_MASTER_KEY` and not by product name, so they survive. See `REDEPLOY-AFTER-RENAME.md`.
+- Persisted data: no value is migrated in place. The SQLite DB is carried over by renaming the file/volume path in the connection string; envelope-encrypted secrets are keyed by the unseal passphrase (`PRAXOVA_UNSEAL_PASSPHRASE`) and not by product name, so they survive. See `REDEPLOY-AFTER-RENAME.md`.

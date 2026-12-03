@@ -95,7 +95,7 @@ envelope encryption. A database dump alone exposes nothing.
 
 ```
 Master Key (MK)
-  Derived via Argon2id from PRAXOVA_MASTER_KEY env var
+  Derived via Argon2id from PRAXOVA_UNSEAL_PASSPHRASE env var
   Never persisted — held in memory only after unseal
   │
   └─ encrypts ──► Key Encryption Key (KEK)

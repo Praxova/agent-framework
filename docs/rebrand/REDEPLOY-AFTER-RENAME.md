@@ -35,7 +35,7 @@ Unchanged on purpose: WiX `UpgradeCode` (`84ACB1D3-9291-4DD4-9676-550584B7A4CD`)
 | Item | Survives? | What to do |
 |---|---|---|
 | SQLite DB contents (agents, workflows, rulesets, users, audit, API keys, encrypted secrets) | **Yes**, if the file is carried over | Table names and migration IDs did not change, so the new `PraxovaDbContext` opens the old schema. Copy `lucid-admin.db` to `praxova-admin.db` inside the `praxova-admin-data` volume (see 3.1). Without this the portal starts with an empty new DB. |
-| Envelope-encrypted secrets (ADR-015) | **Yes** | KEK comes from `PRAXOVA_MASTER_KEY` (unchanged name) and DEKs live in the DB. No product name feeds the key derivation. Unseal with the same master key. |
+| Envelope-encrypted secrets (ADR-015) | **Yes** | KEK comes from `PRAXOVA_UNSEAL_PASSPHRASE` (unchanged; the portal reads the unseal passphrase from this variable or via `POST /api/v1/system/unseal`) and DEKs live in the DB. No product name feeds the key derivation. Unseal with the same master key. |
 | Internal CA, portal and agent certs under `/app/data/certs` (ADR-014) | **Yes** | Files live in the same volume; subject names were not changed, so issued mTLS certificates remain valid. |
 | API keys (hashed in DB) | **Yes** | The `PRAXOVA_API_KEY` in `.env` must hold the same key value; only the variable name changed. Rename it in `.env`. |
 | Browser sessions (cookie) | No | Cookie name changed, users sign in again. |
@@ -59,7 +59,7 @@ Do the **OpenTofu pre-flight (section 5)** before any `tofu apply`. Steps below 
 4. Carry the DB over with a **copy** (keeps rollback possible):
    `docker run --rm -v praxova-admin-data:/d alpine sh -c 'cp /d/lucid-admin.db /d/praxova-admin.db'` (also copy `lucid-admin.db-wal`/`-shm` if present, after stopping the portal).
 5. `docker compose down` (the network `lucid-net` is removed; `praxova-net` is created on `up`), then `docker compose up -d`.
-6. Unseal the portal with the same `PRAXOVA_MASTER_KEY`. Verify: sign in, secrets decrypt (open a service account), `/api/health/` is healthy, agents show as registered.
+6. Unseal the portal with the same passphrase (`PRAXOVA_UNSEAL_PASSPHRASE` or the unseal API). Verify: sign in, secrets decrypt (open a service account), `/api/health/` is healthy, agents show as registered.
 7. Agent and LLM containers pick up `PRAXOVA_API_KEY`; confirm the agent cert bootstrap log line no longer says "Skipping agent client cert bootstrap".
 8. Create the `PraxovaAdmin-*` AD groups (section 2) and test an LDAP login.
 9. After a few days: delete `lucid-admin.db*` from the volume.
