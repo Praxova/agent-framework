@@ -158,13 +158,11 @@ tmp/
 temp/
 
 # ---------------------------------------------------------------------------
-# Claude Code — only machine-local files are ignored; shared settings, skills
-# and agents under .claude/ are tracked.
+# Claude Code — only machine-local files are ignored; CLAUDE.md, shared settings,
+# rules, hooks, skills and agents under .claude/ are tracked.
 # ---------------------------------------------------------------------------
 .claude/settings.local.json
 CLAUDE.local.md
-# CLAUDE.md is still untracked pending the Claude config overhaul (separate prompt).
-CLAUDE.md
 
 # ServiceNow export files
 *.xml.bak
