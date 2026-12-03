@@ -37,7 +37,7 @@ esxi_root_password = "<ESXI_ROOT_PASSWORD>"
 # Hostname for the Horizon Connection Server (max 15 chars for NetBIOS)
 # horizon_cs_hostname = "HORIZON-CS01"
 # Local path to the Horizon Connection Server installer EXE
-# horizon_cs_installer_path = "/home/alton/packer-lab/iso/Horizon/Omnissa-Horizon-Connection-Server-x86_64-2506-8.16.0-16594022598.exe"
+# horizon_cs_installer_path = "<path>/iso/Horizon/Omnissa-Horizon-Connection-Server-x86_64-2506-8.16.0-16594022598.exe"
 # Data Recovery password for Horizon Connection Server (used to backup/restore LDAP config)
 horizon_cs_recovery_password = "<HORIZON_CS_RECOVERY_PASSWORD>"
 
@@ -53,7 +53,7 @@ horizon_cs_recovery_password = "<HORIZON_CS_RECOVERY_PASSWORD>"
 
 # --- toolserver-variables.tf -------------------------------------
 # Local path to the PraxovaToolServer.msi artifact
-# toolserver_msi_path = "/home/alton/projects/praxova-agent-framework/build/artifacts/PraxovaToolServer.msi"
+# toolserver_msi_path = "<repo>/build/artifacts/PraxovaToolServer.msi"
 # Windows service identity. Use 'LocalSystem' for basic, 'DOMAIN\\user$' for gMSA, or 'DOMAIN\\user' for domain account.
 # toolserver_service_account = "LocalSystem"
 # Password for domain service accounts. Leave empty for LocalSystem or gMSA (gMSA passwords are managed by AD automatically).

@@ -71,7 +71,7 @@ Do the **OpenTofu pre-flight (section 5)** before any `tofu apply`. Steps below 
 The MSI keeps the same UpgradeCode, product install directory and service name, so a normal **major upgrade** replaces the old product; `AllowSameVersionUpgrades` is enabled.
 
 1. On TOOL01, back up `C:\Program Files\Praxova\ToolServer\appsettings.json` and the `certs\` folder (the MSI does not own user-added certs).
-2. Build the MSI on build01 (`make build-toolserver MSI=1` / `scripts/build-toolserver.sh --msi`; output `PraxovaToolServer.msi`). **Not verified on Linux: WiX only runs on Windows. Please build and test it there.**
+2. Build the MSI on build01 (`make build-toolserver-msi` / `scripts/build-toolserver.sh --msi`; output `PraxovaToolServer.msi`). **Not verified on Linux: WiX only runs on Windows. Please build and test it there.**
 3. Install: `msiexec /i PraxovaToolServer.msi /qn /l*v install.log` (the OpenTofu `tool01-deploy.tf` already uses this exact name).
 4. Check `Get-Service PraxovaToolServer` points at `...\Praxova.ToolServer.exe` and is running. If the upgrade does not remove the old product (Programs and Features still lists a second entry, or `LucidToolServer.exe` remains), uninstall the old one first: `msiexec /x {old product code} /qn` (or `sc.exe stop PraxovaToolServer; sc.exe delete PraxovaToolServer` and delete the old exe), then install the new MSI.
 5. Restore `appsettings.json` / `certs\` if they were overwritten. mTLS certs are unchanged, so no cert re-bootstrap is needed unless the cert files were lost.
