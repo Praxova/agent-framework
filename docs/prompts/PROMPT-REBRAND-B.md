@@ -20,7 +20,10 @@ Apply this consistently. If something doesn't fit, propose an alternative in the
 | Installer | `LucidToolServer.Installer`, `LucidToolServer.Installer.msi` | `Praxova.ToolServer.Installer`, output `PraxovaToolServer.msi` (already the name the OpenTofu variable expects) |
 | Python dist | `lucid-it-agent` (`agent/pyproject.toml`) | `praxova-agent` |
 | Env vars | `LUCID_*` | `PRAXOVA_*` |
-| GitHub URLs | `github.com/Praxova/it-agent` | `github.com/Praxova/agent-framework` |
+| GitHub URLs | `github.com/Praxova/it-agent`, `github.com/your-org/praxova-it-agent` (placeholder) | `github.com/Praxova/agent-framework` |
+| Intermediate brand | "Praxova IT Agent", `it-agent` (README clone dir, repo tree diagram), `praxova-it-agent`, `it-agent-icon.png` | "Praxova Agent Framework", `agent-framework`, `praxova-agent-framework`, `agent-framework-icon.png` (git mv the asset and update references) |
+
+**Important:** a partial rebrand in March left an intermediate name, "Praxova IT Agent" / `it-agent`, in the README, ROADMAP, docs and Razor pages. The inventory must search for `lucid`, `it-agent`, `IT Agent` and `your-org` too, not only `lucid`.
 
 For .NET this covers namespaces, folder and file names, csproj names, `AssemblyName`/`RootNamespace`, `InternalsVisibleTo`, `using` statements, Razor `@namespace`/`@using`, `_Imports.razor`, and sln project paths.
 
@@ -47,6 +50,12 @@ Add a one-line **"Formerly Lucid IT Agent"** note to the README so people search
 
 Before Phase 1, create a local lightweight tag `pre-rebrand` on the starting commit. Don't push it.
 
+**Baseline (before any rename).** Prompt A did not run the test suites. Record the starting state so that failures the rename didn't cause aren't blamed on it:
+- Run `dotnet test` for both solutions.
+- Create the root `.venv`, install the Python packages in editable mode, and run pytest.
+- Save the pass/fail summary to `docs/rebrand/BASELINE-TESTS.md`.
+- Later phases must match this baseline: no new failures. Don't fix tests that were already failing; list them in the final report.
+
 **Phase 0 — Inventory (no commits yet).**
 - Run `git grep -in lucid` and group the hits by the categories above, plus file and directory names (`git ls-files | grep -i lucid`).
 - Also check: `.sln` project paths, `launchSettings.json`, Dockerfiles, `.wxs`, PowerShell, workflows, infra templates/cloud-init, `.env.example`, `.gitleaks.toml`.
@@ -67,10 +76,10 @@ Before Phase 1, create a local lightweight tag `pre-rebrand` on the starting com
 - **Don't build images or deploy.**
 - Commit.
 
-**Phase 5 — Docs, README, CLAUDE.md.** Product names and URLs only. Content corrections are out of scope; the Claude config overhaul is Prompt C. Commit.
+**Phase 5 — Docs and README.** Product names and URLs only; content corrections are out of scope. **Skip `CLAUDE.md`**: it is gitignored, out of date, and Prompt C rewrites it from scratch. Commit.
 
 **Phase 6 — Verify.**
-- `git grep -in lucid` should only return `docs/prompts/`, `docs/archive/`, the README "formerly" note, `docs/rebrand/`, and deliberately kept items. List each remaining hit with a justification.
+- `git grep -inE 'lucid|it-agent|IT Agent|your-org'` should only return `docs/prompts/`, `docs/archive/`, the README "formerly" note, `docs/rebrand/`, and deliberately kept items. List each remaining hit with a justification.
 - Run the full build and tests again.
 - `gitleaks detect --no-git` must be clean.
 
@@ -84,6 +93,11 @@ Write `docs/rebrand/REDEPLOY-AFTER-RENAME.md`. It must include:
   - the Docker host: admin portal, agent, LLM;
   - TOOL01: does the MSI upgrade remove the old `LucidToolServer` service? If not, give the uninstall steps. Then install the new MSI and redo the cert/mTLS bootstrap if needed.
 - **Rollback:** the `pre-rebrand` tag and the previous image tars in `build/artifacts/`.
+- **Existing OpenTofu drift (deal with this before any `tofu apply`).** As of 2026-12-02, `tofu plan` shows drift that predates the rebrand. The `.tf` files are unchanged from the original infra repo; the live VMs were changed in Proxmox outside OpenTofu. Add a pre-flight section to the runbook that covers each item:
+  - `on_boot` false → true on all 8 VMs, and `started` false → true on client01, client02, horizon_cs01 and tool01. Applying would power on VMs that are currently off. Alton decides whether the `.tf` or the live state is the desired state.
+  - docker01 `hostpci`: the live VM uses a raw device id `0000:09:00`, while the `.tf` uses resource mapping `nvidia`. Before applying, verify that the `nvidia` mapping exists under Datacenter → Resource Mappings → PCI on the target node and points to that device. Otherwise docker01 loses its GPU or fails to start.
+  - `null_resource.docker_bootstrap` in `docker-bootstrap/` is **tainted**, from an earlier apply that failed partway. An apply re-runs the bootstrap provisioners against docker01. Explain both options: re-run intentionally as part of the redeploy, or `tofu untaint` if the bootstrap is known to be complete.
+  - Don't run `tofu`/`pveum` commands that change anything; this is documentation only.
 
 ## Rules
 
