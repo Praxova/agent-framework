@@ -1,0 +1,94 @@
+# Redeploy after the Lucid → Praxova rename
+
+The rename is a clean break: there are no aliases or fallbacks for the old names. This runbook lists every runtime-visible change, what survives, and the order to redeploy. Rollback point: git tag `pre-rebrand`.
+
+> Docker image, container and volume names were already `praxova-*` before this rename (`praxova-admin:latest`, `praxova-agent:latest`, `praxova-admin-data`, ...), as were the Windows service name `PraxovaToolServer`, the install directory `Praxova\ToolServer` and the Event Log source. Those do **not** change.
+
+## 1. Runtime-visible changes (old → new)
+
+| Area | Old | New |
+|---|---|---|
+| Env var | `LUCID_API_KEY` | `PRAXOVA_API_KEY` (compose, `.env`, agent and llm entrypoints, `docker-bootstrap` writes it) |
+| Env var | `LUCID_AGENT_NAME`, `LUCID_ADMIN_URL` | `PRAXOVA_AGENT_NAME`, `PRAXOVA_ADMIN_URL` |
+| Env var | `LUCID_SERVICENOW_INSTANCE/_USERNAME/_PASSWORD` (demo scripts), `LUCID_SVC_PASSWORD` (UI example text) | `PRAXOVA_SERVICENOW_*`, `PRAXOVA_SVC_PASSWORD` |
+| Compose network | `lucid-net` | `praxova-net` |
+| SQLite DB (container) | `/app/data/lucid-admin.db` | `/app/data/praxova-admin.db` (volume `praxova-admin-data`) |
+| SQLite DB (dev) | `lucid-admin-dev.db` | `praxova-admin-dev.db` |
+| Serilog file | `logs/lucid-admin-.log` | `logs/praxova-admin-.log` |
+| Admin assembly | `LucidAdmin.Web.dll` | `Praxova.Admin.Web.dll` (entrypoint updated) |
+| Auth cookie | `LucidAdmin.Auth` | `Praxova.Admin.Auth` |
+| JWT issuer / audience defaults | `LucidAdmin` | `PraxovaAdmin` (`Jwt:Issuer`, `Jwt:Audience`; override in config to keep old values) |
+| AD role groups (LDAP auth) | `LucidAdmin-Admins`, `-Operators`, `-Viewers` | `PraxovaAdmin-Admins`, `-Operators`, `-Viewers` |
+| Python dists / CLI | `lucid-it-agent`, `lucid-tool-server`, `lucid-agent` | `praxova-agent`, `praxova-tool-server`, `praxova-agent` |
+| Default agent name (code default) | `lucid-agent-01` | `praxova-agent-01` (compose sets `AGENT_NAME` explicitly: `helpdesk-01`, `cert-agent-01`, unchanged) |
+| Log paths in `config/*.yaml.example` | `/var/log/lucid-agent/` | `/var/log/praxova-agent/` |
+| Tool server executable | `LucidToolServer.exe` | `Praxova.ToolServer.exe` |
+| MSI file | `LucidToolServer.Installer.msi` (in `build/artifacts/`) | `PraxovaToolServer.msi` |
+| Lab AD test objects (`env-setup/`) | OU `LucidTest`, share `LucidTestShare`, groups `LucidTest-*`, user `svc-lucid-agent`, OU `Lucid-IT-Test` | `PraxovaTest`, `PraxovaTestShare`, `PraxovaTest-*`, `svc-praxova-agent`, `Praxova-IT-Test` |
+| Ubuntu template dir | `/opt/praxova/it-agent` | `/opt/praxova/agent-framework` (only matters for newly built templates) |
+| Makefile banner | `lucid-it-agent pipeline` | `praxova-agent-framework pipeline` |
+
+Unchanged on purpose: WiX `UpgradeCode` (`84ACB1D3-9291-4DD4-9676-550584B7A4CD`), Visual Studio project GUIDs, EF Core table names and migration IDs, service name `PraxovaToolServer`.
+
+## 2. Data survival
+
+| Item | Survives? | What to do |
+|---|---|---|
+| SQLite DB contents (agents, workflows, rulesets, users, audit, API keys, encrypted secrets) | **Yes**, if the file is carried over | Table names and migration IDs did not change, so the new `PraxovaDbContext` opens the old schema. Copy `lucid-admin.db` to `praxova-admin.db` inside the `praxova-admin-data` volume (see 3.1). Without this the portal starts with an empty new DB. |
+| Envelope-encrypted secrets (ADR-015) | **Yes** | KEK comes from `PRAXOVA_MASTER_KEY` (unchanged name) and DEKs live in the DB. No product name feeds the key derivation. Unseal with the same master key. |
+| Internal CA, portal and agent certs under `/app/data/certs` (ADR-014) | **Yes** | Files live in the same volume; subject names were not changed, so issued mTLS certificates remain valid. |
+| API keys (hashed in DB) | **Yes** | The `PRAXOVA_API_KEY` in `.env` must hold the same key value; only the variable name changed. Rename it in `.env`. |
+| Browser sessions (cookie) | No | Cookie name changed, users sign in again. |
+| Issued JWTs (default 60 min lifetime) | No | Issuer/audience changed; clients re-authenticate. To avoid even that, set `Jwt__Issuer` / `Jwt__Audience` to `LucidAdmin` in the environment. |
+| Data Protection keys | n/a | The portal does not persist a Data Protection key ring or set an application name; the cookie ticket is not reused across restarts of the container today. |
+| AD-group based roles | **Needs action** | Create (or rename) the AD groups `PraxovaAdmin-Admins`, `-Operators`, `-Viewers` and re-add members, or set the group names in the portal AD settings. Until then LDAP users get the default role or are denied. Local `admin` login is unaffected. |
+| Agent registrations / ServiceNow settings in the DB | **Yes** | Stored by name in the DB; agent names in compose are unchanged. |
+| Tool server config (`appsettings.json`, `certs/`) | **Yes** | Same install directory; back it up first anyway (see 3.3). |
+| Lab AD test objects named `Lucid*` | No | Re-run `env-setup/dc/Setup-TestEnvironment.ps1` (creates the `Praxova*` objects) and clean the old ones. |
+| Ollama/LLM volumes, model files | **Yes** | Unchanged names. |
+
+## 3. Ordered redeploy
+
+Do the **OpenTofu pre-flight (section 5)** before any `tofu apply`. Steps below do not need `tofu apply`.
+
+### 3.1 Docker host (admin portal, agent, LLM)
+
+1. Back up: `docker run --rm -v praxova-admin-data:/d -v "$PWD":/b alpine tar czf /b/admin-data-pre-rebrand.tgz -C /d .`
+2. Update the repo on the host: `git fetch && git checkout <rebrand commit>` (or copy the new tree), then update `.env`: rename `LUCID_API_KEY` → `PRAXOVA_API_KEY` (same value) and any other `LUCID_*` variable you set.
+3. Build and load images as you normally do (`make` targets; this runbook does not build anything).
+4. Carry the DB over with a **copy** (keeps rollback possible):
+   `docker run --rm -v praxova-admin-data:/d alpine sh -c 'cp /d/lucid-admin.db /d/praxova-admin.db'` (also copy `lucid-admin.db-wal`/`-shm` if present, after stopping the portal).
+5. `docker compose down` (the network `lucid-net` is removed; `praxova-net` is created on `up`), then `docker compose up -d`.
+6. Unseal the portal with the same `PRAXOVA_MASTER_KEY`. Verify: sign in, secrets decrypt (open a service account), `/api/health/` is healthy, agents show as registered.
+7. Agent and LLM containers pick up `PRAXOVA_API_KEY`; confirm the agent cert bootstrap log line no longer says "Skipping agent client cert bootstrap".
+8. Create the `PraxovaAdmin-*` AD groups (section 2) and test an LDAP login.
+9. After a few days: delete `lucid-admin.db*` from the volume.
+
+### 3.2 Workstation / Python
+`python3 -m venv .venv && .venv/bin/pip install -e agent -e tool-server/python` (old dists `lucid-it-agent`/`lucid-tool-server` must be uninstalled: `pip uninstall lucid-it-agent lucid-tool-server`).
+
+### 3.3 TOOL01 (Windows tool server)
+The MSI keeps the same UpgradeCode, product install directory and service name, so a normal **major upgrade** replaces the old product; `AllowSameVersionUpgrades` is enabled.
+
+1. On TOOL01, back up `C:\Program Files\Praxova\ToolServer\appsettings.json` and the `certs\` folder (the MSI does not own user-added certs).
+2. Build the MSI on build01 (`make build-toolserver MSI=1` / `scripts/build-toolserver.sh --msi`; output `PraxovaToolServer.msi`). **Not verified on Linux: WiX only runs on Windows. Please build and test it there.**
+3. Install: `msiexec /i PraxovaToolServer.msi /qn /l*v install.log` (the OpenTofu `tool01-deploy.tf` already uses this exact name).
+4. Check `Get-Service PraxovaToolServer` points at `...\Praxova.ToolServer.exe` and is running. If the upgrade does not remove the old product (Programs and Features still lists a second entry, or `LucidToolServer.exe` remains), uninstall the old one first: `msiexec /x {old product code} /qn` (or `sc.exe stop PraxovaToolServer; sc.exe delete PraxovaToolServer` and delete the old exe), then install the new MSI.
+5. Restore `appsettings.json` / `certs\` if they were overwritten. mTLS certs are unchanged, so no cert re-bootstrap is needed unless the cert files were lost.
+6. From the agent, run a capability call (for example `ad-password-reset` against a test user) to confirm mTLS and AD access.
+
+## 4. Rollback
+- Code: `git checkout pre-rebrand` (local tag, not pushed).
+- Images: previous image tars are in `build/artifacts/` (`praxova-admin-<sha>.tar`, `ollama-latest.tar`, ...); `docker load -i` the previous one.
+- DB: the old `lucid-admin.db` is still in the volume (step 3.1.4 copies rather than renames); restore the old `.env` variable names and compose file.
+- Tool server: the old MSI is `build/artifacts/LucidToolServer.Installer.msi`; uninstall the new product and reinstall it.
+
+## 5. Existing OpenTofu drift: deal with this BEFORE any `tofu apply`
+
+As of 2026-12-02 `tofu plan` (in `infra/opentofu` and `infra/opentofu/docker-bootstrap`) shows drift that **predates the rebrand**: the `.tf` files are unchanged from the original infra repo (only secret defaults, DNS/datastore variables and examples changed in the hygiene work), and the live VMs were modified in Proxmox outside OpenTofu. Nothing in the rebrand touches infrastructure resources. Decide, per item, whether the `.tf` or the live state is the desired state. This section is documentation only; do not run commands that change anything while deciding.
+
+1. **`on_boot` false → true on all 8 VMs, and `started` false → true on client01, client02, horizon_cs01 and tool01.** Applying would enable autostart everywhere and **power on VMs that are currently off**. Either edit the `.tf` (`on_boot = false`, `started = false`) to match reality, or accept the change deliberately.
+2. **docker01 `hostpci`.** The live VM uses a raw PCI device id `0000:09:00`; the `.tf` uses the resource mapping `nvidia`. Before applying, confirm in Proxmox (Datacenter → Resource Mappings → PCI) that a mapping named `nvidia` exists, covers the target node, and points at that same device. If not, docker01 loses its GPU or fails to start. Alternatively change the `.tf` to the raw id.
+3. **`null_resource.docker_bootstrap` in `docker-bootstrap/` is tainted** (an earlier apply failed partway). `tofu apply` would destroy and recreate it, re-running the bootstrap provisioners against docker01 (creating the admin API key, rewriting `PRAXOVA_API_KEY` in `.env`, etc.). Options: (a) re-run intentionally as part of this redeploy, after backing up `.env` and the portal DB; or (b) if the bootstrap is known to be complete, `tofu untaint null_resource.docker_bootstrap` so the plan is clean. Note the bootstrap script now writes `PRAXOVA_API_KEY`.
+
+After resolving these, `tofu plan` should show no resource changes (output-text diffs are fine).
