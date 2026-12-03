@@ -28,4 +28,4 @@ else
 fi
 
 # Hand off to the .NET application
-exec dotnet LucidAdmin.Web.dll "$@"
+exec dotnet Praxova.Admin.Web.dll "$@"

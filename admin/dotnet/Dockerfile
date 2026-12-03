@@ -9,18 +9,18 @@ FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
 # Copy project files first for layer caching
-COPY admin/dotnet/src/LucidAdmin.Core/LucidAdmin.Core.csproj LucidAdmin.Core/
-COPY admin/dotnet/src/LucidAdmin.Infrastructure/LucidAdmin.Infrastructure.csproj LucidAdmin.Infrastructure/
-COPY admin/dotnet/src/LucidAdmin.Web/LucidAdmin.Web.csproj LucidAdmin.Web/
+COPY admin/dotnet/src/Praxova.Admin.Core/Praxova.Admin.Core.csproj Praxova.Admin.Core/
+COPY admin/dotnet/src/Praxova.Admin.Infrastructure/Praxova.Admin.Infrastructure.csproj Praxova.Admin.Infrastructure/
+COPY admin/dotnet/src/Praxova.Admin.Web/Praxova.Admin.Web.csproj Praxova.Admin.Web/
 
 # Restore dependencies (cached unless csproj files change)
-RUN dotnet restore LucidAdmin.Web/LucidAdmin.Web.csproj
+RUN dotnet restore Praxova.Admin.Web/Praxova.Admin.Web.csproj
 
 # Copy all source code
 COPY admin/dotnet/src/ .
 
 # Build release
-WORKDIR /src/LucidAdmin.Web
+WORKDIR /src/Praxova.Admin.Web
 RUN dotnet publish -c Release -o /app/publish --no-restore
 
 # Stage 2: Runtime
@@ -46,7 +46,7 @@ RUN update-ca-certificates 2>/dev/null || true
 # Environment defaults
 ENV ASPNETCORE_URLS=http://+:5000;https://+:5001
 ENV ASPNETCORE_ENVIRONMENT=Production
-ENV ConnectionStrings__DefaultConnection="Data Source=/app/data/lucid-admin.db"
+ENV ConnectionStrings__DefaultConnection="Data Source=/app/data/praxova-admin.db"
 ENV Database__Provider=Sqlite
 
 EXPOSE 5000

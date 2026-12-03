@@ -7,5 +7,5 @@
 **/*.suo
 **/Thumbs.db
 **/.DS_Store
-**/lucid-admin.db
+**/praxova-admin.db
 **/logs/

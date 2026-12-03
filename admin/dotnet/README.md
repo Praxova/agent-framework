@@ -1,14 +1,14 @@
 # Praxova Admin Portal
 
-A .NET 8 web application for managing the Praxova IT Agent system, including service accounts, tool servers, capability mappings, and audit logging.
+A .NET 8 web application for managing the Praxova Agent Framework system, including service accounts, tool servers, capability mappings, and audit logging.
 
 ## Architecture
 
 The solution follows Clean Architecture principles with three main projects:
 
-- **LucidAdmin.Core**: Domain entities, enums, interfaces, and exceptions
-- **LucidAdmin.Infrastructure**: Data access with EF Core, repositories, and services (Argon2, JWT)
-- **LucidAdmin.Web**: ASP.NET Core Minimal APIs and Blazor Server UI
+- **Praxova.Admin.Core**: Domain entities, enums, interfaces, and exceptions
+- **Praxova.Admin.Infrastructure**: Data access with EF Core, repositories, and services (Argon2, JWT)
+- **Praxova.Admin.Web**: ASP.NET Core Minimal APIs and Blazor Server UI
 
 ## Prerequisites
 
@@ -27,14 +27,14 @@ dotnet build
 ### 2. Run Database Migrations
 
 ```bash
-cd src/LucidAdmin.Web
+cd src/Praxova.Admin.Web
 dotnet ef database update
 ```
 
 ### 3. Run the Application
 
 ```bash
-dotnet run --project src/LucidAdmin.Web
+dotnet run --project src/Praxova.Admin.Web
 ```
 
 The application will be available at:
@@ -44,14 +44,14 @@ The application will be available at:
 
 ## Configuration
 
-Edit `src/LucidAdmin.Web/appsettings.json` or `appsettings.Development.json`:
+Edit `src/Praxova.Admin.Web/appsettings.json` or `appsettings.Development.json`:
 
 ### Database
 
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Data Source=lucid-admin.db"
+    "DefaultConnection": "Data Source=praxova-admin.db"
   },
   "Database": {
     "Provider": "Sqlite"
@@ -64,7 +64,7 @@ For SQL Server:
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost;Database=LucidAdmin;Trusted_Connection=True;TrustServerCertificate=True"
+    "DefaultConnection": "Server=localhost;Database=PraxovaAdmin;Trusted_Connection=True;TrustServerCertificate=True"
   },
   "Database": {
     "Provider": "SqlServer"
@@ -78,8 +78,8 @@ For SQL Server:
 {
   "Jwt": {
     "SecretKey": "your-secret-key-min-32-chars-change-in-production!",
-    "Issuer": "LucidAdmin",
-    "Audience": "LucidAdmin",
+    "Issuer": "PraxovaAdmin",
+    "Audience": "PraxovaAdmin",
     "ExpirationMinutes": "60"
   }
 }
@@ -143,9 +143,9 @@ dotnet test
 Run specific test project:
 
 ```bash
-dotnet test tests/LucidAdmin.Core.Tests
-dotnet test tests/LucidAdmin.Infrastructure.Tests
-dotnet test tests/LucidAdmin.Web.Tests
+dotnet test tests/Praxova.Admin.Core.Tests
+dotnet test tests/Praxova.Admin.Infrastructure.Tests
+dotnet test tests/Praxova.Admin.Web.Tests
 ```
 
 ## Development
@@ -153,7 +153,7 @@ dotnet test tests/LucidAdmin.Web.Tests
 ### Creating Migrations
 
 ```bash
-cd src/LucidAdmin.Web
+cd src/Praxova.Admin.Web
 dotnet ef migrations add MigrationName
 ```
 
@@ -162,24 +162,24 @@ dotnet ef migrations add MigrationName
 ```
 admin/dotnet/
 ├── src/
-│   ├── LucidAdmin.Core/           # Domain layer
+│   ├── Praxova.Admin.Core/           # Domain layer
 │   │   ├── Entities/              # Domain entities
 │   │   ├── Enums/                 # Domain enums
 │   │   ├── Interfaces/            # Repository and service interfaces
 │   │   └── Exceptions/            # Custom exceptions
-│   ├── LucidAdmin.Infrastructure/ # Infrastructure layer
+│   ├── Praxova.Admin.Infrastructure/ # Infrastructure layer
 │   │   ├── Data/                  # DbContext and configurations
 │   │   ├── Repositories/          # Repository implementations
 │   │   └── Services/              # Service implementations
-│   └── LucidAdmin.Web/            # Presentation layer
+│   └── Praxova.Admin.Web/            # Presentation layer
 │       ├── Components/            # Blazor components
 │       ├── Endpoints/             # API endpoints
 │       ├── Models/                # Request/response models
 │       └── wwwroot/               # Static files
 └── tests/                         # Unit tests
-    ├── LucidAdmin.Core.Tests/
-    ├── LucidAdmin.Infrastructure.Tests/
-    └── LucidAdmin.Web.Tests/
+    ├── Praxova.Admin.Core.Tests/
+    ├── Praxova.Admin.Infrastructure.Tests/
+    └── Praxova.Admin.Web.Tests/
 ```
 
 ## Security
@@ -192,4 +192,4 @@ admin/dotnet/
 
 ## License
 
-Proprietary - Praxova IT Agent System
+Proprietary - Praxova Agent Framework System
