@@ -12,7 +12,7 @@
 
   Future: This file will contain a WiX custom dialog showing:
   - Green checkmark / red X for each validation check
-  - .NET 8 Runtime detected
+  - .NET 10 Runtime detected
   - Active Directory connectivity
   - Certificate files found
   - Ports available

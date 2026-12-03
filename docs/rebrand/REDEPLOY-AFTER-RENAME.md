@@ -92,3 +92,9 @@ As of 2026-12-02 `tofu plan` (in `infra/opentofu` and `infra/opentofu/docker-boo
 3. **`null_resource.docker_bootstrap` in `docker-bootstrap/` is tainted** (an earlier apply failed partway). `tofu apply` would destroy and recreate it, re-running the bootstrap provisioners against docker01 (creating the admin API key, rewriting `PRAXOVA_API_KEY` in `.env`, etc.). Options: (a) re-run intentionally as part of this redeploy, after backing up `.env` and the portal DB; or (b) if the bootstrap is known to be complete, `tofu untaint null_resource.docker_bootstrap` so the plan is clean. Note the bootstrap script now writes `PRAXOVA_API_KEY`.
 
 After resolving these, `tofu plan` should show no resource changes (output-text diffs are fine).
+
+## 6. .NET 10 retarget (same release as the rename)
+- Admin portal and tool server now target `net10.0`; Microsoft packages (EF Core, JwtBearer, WindowsServices, DirectoryServices) are on 10.0.15.
+- `admin/dotnet/Dockerfile` uses `mcr.microsoft.com/dotnet/{sdk,aspnet}:10.0`, so the admin image **must be rebuilt** and pulled/loaded on the docker host (the Docker build was not run here). The tool-server Dockerfile (Windows containers, not used by the current deployment) uses `10.0-windowsservercore-ltsc2022`.
+- The tool-server MSI payload is a self-contained `win-x64` publish, so TOOL01 needs no separate .NET runtime install. The build host (build01) needs the .NET 10 SDK instead of .NET 8.
+- Build warnings to be aware of: `SYSLIB0057` (obsolete `X509Certificate2` constructors, 6 places in the portal); behavior is unchanged.

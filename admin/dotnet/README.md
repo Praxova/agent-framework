@@ -1,6 +1,6 @@
 # Praxova Admin Portal
 
-A .NET 8 web application for managing the Praxova Agent Framework system, including service accounts, tool servers, capability mappings, and audit logging.
+A .NET 10 web application for managing the Praxova Agent Framework system, including service accounts, tool servers, capability mappings, and audit logging.
 
 ## Architecture
 
@@ -12,7 +12,7 @@ The solution follows Clean Architecture principles with three main projects:
 
 ## Prerequisites
 
-- .NET 8.0 SDK or later
+- .NET 10 SDK or later
 - SQLite (default) or SQL Server
 
 ## Getting Started

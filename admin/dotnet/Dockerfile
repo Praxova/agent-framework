@@ -5,7 +5,7 @@
 # Build context must be the project root (not admin/dotnet/)
 
 # Stage 1: Build
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Copy project files first for layer caching
@@ -24,7 +24,7 @@ WORKDIR /src/Praxova.Admin.Web
 RUN dotnet publish -c Release -o /app/publish --no-restore
 
 # Stage 2: Runtime
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
 # Install libldap for System.DirectoryServices.Protocols (AD authentication)

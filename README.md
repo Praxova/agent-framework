@@ -18,7 +18,7 @@ Praxova Agent Framework monitors your IT ticket queue, classifies incoming ticke
 - 📁 NTFS file share permissions
 - 💾 Approved software deployments
 
-Built on the [Griptape](https://github.com/griptape-ai/griptape) agent framework, with a Blazor Server admin portal, a Windows-native .NET 8 tool server, and support for local or cloud LLM deployment.
+Built on the [Griptape](https://github.com/griptape-ai/griptape) agent framework, with a Blazor Server admin portal, a Windows-native .NET 10 tool server, and support for local or cloud LLM deployment.
 
 ## Architecture
 
@@ -31,7 +31,7 @@ Built on the [Griptape](https://github.com/griptape-ai/griptape) agent framework
                                ▼                         ▼
                         ┌──────────────┐        ┌──────────────────┐
                         │  LLM Backend │        │   Tool Server    │
-                        │  (Ollama or  │        │  (.NET 8, Win,   │
+                        │  (Ollama or  │        │  (.NET 10, Win,   │
                         │   Cloud API) │        │   domain-joined) │
                         └──────────────┘        └──────────────────┘
 ```
@@ -40,7 +40,7 @@ Built on the [Griptape](https://github.com/griptape-ai/griptape) agent framework
 
 - **Agent** (`agent/`) — Python/Griptape agent that polls the ticket queue, classifies tickets, and orchestrates resolution workflows
 - **Admin Portal** (`admin/`) — Blazor Server web UI for configuration, visual workflow design, approval queue management, and audit log review
-- **Tool Server** (`tool-server/dotnet/`) — Windows .NET 8 service that executes privileged AD and file system operations via mTLS
+- **Tool Server** (`tool-server/dotnet/`) — Windows .NET 10 service that executes privileged AD and file system operations via mTLS
 - **Connectors** (`connectors/`) — Queue integrations (ServiceNow today; Jira, email, and Teams planned)
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full system design details.
@@ -73,7 +73,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full system design details.
 
 - Docker and Docker Compose
 - Python 3.10+ (for agent development)
-- .NET 8 SDK (for tool server development)
+- .NET 10 SDK (for tool server development)
 - Access to a ServiceNow instance (or PDI for development)
 - Windows domain-joined machine for the tool server (for AD operations)
 - Ollama (for local LLM) or API keys for a cloud provider

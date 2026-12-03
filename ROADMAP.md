@@ -52,7 +52,7 @@ with supervised human approval gates.
 ### Infrastructure
 
 - ✅ **Docker Compose deployment** — Single-command stack startup
-- ✅ **Windows Service tool server** — .NET 8, domain-joined, communicates via mTLS
+- ✅ **Windows Service tool server** — .NET 10, domain-joined, communicates via mTLS
 - ✅ **Proxmox/Packer/OpenTofu** — Infrastructure-as-code for lab environment
   provisioning and teardown
 

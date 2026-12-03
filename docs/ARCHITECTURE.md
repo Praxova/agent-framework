@@ -25,7 +25,7 @@ resolutions against target systems via authenticated tool servers.
 │  ┌─────────────────────┐  HTTPS  ┌─────────────────────┐  HTTPS ┌──────────────────────────────┐    │
 │  │  admin-portal       │◄───────►│  agent              │◄──────►│  llm                         │    │
 │  │  Blazor Server      │         │  Python / Griptape  │        │  llama.cpp + Llama 3.1 GGUF  │    │
-│  │  .NET 8             │         │                     │        │  Port 8443 (HTTPS)           │    │
+│  │  .NET 10             │         │                     │        │  Port 8443 (HTTPS)           │    │
 │  │  Port 443 (ext)     │         │  Polls ServiceNow   │        │                              │    │
 │  │  Internal CA cert   │         │  Runs workflows     │        │  Native TLS (Praxova CA)     │    │
 │  └──────────┬──────────┘         └──────────┬──────────┘        │  Pluggable: external LLM     │    │
@@ -43,7 +43,7 @@ resolutions against target systems via authenticated tool servers.
 │  tool01.montanifarms.com  (Windows Server 2022, domain-joined)                       │
 │                                                                                      │
 │  ┌──────────────────────────────────────────────────────────────────────────────┐   │
-│  │  Praxova Tool Server  (.NET 8 Windows Service)                               │   │
+│  │  Praxova Tool Server  (.NET 10 Windows Service)                               │   │
 │  │  Port 8443 — HTTPS with internal CA cert                                     │   │
 │  │  mTLS: validates incoming agent client certificate                           │   │
 │  └──────────────────────────────────┬───────────────────────────────────────────┘   │
@@ -221,7 +221,7 @@ Browser              Admin Portal              Domain Controller
 
 **Implementation:**
 
-- The portal runs as a .NET 8 Blazor Server application in a Linux container.
+- The portal runs as a .NET 10 Blazor Server application in a Linux container.
   AD binds use `System.DirectoryServices.Protocols` over `libldap-2.5-0`,
   which is installed in the portal's Dockerfile.
 - LDAPS (port 636) is the only supported protocol. Plain LDAP (port 389) is
@@ -476,7 +476,7 @@ Agent approval poller detects decision
 
 ## Component Details
 
-### Admin Portal (Blazor Server, .NET 8)
+### Admin Portal (Blazor Server, .NET 10)
 
 The single source of truth for all Praxova configuration. The agent and tool server
 are stateless — all persistent configuration lives in the portal.
@@ -550,7 +550,7 @@ from griptape.tasks import PromptTask, ToolkitTask
 from griptape.tools import BaseTool
 ```
 
-### Tool Server (.NET 8, Windows Service)
+### Tool Server (.NET 10, Windows Service)
 
 Executes AD operations on behalf of the agent. Runs as a Windows Service on a
 domain-joined server. Never receives credentials from the agent — it uses its own

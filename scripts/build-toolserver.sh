@@ -32,7 +32,7 @@ Options:
 
 Prerequisites:
   - SSH key-based or password auth to build01
-  - .NET 8 SDK installed on build01
+  - .NET 10 SDK installed on build01
   - WiX Toolset 5.0.1+ installed on build01 (for --msi)
 EOF
     exit 0

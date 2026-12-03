@@ -1,6 +1,6 @@
-# Praxova Tool Server (.NET 8)
+# Praxova Tool Server (.NET 10)
 
-.NET 8 implementation of the Praxova Tool Server for native Windows/Active Directory integration.
+.NET 10 implementation of the Praxova Tool Server for native Windows/Active Directory integration.
 
 ## Project Structure
 
@@ -25,7 +25,7 @@ tool-server/dotnet/
 
 ## Technology Stack
 
-- **.NET 8 (LTS)** - Latest long-term support version
+- **.NET 10 (LTS)** - Long-term support release
 - **ASP.NET Core Minimal APIs** - Lightweight, performant API framework
 - **System.DirectoryServices.AccountManagement** - Native AD integration
 - **System.Security.AccessControl** - NTFS permission management
@@ -52,7 +52,7 @@ All endpoints are under `/api/v1/`:
 
 ### Prerequisites
 
-- .NET 8 SDK
+- .NET 10 SDK
 - Windows Server 2022 (for AD/file operations)
 - Active Directory domain membership (for production)
 
