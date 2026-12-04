@@ -1,0 +1,17 @@
+# Shared ruff config (formatter + linter) for all Python in the repo.
+# Carried over from the old [tool.black]/[tool.ruff] in agent/pyproject.toml: line-length 100, py310 floor.
+line-length = 100
+target-version = "py310"
+extend-exclude = [".venv", "build", "dist"]
+
+[format]
+# defaults (double quotes, magic trailing comma) -- keep churn predictable
+
+[lint]
+select = ["E", "F", "I", "UP", "B"]
+# E501: the formatter wraps code; remaining long lines are prompt/log strings it cannot split.
+# Decision: not enforced.
+ignore = ["E501"]
+
+[lint.isort]
+known-first-party = ["agent", "connectors", "test_data_generator"]
