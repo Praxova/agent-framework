@@ -89,7 +89,7 @@ Python tool server 66). Use the `/verify` skill to run everything. `make local-*
   workstation; say so instead of claiming they were tested. `SYSLIB0057` (X509Certificate2) warnings are known.
 - **`tofu plan` shows pre-existing drift** (VM `on_boot`/`started`, docker01 `hostpci`, tainted `docker_bootstrap`);
   see `docs/rebrand/REDEPLOY-AFTER-RENAME.md` §5. Never `tofu apply`/`packer build` from here.
-- Black/ruff are configured for `agent/` but most files are not black-formatted; do not mass-reformat.
+- **Formatting is enforced:** `ruff format`/`ruff check` (root `ruff.toml`) for Python, `dotnet format whitespace` + `.editorconfig` for C#. Pre-commit and CI (`lint.yml`) check both; a hook formats edited `.py` files. Format baselines are listed in `.git-blame-ignore-revs`.
 
 ## Pointers (read on demand, do not paste)
 

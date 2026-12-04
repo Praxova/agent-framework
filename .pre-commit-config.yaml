@@ -10,3 +10,17 @@ repos:
       - id: check-added-large-files
         args: ["--maxkb=5120"]
       - id: check-merge-conflict
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: ["--fix"]
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: dotnet-format-whitespace
+        name: dotnet format whitespace (staged .cs)
+        entry: scripts/dotnet-format-staged.sh
+        language: system
+        files: '^(admin|tool-server)/dotnet/.*\.cs$'
+        exclude: '/(Migrations|obj|bin)/'
