@@ -29,7 +29,9 @@ class TestPasswordResetHandler:
         self, handler, sample_ticket, sample_classification_password_reset
     ):
         """Test validation succeeds with affected user."""
-        is_valid, error = await handler.validate(sample_ticket, sample_classification_password_reset)
+        is_valid, error = await handler.validate(
+            sample_ticket, sample_classification_password_reset
+        )
 
         assert is_valid is True
         assert error is None

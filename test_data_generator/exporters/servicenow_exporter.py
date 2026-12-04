@@ -64,6 +64,7 @@ class ServiceNowExporter:
 
         Checks SERVICENOW_*, PRAXOVA_SERVICENOW_*, and SNOW_* prefixes.
         """
+
         def _env(key: str, default: str = "") -> str:
             return (
                 os.environ.get(f"SERVICENOW_{key}")
@@ -151,18 +152,25 @@ class ServiceNowExporter:
 
         closed = 0
         for state in ["1", "2"]:  # New, In Progress
-            incidents = self._get("incident", {
-                "sysparm_query": f"assignment_group={group_id}^state={state}",
-                "sysparm_limit": "200",
-                "sysparm_fields": "sys_id,number",
-            })
+            incidents = self._get(
+                "incident",
+                {
+                    "sysparm_query": f"assignment_group={group_id}^state={state}",
+                    "sysparm_limit": "200",
+                    "sysparm_fields": "sys_id,number",
+                },
+            )
             for inc in incidents:
                 try:
-                    self._patch("incident", inc["sys_id"], {
-                        "state": "7",
-                        "close_code": "Closed/Resolved by Caller",
-                        "close_notes": "Test data generator cleanup",
-                    })
+                    self._patch(
+                        "incident",
+                        inc["sys_id"],
+                        {
+                            "state": "7",
+                            "close_code": "Closed/Resolved by Caller",
+                            "close_notes": "Test data generator cleanup",
+                        },
+                    )
                     closed += 1
                 except Exception as e:
                     logger.error(f"Failed to close {inc.get('number')}: {e}")
@@ -174,11 +182,14 @@ class ServiceNowExporter:
     def _get_group_id(self) -> str | None:
         if self._group_id:
             return self._group_id
-        results = self._get("sys_user_group", {
-            "sysparm_query": f"name={self.assignment_group}",
-            "sysparm_limit": "1",
-            "sysparm_fields": "sys_id",
-        })
+        results = self._get(
+            "sys_user_group",
+            {
+                "sysparm_query": f"name={self.assignment_group}",
+                "sysparm_limit": "1",
+                "sysparm_fields": "sys_id",
+            },
+        )
         if results:
             self._group_id = results[0]["sys_id"]
         return self._group_id
@@ -188,11 +199,14 @@ class ServiceNowExporter:
         if pdi_user in self._caller_cache:
             return self._caller_cache[pdi_user]
 
-        results = self._get("sys_user", {
-            "sysparm_query": f"user_name={pdi_user}",
-            "sysparm_limit": "1",
-            "sysparm_fields": "sys_id",
-        })
+        results = self._get(
+            "sys_user",
+            {
+                "sysparm_query": f"user_name={pdi_user}",
+                "sysparm_limit": "1",
+                "sysparm_fields": "sys_id",
+            },
+        )
         caller_id = results[0]["sys_id"] if results else None
         self._caller_cache[pdi_user] = caller_id
         return caller_id

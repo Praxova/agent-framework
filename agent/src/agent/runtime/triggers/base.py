@@ -1,4 +1,5 @@
 """Base classes for trigger providers."""
+
 from __future__ import annotations
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
@@ -11,11 +12,12 @@ from ..execution_context import ExecutionContext
 
 class TriggerType(str, Enum):
     """Supported trigger types."""
+
     SERVICENOW = "servicenow"
     MANUAL = "manual"
     WEBHOOK = "webhook"  # Future
-    EMAIL = "email"      # Future
-    JIRA = "jira"        # Future
+    EMAIL = "email"  # Future
+    JIRA = "jira"  # Future
 
 
 @dataclass
@@ -27,20 +29,21 @@ class WorkItem:
     Each trigger provider maps its source-specific data into this normalized format.
     The `data` dict is what gets passed to engine.execute() as ticket_data.
     """
-    id: str                          # Unique ID in source system (sys_id, issue key, etc.)
-    source_type: TriggerType         # Where this came from
-    data: dict[str, Any]             # Source-specific fields (becomes ticket_data)
-    raw: Any = None                  # Original object from source API (for advanced use)
+
+    id: str  # Unique ID in source system (sys_id, issue key, etc.)
+    source_type: TriggerType  # Where this came from
+    data: dict[str, Any]  # Source-specific fields (becomes ticket_data)
+    raw: Any = None  # Original object from source API (for advanced use)
 
     # Normalized fields (same regardless of source)
-    title: str = ""                  # short_description / summary / subject
-    description: str = ""            # description / body / content
-    requester: str | None = None     # caller / reporter / from
-    priority: str | None = None      # priority level
+    title: str = ""  # short_description / summary / subject
+    description: str = ""  # description / body / content
+    requester: str | None = None  # caller / reporter / from
+    priority: str | None = None  # priority level
     created_at: datetime | None = None
 
     # Display identifier (ticket number, issue key, etc.)
-    display_id: str = ""             # INC0010001, PROJ-123, etc.
+    display_id: str = ""  # INC0010001, PROJ-123, etc.
 
     def __post_init__(self):
         if not self.display_id:

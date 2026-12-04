@@ -16,9 +16,7 @@ class TestPasswordResetRequest:
 
     def test_valid_request(self) -> None:
         """Test valid password reset request."""
-        request = PasswordResetRequest(
-            username="testuser", new_password="NewSecurePass123!"
-        )
+        request = PasswordResetRequest(username="testuser", new_password="NewSecurePass123!")
 
         assert request.username == "testuser"
         assert request.new_password == "NewSecurePass123!"
@@ -72,9 +70,7 @@ class TestPasswordResetResponse:
 
     def test_optional_user_dn(self) -> None:
         """Test that user_dn is optional."""
-        response = PasswordResetResponse(
-            success=True, message="Success", username="testuser"
-        )
+        response = PasswordResetResponse(success=True, message="Success", username="testuser")
 
         assert response.user_dn is None
 

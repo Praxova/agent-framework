@@ -29,9 +29,7 @@ class TestServiceNowConnector:
         connector.client = mock_client
         return connector
 
-    async def test_connector_initialization(
-        self, servicenow_config: dict[str, str]
-    ) -> None:
+    async def test_connector_initialization(self, servicenow_config: dict[str, str]) -> None:
         """Test connector is initialized with correct configuration."""
         connector = ServiceNowConnector(
             instance=servicenow_config["instance"],
@@ -43,9 +41,7 @@ class TestServiceNowConnector:
         assert connector.assignment_group == servicenow_config["assignment_group"]
         assert connector.client is not None
 
-    async def test_build_query_without_since(
-        self, connector: ServiceNowConnector
-    ) -> None:
+    async def test_build_query_without_since(self, connector: ServiceNowConnector) -> None:
         """Test query building without time filter."""
         query = connector._build_query()
 
@@ -64,13 +60,9 @@ class TestServiceNowConnector:
         assert "sys_updated_on>2024-01-15 14:30:00" in query
         assert "ORDERBYsys_updated_on" in query
 
-    async def test_build_query_custom_states(
-        self, connector: ServiceNowConnector
-    ) -> None:
+    async def test_build_query_custom_states(self, connector: ServiceNowConnector) -> None:
         """Test query building with custom states."""
-        query = connector._build_query(
-            include_states=[TicketState.NEW, TicketState.RESOLVED]
-        )
+        query = connector._build_query(include_states=[TicketState.NEW, TicketState.RESOLVED])
 
         assert "state=1^ORstate=6" in query
 
@@ -179,9 +171,7 @@ class TestServiceNowConnector:
         updated_incident = incident_fixtures["updated_incident"]
         mock_client.update_incident.return_value = updated_incident
 
-        update = TicketUpdate(
-            state=TicketState.RESOLVED, work_notes="Password reset completed"
-        )
+        update = TicketUpdate(state=TicketState.RESOLVED, work_notes="Password reset completed")
         ticket = await connector.update_ticket("abc123def456", update)
 
         assert ticket.state == TicketState.RESOLVED
@@ -248,9 +238,7 @@ class TestServiceNowConnector:
         updated_incident = incident_fixtures["updated_incident"]
         mock_client.update_incident.return_value = updated_incident
 
-        ticket = await connector.close_ticket(
-            "abc123def456", "Password reset successfully"
-        )
+        ticket = await connector.close_ticket("abc123def456", "Password reset successfully")
 
         assert ticket.state == TicketState.RESOLVED
         call_args = mock_client.update_incident.call_args

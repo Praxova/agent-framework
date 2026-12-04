@@ -1,4 +1,5 @@
 """Notify step executor - sends notifications."""
+
 from __future__ import annotations
 import logging
 from typing import Any
@@ -62,11 +63,13 @@ class NotifyExecutor(BaseStepExecutor):
             else:
                 logger.warning(f"Unknown notification channel: {channel}")
 
-            result.complete({
-                "notified": True,
-                "channel": channel,
-                "message_preview": message[:200] if len(message) > 200 else message,
-            })
+            result.complete(
+                {
+                    "notified": True,
+                    "channel": channel,
+                    "message_preview": message[:200] if len(message) > 200 else message,
+                }
+            )
 
             logger.info(f"Notification sent via {channel}")
 

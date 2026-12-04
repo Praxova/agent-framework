@@ -126,16 +126,13 @@ The intermediary chat MUST examine:
 ```python
 def build_classification_prompt(config: ClassificationConfig) -> str:
     categories_section = "\n".join(
-        f"- {cat.name}: {cat.description}"
-        for cat in config.categories
-        if cat.enabled
+        f"- {cat.name}: {cat.description}" for cat in config.categories if cat.enabled
     )
-    
+
     examples_section = "\n".join(
-        f"Ticket: {ex.ticket_text}\nClassification: {ex.category}\n"
-        for ex in config.examples
+        f"Ticket: {ex.ticket_text}\nClassification: {ex.category}\n" for ex in config.examples
     )
-    
+
     return f"""Classify the following IT support ticket into exactly one of these categories:
 
 {categories_section}

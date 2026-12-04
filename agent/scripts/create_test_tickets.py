@@ -38,6 +38,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+
 # ─────────────────────────────────────────────────────────────────────
 # Load .env file (best-effort)
 # ─────────────────────────────────────────────────────────────────────
@@ -65,6 +66,7 @@ def _load_dotenv():
 
     except ImportError:
         return None
+
 
 _dotenv_path = _load_dotenv()
 
@@ -160,14 +162,13 @@ TEST_SCENARIOS = {
         ),
         "category": "Software",
         "subcategory": "Password Reset",
-        "impact": "3",       # Low
-        "urgency": "3",      # Low
+        "impact": "3",  # Low
+        "urgency": "3",  # Low
         "caller": "abel.tuter",
         "expected_classification": "password_reset",
         "expected_confidence": ">0.9",
         "expected_path": "trigger → classify → validate → execute → notify → end",
     },
-
     "password_reset_admin": {
         "name": "Password Reset - Admin Account (should fail validation)",
         "short_description": "Reset password for administrator account",
@@ -177,20 +178,18 @@ TEST_SCENARIOS = {
         ),
         "category": "Software",
         "subcategory": "Password Reset",
-        "impact": "2",       # Medium
-        "urgency": "2",      # Medium
+        "impact": "2",  # Medium
+        "urgency": "2",  # Medium
         "caller": "beth.anglin",
         "expected_classification": "password_reset",
         "expected_confidence": ">0.8",
         "expected_path": "trigger → classify → validate(FAIL: admin deny list) → escalate",
     },
-
     "password_reset_vague": {
         "name": "Password Reset - Vague (low confidence expected)",
         "short_description": "Can't log in",
         "description": (
-            "I can't get into my computer. It was working yesterday. "
-            "Can someone help?"
+            "I can't get into my computer. It was working yesterday. Can someone help?"
         ),
         "category": "Software",
         "subcategory": "Operating System",
@@ -201,7 +200,6 @@ TEST_SCENARIOS = {
         "expected_confidence": "<0.8",
         "expected_path": "trigger → classify(low confidence) → escalate",
     },
-
     "group_access_add": {
         "name": "Group Access - Add User to Group",
         "short_description": "Add mjohnson to Finance-ReadOnly group",
@@ -219,7 +217,6 @@ TEST_SCENARIOS = {
         "expected_confidence": ">0.9",
         "expected_path": "trigger → classify → validate → execute → notify → end",
     },
-
     "file_permission": {
         "name": "File Permission Request",
         "short_description": "Need read access to Q4 financial reports",
@@ -237,7 +234,6 @@ TEST_SCENARIOS = {
         "expected_confidence": ">0.85",
         "expected_path": "trigger → classify → validate → execute → notify → end",
     },
-
     "not_it_ticket": {
         "name": "Non-IT Request (should classify as unknown)",
         "short_description": "Office supplies needed",
@@ -254,7 +250,6 @@ TEST_SCENARIOS = {
         "expected_confidence": "<0.5",
         "expected_path": "trigger → classify(unknown) → escalate",
     },
-
     "password_reset_multiple": {
         "name": "Password Reset - Ambiguous (multiple users)",
         "short_description": "Password resets for new hires",
@@ -278,6 +273,7 @@ TEST_SCENARIOS = {
 # =============================================================================
 # ServiceNow API Client
 # =============================================================================
+
 
 class ServiceNowTestClient:
     """Lightweight ServiceNow REST API client for test ticket management."""
@@ -335,22 +331,28 @@ class ServiceNowTestClient:
 
     def get_assignment_group_id(self, group_name: str) -> str | None:
         """Look up assignment group sys_id by name."""
-        results = self._get("sys_user_group", {
-            "sysparm_query": f"name={group_name}",
-            "sysparm_limit": "1",
-            "sysparm_fields": "sys_id,name",
-        })
+        results = self._get(
+            "sys_user_group",
+            {
+                "sysparm_query": f"name={group_name}",
+                "sysparm_limit": "1",
+                "sysparm_fields": "sys_id,name",
+            },
+        )
         if results:
             return results[0]["sys_id"]
         return None
 
     def get_caller_id(self, username: str) -> str | None:
         """Look up user sys_id by username."""
-        results = self._get("sys_user", {
-            "sysparm_query": f"user_name={username}",
-            "sysparm_limit": "1",
-            "sysparm_fields": "sys_id,user_name,name",
-        })
+        results = self._get(
+            "sys_user",
+            {
+                "sysparm_query": f"user_name={username}",
+                "sysparm_limit": "1",
+                "sysparm_fields": "sys_id,user_name,name",
+            },
+        )
         if results:
             return results[0]["sys_id"]
         return None
@@ -370,25 +372,33 @@ class ServiceNowTestClient:
         if state:
             query += f"^state={state}"
 
-        return self._get("incident", {
-            "sysparm_query": query + "^ORDERBYDESCopened_at",
-            "sysparm_limit": str(limit),
-            "sysparm_fields": "sys_id,number,short_description,state,caller_id,opened_at",
-            "sysparm_display_value": "true",
-        })
+        return self._get(
+            "incident",
+            {
+                "sysparm_query": query + "^ORDERBYDESCopened_at",
+                "sysparm_limit": str(limit),
+                "sysparm_fields": "sys_id,number,short_description,state,caller_id,opened_at",
+                "sysparm_display_value": "true",
+            },
+        )
 
     def close_incident(self, sys_id: str, close_notes: str = "Test cleanup") -> dict:
         """Close an incident."""
-        return self._patch("incident", sys_id, {
-            "state": "7",  # Closed
-            "close_code": "Closed/Resolved by Caller",
-            "close_notes": close_notes,
-        })
+        return self._patch(
+            "incident",
+            sys_id,
+            {
+                "state": "7",  # Closed
+                "close_code": "Closed/Resolved by Caller",
+                "close_notes": close_notes,
+            },
+        )
 
 
 # =============================================================================
 # Actions
 # =============================================================================
+
 
 def do_create(
     client: ServiceNowTestClient,
@@ -434,17 +444,21 @@ def do_create(
         number = result.get("number", "???")
         sys_id = result.get("sys_id", "???")
 
-        created.append({
-            "scenario": key,
-            "number": number,
-            "sys_id": sys_id,
-            "name": scenario["name"],
-        })
+        created.append(
+            {
+                "scenario": key,
+                "number": number,
+                "sys_id": sys_id,
+                "name": scenario["name"],
+            }
+        )
 
         print(f"  ✓  {number}: {scenario['name']}")
         if verbose:
-            print(f"       Expected: {scenario['expected_classification']} "
-                  f"(confidence {scenario['expected_confidence']})")
+            print(
+                f"       Expected: {scenario['expected_classification']} "
+                f"(confidence {scenario['expected_confidence']})"
+            )
             print(f"       Path: {scenario['expected_path']}")
             print()
 
@@ -454,8 +468,12 @@ def do_create(
 def do_list(client: ServiceNowTestClient, group_id: str):
     """List current tickets in the assignment group."""
     state_icons = {
-        "New": "🆕", "In Progress": "🔄", "On Hold": "⏸ ",
-        "Resolved": "✅", "Closed": "⚫", "Canceled": "🚫",
+        "New": "🆕",
+        "In Progress": "🔄",
+        "On Hold": "⏸ ",
+        "Resolved": "✅",
+        "Closed": "⚫",
+        "Canceled": "🚫",
     }
 
     tickets = client.list_incidents(group_id)
@@ -496,6 +514,7 @@ def do_cleanup(client: ServiceNowTestClient, group_id: str):
 # Main
 # =============================================================================
 
+
 def main():
     parser = argparse.ArgumentParser(
         description="ServiceNow Test Ticket Generator for Praxova Agent Framework",
@@ -527,36 +546,43 @@ Examples:
     )
 
     # Connection args — use _env() helper to check multiple prefixes
-    parser.add_argument("--instance",
+    parser.add_argument(
+        "--instance",
         default=_env("INSTANCE", DEFAULT_INSTANCE),
-        help=f"ServiceNow instance URL (default: {DEFAULT_INSTANCE})")
-    parser.add_argument("--username",
+        help=f"ServiceNow instance URL (default: {DEFAULT_INSTANCE})",
+    )
+    parser.add_argument(
+        "--username",
         default=_env("USERNAME", DEFAULT_USERNAME),
-        help="ServiceNow username (default: admin)")
-    parser.add_argument("--password",
-        default=_env("PASSWORD", ""),
-        help="ServiceNow password")
-    parser.add_argument("--group",
+        help="ServiceNow username (default: admin)",
+    )
+    parser.add_argument("--password", default=_env("PASSWORD", ""), help="ServiceNow password")
+    parser.add_argument(
+        "--group",
         default=ASSIGNMENT_GROUP_NAME,
-        help=f"Assignment group name (default: {ASSIGNMENT_GROUP_NAME})")
+        help=f"Assignment group name (default: {ASSIGNMENT_GROUP_NAME})",
+    )
 
     # Action args
     action = parser.add_mutually_exclusive_group(required=True)
-    action.add_argument("--all", action="store_true",
-        help="Create all test scenarios")
-    action.add_argument("--type", action="append", dest="types",
+    action.add_argument("--all", action="store_true", help="Create all test scenarios")
+    action.add_argument(
+        "--type",
+        action="append",
+        dest="types",
         choices=list(TEST_SCENARIOS.keys()),
-        help="Create specific scenario(s). Can repeat.")
-    action.add_argument("--list", action="store_true",
-        help="List current tickets in the assignment group")
-    action.add_argument("--cleanup", action="store_true",
-        help="Close all open tickets in the assignment group")
+        help="Create specific scenario(s). Can repeat.",
+    )
+    action.add_argument(
+        "--list", action="store_true", help="List current tickets in the assignment group"
+    )
+    action.add_argument(
+        "--cleanup", action="store_true", help="Close all open tickets in the assignment group"
+    )
 
     # Output args
-    parser.add_argument("--quiet", "-q", action="store_true",
-        help="Minimal output")
-    parser.add_argument("--json", action="store_true",
-        help="Output created ticket info as JSON")
+    parser.add_argument("--quiet", "-q", action="store_true", help="Minimal output")
+    parser.add_argument("--json", action="store_true", help="Output created ticket info as JSON")
 
     args = parser.parse_args()
 

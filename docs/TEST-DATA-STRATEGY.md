@@ -468,6 +468,7 @@ from faker import Faker
 
 fake = Faker()
 
+
 def generate_user(department, position, groups, rng):
     first = fake.first_name()
     last = fake.last_name()
@@ -1760,6 +1761,7 @@ from fastmcp import FastMCP
 
 mcp = FastMCP("praxova-testgen")
 
+
 @mcp.tool()
 async def testgen_generate_users(
     profile: str,
@@ -1780,6 +1782,7 @@ async def testgen_generate_users(
         "corpus_path": str(corpus_path),
         "summary": department_summary(users),
     }
+
 
 @mcp.tool()
 async def testgen_generate_tickets(
@@ -1811,6 +1814,7 @@ async def testgen_generate_tickets(
         "difficulty": difficulty_distribution(tickets),
     }
 
+
 @mcp.tool()
 async def testgen_evaluate(
     dataset: str,
@@ -1822,16 +1826,17 @@ async def testgen_evaluate(
     ground_truth = load_dataset(dataset)
     runner = EvaluationRunner(classifier_url or default_classifier_url())
     results = await runner.evaluate(ground_truth)
-    
+
     if save_results:
         results_path = save_evaluation(results, run_id)
-    
+
     return {
         "status": "success",
         "run_id": results.run_id,
         "results_path": str(results_path) if save_results else None,
         "summary": results.to_summary_dict(),
     }
+
 
 # ... more tool implementations
 

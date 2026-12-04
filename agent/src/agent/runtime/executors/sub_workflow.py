@@ -1,4 +1,5 @@
 """Executor for SubWorkflow steps — runs a referenced workflow as a sub-step."""
+
 from __future__ import annotations
 import logging
 from typing import Any, TYPE_CHECKING
@@ -71,7 +72,7 @@ class SubWorkflowExecutor(BaseStepExecutor):
             return result
 
         # Look up sub-workflow definition from export stored on context
-        export: AgentExport | None = getattr(context, '_agent_export', None)
+        export: AgentExport | None = getattr(context, "_agent_export", None)
         if not export:
             result.fail("Agent export not available in context — cannot resolve sub-workflow")
             return result
@@ -80,7 +81,7 @@ class SubWorkflowExecutor(BaseStepExecutor):
         if not sub_workflow_def:
             # Also try by ID in case name doesn't match
             for name, wf in export.sub_workflows.items():
-                if str(getattr(wf, 'id', '')) == str(workflow_id):
+                if str(getattr(wf, "id", "")) == str(workflow_id):
                     sub_workflow_def = wf
                     workflow_name = name
                     break
@@ -132,21 +133,23 @@ class SubWorkflowExecutor(BaseStepExecutor):
             )
 
             # Read sub-workflow terminal state from internal flags
-            sub_status = getattr(context, '_sub_workflow_status', None)
-            sub_escalation = getattr(context, '_sub_workflow_escalation', None)
+            sub_status = getattr(context, "_sub_workflow_status", None)
+            sub_escalation = getattr(context, "_sub_workflow_escalation", None)
 
             # Clean up internal flags
-            if hasattr(context, '_sub_workflow_status'):
+            if hasattr(context, "_sub_workflow_status"):
                 del context._sub_workflow_status
-            if hasattr(context, '_sub_workflow_escalation'):
+            if hasattr(context, "_sub_workflow_escalation"):
                 del context._sub_workflow_escalation
 
             # Map child result to parent transition output
             if sub_status == ExecutionStatus.COMPLETED:
-                result.complete({
-                    "outcome": "completed",
-                    "sub_workflow_name": workflow_name,
-                })
+                result.complete(
+                    {
+                        "outcome": "completed",
+                        "sub_workflow_name": workflow_name,
+                    }
+                )
                 logger.info(f"Sub-workflow '{workflow_name}' completed successfully")
 
             elif sub_status == ExecutionStatus.SUSPENDED:
@@ -159,19 +162,23 @@ class SubWorkflowExecutor(BaseStepExecutor):
                 logger.info(f"Sub-workflow '{workflow_name}' suspended (approval pending)")
 
             elif sub_status == ExecutionStatus.ESCALATED:
-                result.complete({
-                    "outcome": "escalated",
-                    "sub_workflow_name": workflow_name,
-                    "escalation_reason": sub_escalation,
-                })
+                result.complete(
+                    {
+                        "outcome": "escalated",
+                        "sub_workflow_name": workflow_name,
+                        "escalation_reason": sub_escalation,
+                    }
+                )
                 logger.info(f"Sub-workflow '{workflow_name}' escalated: {sub_escalation}")
 
             else:
-                result.complete({
-                    "outcome": "failed",
-                    "sub_workflow_name": workflow_name,
-                    "error": sub_escalation or "Unknown sub-workflow failure",
-                })
+                result.complete(
+                    {
+                        "outcome": "failed",
+                        "sub_workflow_name": workflow_name,
+                        "error": sub_escalation or "Unknown sub-workflow failure",
+                    }
+                )
                 logger.warning(f"Sub-workflow '{workflow_name}' failed: {sub_escalation}")
 
         except Exception as e:

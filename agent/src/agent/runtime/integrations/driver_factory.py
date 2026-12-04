@@ -1,4 +1,5 @@
 """LLM driver factory for workflow runtime."""
+
 from __future__ import annotations
 import logging
 import os
@@ -19,6 +20,7 @@ logger = logging.getLogger(__name__)
 
 class DriverFactoryError(Exception):
     """Error creating LLM driver."""
+
     pass
 
 
@@ -117,9 +119,8 @@ def create_prompt_driver(
 
             # llama.cpp uses OpenAI-compatible API but requires base_url
             # and doesn't need a real API key
-            base_url = (
-                _get_config_value(config, "base_url")
-                or _get_config_value(config, "endpoint")
+            base_url = _get_config_value(config, "base_url") or _get_config_value(
+                config, "endpoint"
             )
             if not base_url:
                 raise DriverFactoryError(
@@ -162,7 +163,9 @@ def create_prompt_driver(
             )
 
         elif provider_type == "llm-azure-openai":
-            from griptape.drivers.prompt.azure_openai_chat_prompt_driver import AzureOpenAiChatPromptDriver
+            from griptape.drivers.prompt.azure_openai_chat_prompt_driver import (
+                AzureOpenAiChatPromptDriver,
+            )
 
             api_key = credentials.get("api_key") or os.environ.get("AZURE_OPENAI_API_KEY")
             if not api_key:

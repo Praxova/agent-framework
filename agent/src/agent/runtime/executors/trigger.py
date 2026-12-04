@@ -1,4 +1,5 @@
 """Trigger step executor - workflow entry point."""
+
 from __future__ import annotations
 import logging
 from datetime import datetime
@@ -69,10 +70,12 @@ class TriggerExecutor(BaseStepExecutor):
 
         logger.info(f"Trigger activated for ticket {context.ticket_id}")
 
-        result.complete({
-            "triggered": True,
-            "ticket_id": context.ticket_id,
-            "source": config.get("source", "servicenow"),
-        })
+        result.complete(
+            {
+                "triggered": True,
+                "ticket_id": context.ticket_id,
+                "source": config.get("source", "servicenow"),
+            }
+        )
 
         return result

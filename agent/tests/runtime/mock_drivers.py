@@ -1,4 +1,5 @@
 """Mock LLM drivers for testing."""
+
 from __future__ import annotations
 import json
 from typing import Any
@@ -10,6 +11,7 @@ from griptape.artifacts import TextArtifact
 @dataclass
 class MockClassificationResponse:
     """Configurable classification response."""
+
     ticket_type: str = "password_reset"
     confidence: float = 0.95
     affected_user: str = "jsmith"
@@ -20,6 +22,7 @@ class MockClassificationResponse:
 
 class MockTokenizer:
     """Mock tokenizer for Griptape compatibility."""
+
     def __init__(self):
         self.stop_sequences = []
 
@@ -116,10 +119,12 @@ class MockToolServerClient:
         params: dict[str, Any],
     ) -> dict[str, Any]:
         """Simulate Tool Server call."""
-        self.call_history.append({
-            "endpoint": endpoint,
-            "params": params,
-        })
+        self.call_history.append(
+            {
+                "endpoint": endpoint,
+                "params": params,
+            }
+        )
 
         if not self.should_succeed:
             return {

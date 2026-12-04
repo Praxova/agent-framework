@@ -1,4 +1,5 @@
 """Shared fixtures for runtime tests."""
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 from typing import Any
@@ -314,11 +315,13 @@ def mock_capability_router():
     from agent.runtime.integrations.capability_router import ToolServerInfo
 
     router = AsyncMock()
-    router.get_server_for_capability = AsyncMock(return_value=ToolServerInfo(
-        id="tool-server-1",
-        name="Windows Tool Server",
-        url="http://localhost:8080",
-        status="online",
-        capabilities=["ad-password-reset", "ad-group-add"],
-    ))
+    router.get_server_for_capability = AsyncMock(
+        return_value=ToolServerInfo(
+            id="tool-server-1",
+            name="Windows Tool Server",
+            url="http://localhost:8080",
+            status="online",
+            capabilities=["ad-password-reset", "ad-group-add"],
+        )
+    )
     return router

@@ -1,4 +1,5 @@
 """Query step executor - queries external systems."""
+
 from __future__ import annotations
 import logging
 import re as _re
@@ -64,11 +65,13 @@ class QueryExecutor(BaseStepExecutor):
             # Store result in context
             context.set_variable(store_as, query_result)
 
-            result.complete({
-                "query_type": query_type,
-                "results_count": len(query_result) if isinstance(query_result, list) else 1,
-                "stored_as": store_as,
-            })
+            result.complete(
+                {
+                    "query_type": query_type,
+                    "results_count": len(query_result) if isinstance(query_result, list) else 1,
+                    "stored_as": store_as,
+                }
+            )
 
             logger.info(f"Query '{query_type}' completed, stored as '{store_as}'")
 

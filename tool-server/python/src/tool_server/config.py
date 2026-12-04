@@ -75,7 +75,7 @@ class Settings(BaseSettings):
     def ldap_domain(self) -> str:
         """Extract domain from base DN (e.g., DC=example,DC=com -> example.com)"""
         parts = []
-        for component in self.ldap_base_dn.split(','):
-            if component.strip().upper().startswith('DC='):
-                parts.append(component.split('=', 1)[1].strip())
-        return '.'.join(parts)
+        for component in self.ldap_base_dn.split(","):
+            if component.strip().upper().startswith("DC="):
+                parts.append(component.split("=", 1)[1].strip())
+        return ".".join(parts)

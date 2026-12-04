@@ -1,4 +1,5 @@
 """Evaluates transition conditions."""
+
 from __future__ import annotations
 import operator
 import re
@@ -10,6 +11,7 @@ logger = logging.getLogger(__name__)
 
 class ConditionEvaluationError(Exception):
     """Raised when condition evaluation fails."""
+
     pass
 
 
@@ -44,9 +46,7 @@ class ConditionEvaluator:
 
     # Pattern: variable operator value
     # Examples: confidence >= 0.8, valid == true, type == "password_reset"
-    CONDITION_PATTERN = re.compile(
-        r'^\s*(\w+(?:\.\w+)?)\s*(==|!=|>=|<=|>|<)\s*(.+?)\s*$'
-    )
+    CONDITION_PATTERN = re.compile(r"^\s*(\w+(?:\.\w+)?)\s*(==|!=|>=|<=|>|<)\s*(.+?)\s*$")
 
     def evaluate(self, condition: str | None, context: dict[str, Any]) -> bool:
         """
@@ -112,7 +112,9 @@ class ConditionEvaluator:
         # Evaluate
         try:
             result = op_func(var_value, compare_value)
-            logger.debug(f"Condition '{condition}': {var_value} {op_str} {compare_value} = {result}")
+            logger.debug(
+                f"Condition '{condition}': {var_value} {op_str} {compare_value} = {result}"
+            )
             return bool(result)
         except TypeError as e:
             raise ConditionEvaluationError(
@@ -144,8 +146,9 @@ class ConditionEvaluator:
             return None
 
         # String (quoted)
-        if (value_str.startswith('"') and value_str.endswith('"')) or \
-           (value_str.startswith("'") and value_str.endswith("'")):
+        if (value_str.startswith('"') and value_str.endswith('"')) or (
+            value_str.startswith("'") and value_str.endswith("'")
+        ):
             return value_str[1:-1]
 
         # Number

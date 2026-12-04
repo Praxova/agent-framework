@@ -29,17 +29,20 @@ async def resolve_caller(self, caller_sys_id: str) -> dict[str, str]:
     """Resolve a caller sys_id to name and username."""
     if not caller_sys_id:
         return {"display_name": "Unknown", "username": ""}
-    
+
     url = f"{self.base_url}/api/now/table/sys_user/{caller_sys_id}"
     params = {
         "sysparm_fields": "user_name,name,email",
     }
-    
+
     try:
         async with httpx.AsyncClient() as client:
             response = await client.get(
-                url, params=params, auth=self._auth,
-                headers={"Accept": "application/json"}, timeout=10.0,
+                url,
+                params=params,
+                auth=self._auth,
+                headers={"Accept": "application/json"},
+                timeout=10.0,
             )
             response.raise_for_status()
             result = response.json().get("result", {})
@@ -63,9 +66,9 @@ class Ticket:
     number: str
     short_description: str
     description: str
-    caller_id: str           # sys_id (existing)
-    caller_name: str = ""    # NEW: display name (e.g., "Tom Wilson")
-    caller_username: str = "" # NEW: AD username (e.g., "twilson")
+    caller_id: str  # sys_id (existing)
+    caller_name: str = ""  # NEW: display name (e.g., "Tom Wilson")
+    caller_username: str = ""  # NEW: AD username (e.g., "twilson")
     state: str = ""
     assignment_group: str = ""
 ```

@@ -92,9 +92,7 @@ class ADService:
             get_info=ALL,
         )
 
-        logger.info(
-            f"AD Service initialized for {settings.ldap_server}:{settings.ldap_port}"
-        )
+        logger.info(f"AD Service initialized for {settings.ldap_server}:{settings.ldap_port}")
 
     def _get_connection(self) -> Connection:
         """Create and bind LDAP connection.
@@ -163,9 +161,7 @@ class ADService:
 
             if len(conn.entries) > 1:
                 logger.warning(f"Multiple users found for: {username}")
-                raise ADOperationError(
-                    f"Multiple users found with username '{username}'"
-                )
+                raise ADOperationError(f"Multiple users found with username '{username}'")
 
             user_dn = str(conn.entries[0].entry_dn)
             logger.info(f"Found user: {username} -> {user_dn}")
@@ -298,9 +294,7 @@ class ADService:
 
             if len(conn.entries) > 1:
                 logger.warning(f"Multiple groups found for: {group_name}")
-                raise ADOperationError(
-                    f"Multiple groups found with name '{group_name}'"
-                )
+                raise ADOperationError(f"Multiple groups found with name '{group_name}'")
 
             group_dn = str(conn.entries[0].entry_dn)
             logger.info(f"Found group: {group_name} -> {group_dn}")
@@ -362,7 +356,7 @@ class ADService:
             entry = conn.entries[0]
 
             # Extract member DNs and convert to usernames
-            member_dns = entry.member.values if hasattr(entry, 'member') else []
+            member_dns = entry.member.values if hasattr(entry, "member") else []
             members = []
 
             for member_dn in member_dns:
@@ -384,7 +378,7 @@ class ADService:
             group_info = {
                 "dn": group_dn,
                 "name": str(entry.cn),
-                "description": str(entry.description) if hasattr(entry, 'description') else None,
+                "description": str(entry.description) if hasattr(entry, "description") else None,
                 "members": members,
             }
 
@@ -422,9 +416,7 @@ class ADService:
         # Check if group is protected
         if self.is_protected_group(group_name):
             logger.warning(f"Attempt to modify protected group: {group_name}")
-            raise ADPermissionDeniedError(
-                f"Cannot modify protected group '{group_name}'"
-            )
+            raise ADPermissionDeniedError(f"Cannot modify protected group '{group_name}'")
 
         conn = None
         try:
@@ -442,7 +434,10 @@ class ADService:
 
             if not success:
                 # Check if user is already a member
-                if "ENTRY_ALREADY_EXISTS" in str(conn.result).upper() or "ALREADY_EXISTS" in str(conn.result).upper():
+                if (
+                    "ENTRY_ALREADY_EXISTS" in str(conn.result).upper()
+                    or "ALREADY_EXISTS" in str(conn.result).upper()
+                ):
                     logger.info(f"User {username} is already a member of {group_name}")
                     return {
                         "success": True,
@@ -495,9 +490,7 @@ class ADService:
         # Check if group is protected
         if self.is_protected_group(group_name):
             logger.warning(f"Attempt to modify protected group: {group_name}")
-            raise ADPermissionDeniedError(
-                f"Cannot modify protected group '{group_name}'"
-            )
+            raise ADPermissionDeniedError(f"Cannot modify protected group '{group_name}'")
 
         conn = None
         try:
@@ -515,7 +508,10 @@ class ADService:
 
             if not success:
                 # Check if user is not a member
-                if "NO_SUCH_ATTRIBUTE" in str(conn.result).upper() or "UNWILLING_TO_PERFORM" in str(conn.result).upper():
+                if (
+                    "NO_SUCH_ATTRIBUTE" in str(conn.result).upper()
+                    or "UNWILLING_TO_PERFORM" in str(conn.result).upper()
+                ):
                     logger.info(f"User {username} is not a member of {group_name}")
                     return {
                         "success": True,

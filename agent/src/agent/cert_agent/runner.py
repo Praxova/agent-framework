@@ -158,7 +158,8 @@ class CertScanRunner:
                 if result_id:
                     elapsed = int((time.monotonic() - start) * 1000)
                     await self._portal.update_scan_result(
-                        result_id, "Failed",
+                        result_id,
+                        "Failed",
                         error_message=f"Unsupported target type: {target_type}",
                         duration_ms=elapsed,
                     )
@@ -169,7 +170,8 @@ class CertScanRunner:
             if certs is None:
                 if result_id:
                     await self._portal.update_scan_result(
-                        result_id, "Failed",
+                        result_id,
+                        "Failed",
                         error_message="Scan returned no results",
                         duration_ms=elapsed,
                     )
@@ -183,11 +185,11 @@ class CertScanRunner:
                 inserted = upsert_result.get("inserted", 0) if upsert_result else 0
                 updated = upsert_result.get("updated", 0) if upsert_result else 0
                 expiring = sum(
-                    1 for c in certs
-                    if c.get("health_status") in ("Expiring", "expiring")
+                    1 for c in certs if c.get("health_status") in ("Expiring", "expiring")
                 )
                 await self._portal.update_scan_result(
-                    result_id, "Completed",
+                    result_id,
+                    "Completed",
                     certs_discovered=len(certs),
                     certs_new=inserted,
                     certs_changed=updated,
@@ -208,16 +210,15 @@ class CertScanRunner:
             logger.error(f"Scan of '{target_name}' failed: {e}", exc_info=True)
             if result_id:
                 await self._portal.update_scan_result(
-                    result_id, "Failed",
+                    result_id,
+                    "Failed",
                     error_message=str(e)[:2000],
                     duration_ms=elapsed,
                 )
 
     # ── Tool Server Calls ────────────────────────────────────
 
-    async def _scan_tls_endpoint(
-        self, host: str, port: int, target: dict
-    ) -> list[dict] | None:
+    async def _scan_tls_endpoint(self, host: str, port: int, target: dict) -> list[dict] | None:
         """Call cert tool server's TLS probe and return portal-format cert dicts."""
         client = self._ensure_tool_client()
         try:
@@ -276,10 +277,7 @@ class CertScanRunner:
                 logger.warning(f"vCenter scan failed for {host}: {detail.get('error')}")
                 return None
 
-            return [
-                self._map_vcenter_cert_to_portal(c)
-                for c in detail.get("certificates", [])
-            ]
+            return [self._map_vcenter_cert_to_portal(c) for c in detail.get("certificates", [])]
 
         except Exception as e:
             logger.error(f"vCenter scan call failed for {host}: {e}")

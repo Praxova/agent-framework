@@ -29,10 +29,7 @@ class TestServiceNowClient:
         assert client.instance == servicenow_config["instance"]
         assert client.username == servicenow_config["username"]
         assert client.password == servicenow_config["password"]
-        assert (
-            client.base_url
-            == f"https://{servicenow_config['instance']}/api/now/table"
-        )
+        assert client.base_url == f"https://{servicenow_config['instance']}/api/now/table"
 
     async def test_client_strips_https_from_instance(self) -> None:
         """Test that https:// is stripped from instance name."""
@@ -52,9 +49,7 @@ class TestServiceNowClient:
         mock_response.json.return_value = {"result": sample_incident_list}
         mock_response.raise_for_status = MagicMock()
 
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_request.return_value = mock_response
 
             incidents = await client.get_incidents()
@@ -71,9 +66,7 @@ class TestServiceNowClient:
         mock_response.json.return_value = {"result": []}
         mock_response.raise_for_status = MagicMock()
 
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_request.return_value = mock_response
 
             query = "state=1^assignment_group=Helpdesk"
@@ -93,9 +86,7 @@ class TestServiceNowClient:
         mock_response.json.return_value = {"result": sample_incident}
         mock_response.raise_for_status = MagicMock()
 
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_request.return_value = mock_response
 
             incident = await client.get_incident("abc123def456")
@@ -113,9 +104,7 @@ class TestServiceNowClient:
         mock_response.json.return_value = {"result": updated}
         mock_response.raise_for_status = MagicMock()
 
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_request.return_value = mock_response
 
             update_data = {"state": "6", "work_notes": "Resolved"}
@@ -141,9 +130,7 @@ class TestServiceNowClient:
             mock_success.raise_for_status = MagicMock()
             return mock_success
 
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_request.side_effect = mock_request_side_effect
 
             result = await client.get_incidents()
@@ -168,9 +155,7 @@ class TestServiceNowClient:
             mock_success.raise_for_status = MagicMock()
             return mock_success
 
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_request.side_effect = mock_request_side_effect
 
             result = await client.get_incidents()
@@ -202,9 +187,7 @@ class TestServiceNowClient:
             mock_success.raise_for_status = MagicMock()
             return mock_success
 
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_request.side_effect = mock_request_side_effect
 
             result = await client.get_incidents()
@@ -214,9 +197,7 @@ class TestServiceNowClient:
 
     async def test_no_retry_on_404(self, client: ServiceNowClient) -> None:
         """Test that 404 errors are not retried."""
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_404 = MagicMock()
             mock_404.status_code = 404
             mock_404.raise_for_status.side_effect = httpx.HTTPStatusError(
@@ -242,9 +223,7 @@ class TestServiceNowClient:
             call_count += 1
             raise httpx.ConnectError("Connection failed")
 
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_request.side_effect = mock_request_side_effect
 
             with pytest.raises(httpx.ConnectError):
@@ -260,9 +239,7 @@ class TestServiceNowClient:
         mock_response.json.return_value = {"result": []}
         mock_response.raise_for_status = MagicMock()
 
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_request.return_value = mock_response
 
             result = await client.health_check()
@@ -271,9 +248,7 @@ class TestServiceNowClient:
 
     async def test_health_check_failure(self, client: ServiceNowClient) -> None:
         """Test failed health check."""
-        with patch.object(
-            client._client, "request", new_callable=AsyncMock
-        ) as mock_request:
+        with patch.object(client._client, "request", new_callable=AsyncMock) as mock_request:
             mock_request.side_effect = httpx.ConnectError("Connection failed")
 
             result = await client.health_check()

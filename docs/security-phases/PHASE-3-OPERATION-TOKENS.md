@@ -349,7 +349,7 @@ try:
         agent_name=self.agent_name,
         capability=capability_name,
         target=target_username,  # or group name, or path
-        target_type="user",     # or "group", or "path"
+        target_type="user",  # or "group", or "path"
         tool_server_url=tool_server_url,
         ticket_number=ticket.number,
     )

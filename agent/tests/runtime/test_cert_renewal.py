@@ -1,4 +1,5 @@
 """Tests for CertRenewalManager and AgentRunner cert renewal integration."""
+
 import datetime
 import time
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -147,9 +148,7 @@ class TestCertRenewalManager:
         mock_client.post.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_renew_returns_false_on_not_in_renewal_window_response(
-        self, real_cert_and_key
-    ):
+    async def test_renew_returns_false_on_not_in_renewal_window_response(self, real_cert_and_key):
         cert_path, key_path, _ = real_cert_and_key
         mgr = CertRenewalManager(
             portal_url="http://portal:5000",

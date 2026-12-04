@@ -67,9 +67,7 @@ class TestBaseToolServerTool:
         mock_client.__aenter__.return_value.post.return_value = mock_response
 
         with patch("httpx.AsyncClient", return_value=mock_client):
-            result = await tool._make_request(
-                "POST", "/password/reset", data={"username": "test"}
-            )
+            result = await tool._make_request("POST", "/password/reset", data={"username": "test"})
 
             assert result == {"success": True}
 
@@ -82,8 +80,8 @@ class TestBaseToolServerTool:
 
         mock_client = AsyncMock()
         mock_client.__aenter__.return_value.get.return_value = mock_response
-        mock_client.__aenter__.return_value.get.return_value.raise_for_status.side_effect = httpx.HTTPStatusError(
-            "Not found", request=Mock(), response=mock_response
+        mock_client.__aenter__.return_value.get.return_value.raise_for_status.side_effect = (
+            httpx.HTTPStatusError("Not found", request=Mock(), response=mock_response)
         )
 
         with patch("httpx.AsyncClient", return_value=mock_client):
@@ -91,9 +89,7 @@ class TestBaseToolServerTool:
                 await tool._make_request("GET", "/nonexistent")
 
     @pytest.mark.asyncio
-    async def test_make_request_connection_error(
-        self, tool: BaseToolServerTool
-    ) -> None:
+    async def test_make_request_connection_error(self, tool: BaseToolServerTool) -> None:
         """Test request with connection error."""
         mock_client = AsyncMock()
         mock_client.__aenter__.return_value.get.side_effect = httpx.ConnectError(
@@ -105,9 +101,7 @@ class TestBaseToolServerTool:
                 await tool._make_request("GET", "/health")
 
     @pytest.mark.asyncio
-    async def test_make_request_unsupported_method(
-        self, tool: BaseToolServerTool
-    ) -> None:
+    async def test_make_request_unsupported_method(self, tool: BaseToolServerTool) -> None:
         """Test request with unsupported HTTP method."""
         with pytest.raises(ValueError, match="Unsupported HTTP method"):
             await tool._make_request("DELETE", "/endpoint")

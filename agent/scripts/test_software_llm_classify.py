@@ -3,7 +3,7 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from griptape.drivers.prompt.ollama import OllamaPromptDriver
 
@@ -73,8 +73,10 @@ async def test_dispatcher_classification():
     if result.output:
         ticket_type = result.output.get("ticket_type", "unknown")
         confidence = result.output.get("confidence", 0)
-        print(f"\n{'✓' if ticket_type == 'software-install' else '✗'} "
-              f"ticket_type: {ticket_type} (expected: software-install)")
+        print(
+            f"\n{'✓' if ticket_type == 'software-install' else '✗'} "
+            f"ticket_type: {ticket_type} (expected: software-install)"
+        )
         print(f"{'✓' if confidence >= 0.7 else '⚠'} confidence: {confidence}")
 
 

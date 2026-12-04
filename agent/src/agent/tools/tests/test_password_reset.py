@@ -48,18 +48,14 @@ class TestPasswordResetTool:
         with patch.object(
             tool, "_make_request", new_callable=AsyncMock, return_value=mock_response
         ):
-            params = {
-                "values": {"username": "nonexistent", "new_password": "password123"}
-            }
+            params = {"values": {"username": "nonexistent", "new_password": "password123"}}
             result = await tool.reset_password(params)
 
             assert isinstance(result, ErrorArtifact)
             assert "Password reset failed" in result.value
 
     @pytest.mark.asyncio
-    async def test_reset_password_request_error(
-        self, tool: PasswordResetTool
-    ) -> None:
+    async def test_reset_password_request_error(self, tool: PasswordResetTool) -> None:
         """Test password reset with request error."""
         with patch.object(
             tool,
@@ -75,9 +71,7 @@ class TestPasswordResetTool:
             assert "Connection failed" in result.value
 
     @pytest.mark.asyncio
-    async def test_reset_password_calls_correct_endpoint(
-        self, tool: PasswordResetTool
-    ) -> None:
+    async def test_reset_password_calls_correct_endpoint(self, tool: PasswordResetTool) -> None:
         """Test that reset_password calls the correct API endpoint."""
         mock_response = {
             "success": True,
@@ -152,9 +146,7 @@ class TestPasswordResetTool:
             assert "Failed to check health" in result.value
 
     @pytest.mark.asyncio
-    async def test_check_health_calls_correct_endpoint(
-        self, tool: PasswordResetTool
-    ) -> None:
+    async def test_check_health_calls_correct_endpoint(self, tool: PasswordResetTool) -> None:
         """Test that check_health calls the correct API endpoint."""
         mock_response = {"status": "healthy", "ldap_connected": True}
 

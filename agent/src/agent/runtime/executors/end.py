@@ -1,4 +1,5 @@
 """End step executor - marks workflow complete."""
+
 from __future__ import annotations
 import logging
 
@@ -36,11 +37,13 @@ class EndExecutor(BaseStepExecutor):
         # Mark workflow complete
         context.complete()
 
-        result.complete({
-            "ended": True,
-            "final_status": context.status.value,
-            "steps_executed": len(context.step_results),
-        })
+        result.complete(
+            {
+                "ended": True,
+                "final_status": context.status.value,
+                "steps_executed": len(context.step_results),
+            }
+        )
 
         logger.info(f"Workflow completed for ticket {context.ticket_id}")
 

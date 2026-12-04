@@ -27,6 +27,7 @@ except ImportError:
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class TestResult:
     name: str
@@ -56,8 +57,7 @@ class TestSuite:
         if passed == total:
             print(f"\033[92mAll {total} tests passed.\033[0m")
         else:
-            print(f"\033[91m{passed}/{total} tests passed, "
-                  f"{total - passed} failed.\033[0m")
+            print(f"\033[91m{passed}/{total} tests passed, {total - passed} failed.\033[0m")
             for r in self.results:
                 if not r.passed:
                     print(f"  FAIL: {r.name}  — {r.detail}")
@@ -84,24 +84,28 @@ def put(client: httpx.Client, path: str, body: dict) -> httpx.Response:
 
 def test_submit_pending(client: httpx.Client, suite: TestSuite):
     """2.1 — Submit approval that should stay Pending (confidence < threshold)."""
-    r = post(client, "/api/approvals", {
-        "workflowName": "it-dispatch",
-        "stepName": "approve-classification",
-        "agentName": "test-agent",
-        "ticketId": "INC0010001",
-        "ticketShortDescription": "Cannot log in - luke.skywalker",
-        "proposedAction": "Classified as password-reset (confidence: 0.85)",
-        "contextSnapshot": {
-            "ticket_type": "password-reset",
+    r = post(
+        client,
+        "/api/approvals",
+        {
+            "workflowName": "it-dispatch",
+            "stepName": "approve-classification",
+            "agentName": "test-agent",
+            "ticketId": "INC0010001",
+            "ticketShortDescription": "Cannot log in - luke.skywalker",
+            "proposedAction": "Classified as password-reset (confidence: 0.85)",
+            "contextSnapshot": {
+                "ticket_type": "password-reset",
+                "confidence": 0.85,
+                "affected_user": "luke.skywalker",
+                "caller_name": "Leia Organa",
+            },
+            "resumeAfterStep": "approve-classification",
+            "autoApproveThreshold": 0.99,
             "confidence": 0.85,
-            "affected_user": "luke.skywalker",
-            "caller_name": "Leia Organa",
+            "timeoutMinutes": 60,
         },
-        "resumeAfterStep": "approve-classification",
-        "autoApproveThreshold": 0.99,
-        "confidence": 0.85,
-        "timeoutMinutes": 60,
-    })
+    )
     ok = r.status_code == 201
     data = r.json() if ok else {}
     status_ok = data.get("status") == "Pending"
@@ -120,22 +124,26 @@ def test_submit_pending(client: httpx.Client, suite: TestSuite):
 
 def test_submit_auto_approve(client: httpx.Client, suite: TestSuite):
     """2.2 — Submit approval where confidence >= threshold → AutoApproved."""
-    r = post(client, "/api/approvals", {
-        "workflowName": "pw-reset-sub",
-        "stepName": "approve-reset",
-        "agentName": "test-agent",
-        "ticketId": "INC0010002",
-        "ticketShortDescription": "Password reset for padme.amidala",
-        "proposedAction": "Reset password for padme.amidala",
-        "contextSnapshot": {
-            "affected_user": "padme.amidala",
+    r = post(
+        client,
+        "/api/approvals",
+        {
+            "workflowName": "pw-reset-sub",
+            "stepName": "approve-reset",
+            "agentName": "test-agent",
+            "ticketId": "INC0010002",
+            "ticketShortDescription": "Password reset for padme.amidala",
+            "proposedAction": "Reset password for padme.amidala",
+            "contextSnapshot": {
+                "affected_user": "padme.amidala",
+                "confidence": 0.99,
+            },
+            "resumeAfterStep": "approve-reset",
+            "autoApproveThreshold": 0.99,
             "confidence": 0.99,
+            "timeoutMinutes": 30,
         },
-        "resumeAfterStep": "approve-reset",
-        "autoApproveThreshold": 0.99,
-        "confidence": 0.99,
-        "timeoutMinutes": 30,
-    })
+    )
     ok = r.status_code == 201
     data = r.json() if ok else {}
     suite.approval_ids["auto1"] = data.get("id", "")
@@ -213,18 +221,20 @@ def test_approve_pending(client: httpx.Client, suite: TestSuite):
         suite.record("2.5  Approve pending", False, "No pending approval id")
         return
 
-    r = put(client, f"/api/approvals/{aid}/decide", {
-        "status": "Approved",
-        "decision": "Looks correct, proceed with reset",
-        "decidedBy": "admin@montanifarms.com",
-    })
+    r = put(
+        client,
+        f"/api/approvals/{aid}/decide",
+        {
+            "status": "Approved",
+            "decision": "Looks correct, proceed with reset",
+            "decidedBy": "admin@montanifarms.com",
+        },
+    )
     data = r.json()
     has_decided_at = data.get("decidedAt") is not None
     suite.record(
         "2.5  Approve a pending request",
-        r.status_code == 200
-        and data.get("status") == "Approved"
-        and has_decided_at,
+        r.status_code == 200 and data.get("status") == "Approved" and has_decided_at,
         f"status={data.get('status')}, decidedAt={'set' if has_decided_at else 'MISSING'}",
     )
 
@@ -232,37 +242,44 @@ def test_approve_pending(client: httpx.Client, suite: TestSuite):
 def test_reject_request(client: httpx.Client, suite: TestSuite):
     """2.6 — Submit a new request, then reject it."""
     # Submit a new pending request
-    r1 = post(client, "/api/approvals", {
-        "workflowName": "it-dispatch",
-        "stepName": "approve-classification",
-        "agentName": "test-agent",
-        "ticketId": "INC0010003",
-        "ticketShortDescription": "Add han.solo to VPN group",
-        "proposedAction": "Classified as group-membership (confidence: 0.72)",
-        "contextSnapshot": {
-            "ticket_type": "group-membership",
+    r1 = post(
+        client,
+        "/api/approvals",
+        {
+            "workflowName": "it-dispatch",
+            "stepName": "approve-classification",
+            "agentName": "test-agent",
+            "ticketId": "INC0010003",
+            "ticketShortDescription": "Add han.solo to VPN group",
+            "proposedAction": "Classified as group-membership (confidence: 0.72)",
+            "contextSnapshot": {
+                "ticket_type": "group-membership",
+                "confidence": 0.72,
+                "affected_user": "han.solo",
+            },
+            "resumeAfterStep": "approve-classification",
+            "autoApproveThreshold": 0.99,
             "confidence": 0.72,
-            "affected_user": "han.solo",
+            "timeoutMinutes": 60,
         },
-        "resumeAfterStep": "approve-classification",
-        "autoApproveThreshold": 0.99,
-        "confidence": 0.72,
-        "timeoutMinutes": 60,
-    })
+    )
     if r1.status_code != 201:
-        suite.record("2.6  Reject a request", False,
-                     f"Submit failed: HTTP {r1.status_code}")
+        suite.record("2.6  Reject a request", False, f"Submit failed: HTTP {r1.status_code}")
         return
 
     new_id = r1.json()["id"]
     suite.approval_ids["rejected1"] = new_id
 
     # Reject it
-    r2 = put(client, f"/api/approvals/{new_id}/decide", {
-        "status": "Rejected",
-        "decision": "Confidence too low, needs manual review",
-        "decidedBy": "admin@montanifarms.com",
-    })
+    r2 = put(
+        client,
+        f"/api/approvals/{new_id}/decide",
+        {
+            "status": "Rejected",
+            "decision": "Confidence too low, needs manual review",
+            "decidedBy": "admin@montanifarms.com",
+        },
+    )
     data = r2.json()
     suite.record(
         "2.6  Reject a request",
@@ -278,10 +295,14 @@ def test_decide_non_pending(client: httpx.Client, suite: TestSuite):
         suite.record("2.7  Decide on non-pending", False, "No approval id")
         return
 
-    r = put(client, f"/api/approvals/{aid}/decide", {
-        "status": "Rejected",
-        "decidedBy": "admin",
-    })
+    r = put(
+        client,
+        f"/api/approvals/{aid}/decide",
+        {
+            "status": "Rejected",
+            "decidedBy": "admin",
+        },
+    )
     data = r.json()
     suite.record(
         "2.7  Decide on non-pending → 400 NotPending",
@@ -298,9 +319,7 @@ def test_agent_poll_actionable(client: httpx.Client, suite: TestSuite):
     statuses = {i.get("status") for i in items}
     suite.record(
         "2.8  Agent polls actionable (Approved + Rejected present)",
-        r.status_code == 200
-        and len(items) >= 2
-        and {"Approved", "Rejected"}.issubset(statuses),
+        r.status_code == 200 and len(items) >= 2 and {"Approved", "Rejected"}.issubset(statuses),
         f"count={len(items)}, statuses={statuses}",
     )
 
@@ -312,9 +331,13 @@ def test_acknowledge(client: httpx.Client, suite: TestSuite):
         suite.record("2.9  Acknowledge", False, "No approval id")
         return
 
-    r = post(client, f"/api/approvals/{aid}/acknowledge", {
-        "agentName": "test-agent",
-    })
+    r = post(
+        client,
+        f"/api/approvals/{aid}/acknowledge",
+        {
+            "agentName": "test-agent",
+        },
+    )
     data = r.json()
     has_ack = data.get("acknowledgedAt") is not None
     suite.record(
@@ -331,9 +354,13 @@ def test_re_acknowledge(client: httpx.Client, suite: TestSuite):
         suite.record("2.10 Re-acknowledge", False, "No approval id")
         return
 
-    r = post(client, f"/api/approvals/{aid}/acknowledge", {
-        "agentName": "test-agent",
-    })
+    r = post(
+        client,
+        f"/api/approvals/{aid}/acknowledge",
+        {
+            "agentName": "test-agent",
+        },
+    )
     data = r.json()
     suite.record(
         "2.10 Re-acknowledge → 400 AlreadyAcknowledged",
@@ -347,8 +374,11 @@ def test_stats(client: httpx.Client, suite: TestSuite):
     r = get(client, "/api/approvals/stats")
     data = r.json()
     required_keys = (
-        "pendingCount", "autoApprovedToday", "humanApprovedToday",
-        "rejectedToday", "timedOutToday",
+        "pendingCount",
+        "autoApprovedToday",
+        "humanApprovedToday",
+        "rejectedToday",
+        "timedOutToday",
     )
     has_keys = all(k in data for k in required_keys)
     # Verify counts match what we created
@@ -363,12 +393,14 @@ def test_stats(client: httpx.Client, suite: TestSuite):
 # Main
 # ---------------------------------------------------------------------------
 
+
 def main():
     parser = argparse.ArgumentParser(
         description="ADR-013 Approval API integration tests",
     )
     parser.add_argument(
-        "--base-url", default="http://localhost:5000",
+        "--base-url",
+        default="http://localhost:5000",
         help="Admin Portal base URL (default: http://localhost:5000)",
     )
     args = parser.parse_args()

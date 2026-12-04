@@ -5,6 +5,7 @@ Agent authentication:
 2. Set PRAXOVA_API_KEY=<key> in the agent's environment (.env file or docker-compose)
 3. The agent uses this key for all portal API calls (credentials, heartbeats, approvals)
 """
+
 from __future__ import annotations
 import os
 import httpx
@@ -18,6 +19,7 @@ logger = logging.getLogger(__name__)
 
 class ConfigurationError(Exception):
     """Raised when configuration loading fails."""
+
     pass
 
 
@@ -33,7 +35,7 @@ class ConfigLoader:
             agent_name: Name of the agent to load
             api_key: API key for portal authentication (from PRAXOVA_API_KEY env var)
         """
-        self.admin_portal_url = admin_portal_url.rstrip('/')
+        self.admin_portal_url = admin_portal_url.rstrip("/")
         self.agent_name = agent_name
         self.api_key = api_key
         self._export: AgentExport | None = None
@@ -60,31 +62,27 @@ class ConfigLoader:
 
         async with httpx.AsyncClient() as client:
             try:
-                response = await client.get(
-                    url, headers=self._auth_headers(), timeout=30.0
-                )
+                response = await client.get(url, headers=self._auth_headers(), timeout=30.0)
                 response.raise_for_status()
             except httpx.HTTPStatusError as e:
                 raise ConfigurationError(
                     f"Failed to fetch agent config: HTTP {e.response.status_code}"
                 ) from e
             except httpx.RequestError as e:
-                raise ConfigurationError(
-                    f"Failed to connect to Admin Portal: {e}"
-                ) from e
+                raise ConfigurationError(f"Failed to connect to Admin Portal: {e}") from e
 
         try:
             data = response.json()
             self._export = AgentExport.model_validate(data)
-            logger.info(f"Loaded agent '{self._export.agent.name}' with workflow "
-                       f"'{self._export.workflow.name if self._export.workflow else 'none'}'")
+            logger.info(
+                f"Loaded agent '{self._export.agent.name}' with workflow "
+                f"'{self._export.workflow.name if self._export.workflow else 'none'}'"
+            )
             return self._export
         except Exception as e:
             raise ConfigurationError(f"Failed to parse agent export: {e}") from e
 
-    async def _fetch_credentials_from_portal(
-        self, service_account_id: str
-    ) -> dict[str, str]:
+    async def _fetch_credentials_from_portal(self, service_account_id: str) -> dict[str, str]:
         """
         Fetch decrypted credentials from the portal's credential API.
 
@@ -97,17 +95,12 @@ class ConfigLoader:
         Raises:
             ConfigurationError: If the API call fails
         """
-        url = (
-            f"{self.admin_portal_url}/api/v1/service-accounts"
-            f"/{service_account_id}/credentials"
-        )
+        url = f"{self.admin_portal_url}/api/v1/service-accounts/{service_account_id}/credentials"
         logger.debug(f"Fetching credentials for service account {service_account_id}")
 
         async with httpx.AsyncClient() as client:
             try:
-                response = await client.get(
-                    url, headers=self._auth_headers(), timeout=15.0
-                )
+                response = await client.get(url, headers=self._auth_headers(), timeout=15.0)
                 response.raise_for_status()
             except httpx.HTTPStatusError as e:
                 raise ConfigurationError(
@@ -153,25 +146,19 @@ class ConfigLoader:
             if ref.username_key:
                 value = os.environ.get(ref.username_key)
                 if not value:
-                    raise ConfigurationError(
-                        f"Environment variable '{ref.username_key}' not set"
-                    )
+                    raise ConfigurationError(f"Environment variable '{ref.username_key}' not set")
                 result["username"] = value
 
             if ref.password_key:
                 value = os.environ.get(ref.password_key)
                 if not value:
-                    raise ConfigurationError(
-                        f"Environment variable '{ref.password_key}' not set"
-                    )
+                    raise ConfigurationError(f"Environment variable '{ref.password_key}' not set")
                 result["password"] = value
 
             if ref.api_key_key:
                 value = os.environ.get(ref.api_key_key)
                 if not value:
-                    raise ConfigurationError(
-                        f"Environment variable '{ref.api_key_key}' not set"
-                    )
+                    raise ConfigurationError(f"Environment variable '{ref.api_key_key}' not set")
                 result["api_key"] = value
 
             return result
@@ -180,24 +167,16 @@ class ConfigLoader:
             # Try portal API first if we have auth + service account ID
             if self.api_key and service_account_id:
                 try:
-                    result = await self._fetch_credentials_from_portal(
-                        service_account_id
-                    )
+                    result = await self._fetch_credentials_from_portal(service_account_id)
                     if result:
                         logger.info("Credentials resolved via portal API")
                         return result
                 except Exception as e:
-                    logger.warning(
-                        f"Portal credential fetch failed, falling back to env vars: {e}"
-                    )
+                    logger.warning(f"Portal credential fetch failed, falling back to env vars: {e}")
             elif not self.api_key:
-                logger.debug(
-                    "No API key configured — using env var fallback for credentials"
-                )
+                logger.debug("No API key configured — using env var fallback for credentials")
             elif not service_account_id:
-                logger.debug(
-                    "No service account ID in export — using env var fallback"
-                )
+                logger.debug("No service account ID in export — using env var fallback")
 
             # Fall back to environment variables
             result = {}
@@ -208,16 +187,20 @@ class ConfigLoader:
 
             # Fall back to conventional env var names
             if not result.get("username"):
-                result["username"] = os.environ.get("SERVICENOW_USERNAME",
-                                     os.environ.get("SNOW_USERNAME", ""))
+                result["username"] = os.environ.get(
+                    "SERVICENOW_USERNAME", os.environ.get("SNOW_USERNAME", "")
+                )
             if not result.get("password"):
-                result["password"] = os.environ.get("SERVICENOW_PASSWORD",
-                                     os.environ.get("SNOW_PASSWORD", ""))
+                result["password"] = os.environ.get(
+                    "SERVICENOW_PASSWORD", os.environ.get("SNOW_PASSWORD", "")
+                )
 
             if not result.get("password"):
-                logger.warning("Database credential storage used but no password found. "
-                               "Set PRAXOVA_API_KEY for portal fetch, or "
-                               "set SERVICENOW_PASSWORD env var as fallback.")
+                logger.warning(
+                    "Database credential storage used but no password found. "
+                    "Set PRAXOVA_API_KEY for portal fetch, or "
+                    "set SERVICENOW_PASSWORD env var as fallback."
+                )
             logger.info("Credentials resolved via environment variable fallback")
             return result
 

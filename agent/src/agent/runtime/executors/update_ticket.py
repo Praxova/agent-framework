@@ -1,4 +1,5 @@
 """UpdateTicket step executor - updates ticket in ServiceNow."""
+
 from __future__ import annotations
 import logging
 from typing import Any
@@ -55,11 +56,13 @@ class UpdateTicketExecutor(BaseStepExecutor):
             # In real implementation, would call ServiceNow API
             await self._update_servicenow_ticket(context, update_payload)
 
-            result.complete({
-                "updated": True,
-                "new_state": target_state,
-                "ticket_id": context.ticket_id,
-            })
+            result.complete(
+                {
+                    "updated": True,
+                    "new_state": target_state,
+                    "ticket_id": context.ticket_id,
+                }
+            )
 
             logger.info(f"Ticket {context.ticket_id} updated to state: {target_state}")
 

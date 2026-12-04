@@ -1,4 +1,5 @@
 """Agent runner - main entry point for workflow execution."""
+
 from __future__ import annotations
 import asyncio
 import logging
@@ -132,9 +133,7 @@ class AgentRunner:
                     "No PRAXOVA_API_KEY set — portal calls will be unauthenticated. "
                     "Set PRAXOVA_API_KEY for credential fetch, heartbeats, and approvals."
                 )
-            self._portal_client = httpx.AsyncClient(
-                headers=headers, timeout=10.0
-            )
+            self._portal_client = httpx.AsyncClient(headers=headers, timeout=10.0)
         return self._portal_client
 
     async def initialize(self):
@@ -182,18 +181,22 @@ class AgentRunner:
                 sn_config = export.service_now.config
                 instance_url = _get_config_value(sn_config, "instance_url", "")
                 # Use credential resolver username, fall back to config dict
-                username = snow_creds.get("username", "") or _get_config_value(sn_config, "username", "")
+                username = snow_creds.get("username", "") or _get_config_value(
+                    sn_config, "username", ""
+                )
                 password = snow_creds.get("password", "")
 
                 logger.debug(f"ServiceNow config keys: {list(sn_config.keys())}")
                 logger.debug(f"Resolved ServiceNow instance_url: {instance_url!r}")
                 logger.debug(f"Resolved ServiceNow username: {username!r}")
 
-                self._snow_client = ServiceNowClient(ServiceNowCredentials(
-                    instance_url=instance_url,
-                    username=username,
-                    password=password,
-                ))
+                self._snow_client = ServiceNowClient(
+                    ServiceNowCredentials(
+                        instance_url=instance_url,
+                        username=username,
+                        password=password,
+                    )
+                )
                 logger.info(f"Created ServiceNow client for {instance_url}")
 
         # Create capability router
@@ -363,8 +366,10 @@ class AgentRunner:
             return self._enabled_cache
 
         except Exception as e:
-            logger.warning(f"Failed to check agent enabled status: {e}. "
-                           f"Using cached value: {self._enabled_cache}")
+            logger.warning(
+                f"Failed to check agent enabled status: {e}. "
+                f"Using cached value: {self._enabled_cache}"
+            )
             self._enabled_cache_time = now  # Don't retry immediately on error
             return self._enabled_cache
 
@@ -381,8 +386,9 @@ class AgentRunner:
         heartbeat = {
             "agentName": self.agent_name,
             "hostname": socket.gethostname(),
-            "status": "awaiting_configuration" if self._awaiting_configuration
-                      else ("running" if self._enabled_cache else "disabled"),
+            "status": "awaiting_configuration"
+            if self._awaiting_configuration
+            else ("running" if self._enabled_cache else "disabled"),
             "uptime": int(uptime),
             "ticketsProcessed": self._tickets_processed,
             "ticketsSucceeded": self._tickets_succeeded,
@@ -435,8 +441,7 @@ class AgentRunner:
             response.raise_for_status()
             data = response.json()
 
-            new_version = data.get("exportedAt",
-                          data.get("exported_at", ""))
+            new_version = data.get("exportedAt", data.get("exported_at", ""))
 
             if new_version and new_version != self._config_version:
                 logger.info(f"Config version changed: {self._config_version} -> {new_version}")
@@ -475,9 +480,7 @@ class AgentRunner:
             self._last_config_refresh = datetime.utcnow()
 
             if new_version != old_version:
-                logger.info(
-                    f"Config refreshed — version changed: {old_version} -> {new_version}"
-                )
+                logger.info(f"Config refreshed — version changed: {old_version} -> {new_version}")
             else:
                 logger.info("Config refreshed — no changes detected")
 
@@ -600,10 +603,13 @@ class AgentRunner:
                 self._tickets_failed += 1
                 logger.warning(f"{item.display_id} ended with status: {context.status}")
                 # Build a meaningful error from context
-                completed_steps = len([
-                    r for r in context.step_results.values()
-                    if r.status == ExecutionStatus.COMPLETED
-                ])
+                completed_steps = len(
+                    [
+                        r
+                        for r in context.step_results.values()
+                        if r.status == ExecutionStatus.COMPLETED
+                    ]
+                )
                 error_msg = (
                     f"Processing ended with status {context.status}. "
                     f"Error: {context.escalation_reason}. "
@@ -671,7 +677,9 @@ class AgentRunner:
 
         try:
             if status in ("Approved", "AutoApproved"):
-                logger.info(f"Resuming workflow for ticket {ticket_id} (approval {approval_id}: {status})")
+                logger.info(
+                    f"Resuming workflow for ticket {ticket_id} (approval {approval_id}: {status})"
+                )
 
                 # Determine which engine to use for resume
                 engine = self._get_resume_engine(workflow_name, context_snapshot)
@@ -717,8 +725,12 @@ class AgentRunner:
                 rejection_context.escalation_reason = (
                     f"Approval {status.lower()}: {decision.get('decision', 'No reason provided')}"
                 )
-                rejection_context.set_variable("ticket_type", context_snapshot.get("ticket_type", "unknown"))
-                rejection_context.set_variable("confidence", context_snapshot.get("confidence", "N/A"))
+                rejection_context.set_variable(
+                    "ticket_type", context_snapshot.get("ticket_type", "unknown")
+                )
+                rejection_context.set_variable(
+                    "confidence", context_snapshot.get("confidence", "N/A")
+                )
                 await self._trigger.escalate(work_item, rejection_context)
 
             # Acknowledge the approval so it doesn't appear again
@@ -878,8 +890,10 @@ class AgentRunner:
         # Take the first reply (oldest customer comment after our question)
         user_reply = comments[0].get("value", "")
 
-        logger.info(f"Got clarification reply for ticket "
-                    f"{clarification.get('ticketId')}: {user_reply[:100]}...")
+        logger.info(
+            f"Got clarification reply for ticket "
+            f"{clarification.get('ticketId')}: {user_reply[:100]}..."
+        )
 
         # Resolve the clarification in portal
         try:
@@ -953,7 +967,9 @@ class AgentRunner:
             await self._acknowledge_clarification(clarification_id)
 
         except Exception as e:
-            logger.error(f"Failed to resume from clarification {clarification_id}: {e}", exc_info=True)
+            logger.error(
+                f"Failed to resume from clarification {clarification_id}: {e}", exc_info=True
+            )
             self._tickets_failed += 1
 
     def _build_work_item_from_clarification(self, clarification: dict) -> WorkItem:

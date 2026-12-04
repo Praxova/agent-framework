@@ -136,6 +136,7 @@ from pydantic import BaseModel
 
 class HealthResponse(BaseModel):
     """Health check response — matches Praxova tool server contract."""
+
     status: str  # "healthy" | "degraded" | "unhealthy"
     version: str
     capabilities: list[str]
@@ -147,6 +148,7 @@ class ToolResponse(BaseModel):
     Matches the contract expected by the Praxova agent's CapabilityRouter.
     Same structure as the Horizon and Windows tool servers.
     """
+
     success: bool
     message: str
     detail: Any = None
@@ -154,29 +156,31 @@ class ToolResponse(BaseModel):
 
 class CertificateDetail(BaseModel):
     """Single certificate from a TLS probe result."""
+
     subject_cn: str
     subject_dn: str
     issuer_cn: str
     issuer_dn: str
-    serial_number: str          # hex, lowercase
-    thumbprint: str             # SHA-256 hex, lowercase
+    serial_number: str  # hex, lowercase
+    thumbprint: str  # SHA-256 hex, lowercase
     not_before: datetime
     not_after: datetime
-    sans: list[str]             # ["DNS:example.com", "IP:10.0.0.1"]
-    key_algorithm: str          # "RSA", "ECDSA", "DSA"
+    sans: list[str]  # ["DNS:example.com", "IP:10.0.0.1"]
+    key_algorithm: str  # "RSA", "ECDSA", "DSA"
     key_size_bits: int
     signature_algorithm: str
     is_ca: bool
-    chain_depth: int            # 0 = leaf
+    chain_depth: int  # 0 = leaf
     chain_complete: bool
     extended_key_usage: list[str]
     days_until_expiry: int
-    health_status: str          # "healthy", "expiring", "expired", "weak"
+    health_status: str  # "healthy", "expiring", "expired", "weak"
     raw_pem: str
 
 
 class CertProbeResponse(BaseModel):
     """Result of probing a TLS endpoint — returned as ToolResponse.detail."""
+
     host: str
     port: int
     success: bool
@@ -197,6 +201,7 @@ from pydantic import BaseModel, Field
 
 class CertProbeRequest(BaseModel):
     """Request to probe a TLS endpoint for certificates."""
+
     host: str = Field(..., description="Hostname or IP to connect to")
     port: int = Field(443, ge=1, le=65535, description="TCP port")
     timeout_seconds: int = Field(10, ge=1, le=60, description="Connection timeout")

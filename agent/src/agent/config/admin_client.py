@@ -21,6 +21,7 @@ class OperationTokenError(Exception):
 @dataclass
 class LlmProviderConfig:
     """LLM provider configuration from Admin Portal."""
+
     service_account_id: str
     service_account_name: str
     provider_type: str
@@ -36,10 +37,12 @@ class LlmProviderConfig:
     @property
     def base_url(self) -> Optional[str]:
         """Get the base URL from configuration."""
-        return (self.config.get("base_url") or
-                self.config.get("BaseUrl") or
-                self.config.get("endpoint") or
-                self.config.get("Endpoint"))
+        return (
+            self.config.get("base_url")
+            or self.config.get("BaseUrl")
+            or self.config.get("endpoint")
+            or self.config.get("Endpoint")
+        )
 
     @property
     def api_key(self) -> Optional[str]:
@@ -58,6 +61,7 @@ class LlmProviderConfig:
 @dataclass
 class ServiceNowConfig:
     """ServiceNow configuration from Admin Portal."""
+
     service_account_id: str
     service_account_name: str
     provider_type: str
@@ -70,17 +74,21 @@ class ServiceNowConfig:
     @property
     def instance_url(self) -> Optional[str]:
         """Get ServiceNow instance URL."""
-        return (self.config.get("instanceUrl") or
-                self.config.get("InstanceUrl") or
-                self.config.get("instance_url"))
+        return (
+            self.config.get("instanceUrl")
+            or self.config.get("InstanceUrl")
+            or self.config.get("instance_url")
+        )
 
     @property
     def username(self) -> Optional[str]:
         """Get username from configuration or credentials."""
         # Try config first (for display), then credentials (actual value)
-        return (self.config.get("username") or
-                self.config.get("Username") or
-                self.credentials.get("username"))
+        return (
+            self.config.get("username")
+            or self.config.get("Username")
+            or self.credentials.get("username")
+        )
 
     @property
     def password(self) -> Optional[str]:
@@ -91,6 +99,7 @@ class ServiceNowConfig:
 @dataclass
 class AgentInfo:
     """Agent metadata from Admin Portal."""
+
     id: str
     name: str
     display_name: Optional[str] = None
@@ -101,6 +110,7 @@ class AgentInfo:
 @dataclass
 class AgentConfiguration:
     """Complete agent configuration from Admin Portal."""
+
     agent: AgentInfo
     llm_provider: LlmProviderConfig
     servicenow: ServiceNowConfig
@@ -136,7 +146,7 @@ class AgentConfiguration:
             name=agent_data.get("name", ""),
             display_name=agent_data.get("displayName"),
             description=agent_data.get("description"),
-            is_enabled=agent_data.get("isEnabled", True)
+            is_enabled=agent_data.get("isEnabled", True),
         )
 
         llm_provider = LlmProviderConfig(
@@ -145,7 +155,7 @@ class AgentConfiguration:
             provider_type=llm_data.get("providerType", ""),
             account_type=llm_data.get("accountType", ""),
             config=llm_data.get("config", {}),
-            credentials=llm_data.get("credentials", {})
+            credentials=llm_data.get("credentials", {}),
         )
 
         servicenow = ServiceNowConfig(
@@ -156,14 +166,14 @@ class AgentConfiguration:
             config=snow_data.get("config", {}),
             credential_storage=snow_data.get("credentialStorage", "none"),
             credential_reference=snow_data.get("credentialReference"),
-            credentials=snow_data.get("credentials", {})
+            credentials=snow_data.get("credentials", {}),
         )
 
         return cls(
             agent=agent,
             llm_provider=llm_provider,
             servicenow=servicenow,
-            assignment_group=data.get("assignmentGroup")
+            assignment_group=data.get("assignmentGroup"),
         )
 
 
@@ -212,17 +222,12 @@ class AdminPortalClient:
             )
 
         # Build headers
-        headers = {
-            "Content-Type": "application/json",
-            "User-Agent": "PraxovaAgent/1.0"
-        }
+        headers = {"Content-Type": "application/json", "User-Agent": "PraxovaAgent/1.0"}
         if self.api_key:
             headers["X-API-Key"] = self.api_key
 
         self._client = httpx.AsyncClient(
-            base_url=self.base_url,
-            timeout=self.timeout,
-            headers=headers
+            base_url=self.base_url, timeout=self.timeout, headers=headers
         )
 
         logger.info(f"Admin Portal client initialized for {self.base_url}")
@@ -300,7 +305,7 @@ class AdminPortalClient:
             "hostName": host_name or socket.gethostname(),
             "status": status,
             "lastPoll": last_poll,
-            "ticketsProcessed": tickets_processed
+            "ticketsProcessed": tickets_processed,
         }
 
         logger.debug(f"Sending heartbeat to: {self.base_url}{url}")
@@ -312,9 +317,7 @@ class AdminPortalClient:
             logger.debug(f"Heartbeat sent successfully for agent '{self.agent_name}'")
 
         except httpx.HTTPStatusError as e:
-            logger.warning(
-                f"Heartbeat failed: HTTP {e.response.status_code} - {e.response.text}"
-            )
+            logger.warning(f"Heartbeat failed: HTTP {e.response.status_code} - {e.response.text}")
             # Don't raise - heartbeat failures shouldn't stop agent operation
 
         except httpx.RequestError as e:
@@ -361,7 +364,7 @@ class AdminPortalClient:
                 "ticket_number": ticket_number,
                 "workflow_execution_id": workflow_execution_id,
                 "approval_id": approval_id,
-            }
+            },
         }
 
         logger.debug(f"Requesting operation token: capability={capability}, target={target}")
@@ -373,7 +376,9 @@ class AdminPortalClient:
                 data = response.json()
                 token = data.get("token")
                 if not token:
-                    raise OperationTokenError("internal_error", "Portal returned success but no token")
+                    raise OperationTokenError(
+                        "internal_error", "Portal returned success but no token"
+                    )
                 logger.debug(f"Operation token received for {capability}/{target}")
                 return token
 
@@ -400,14 +405,18 @@ class AdminPortalClient:
                     data = response.json()
                     token = data.get("token")
                     if not token:
-                        raise OperationTokenError("internal_error", "Portal returned success but no token")
+                        raise OperationTokenError(
+                            "internal_error", "Portal returned success but no token"
+                        )
                     return token
                 else:
-                    raise OperationTokenError("portal_unavailable",
-                        "Authorization service unavailable after retry")
+                    raise OperationTokenError(
+                        "portal_unavailable", "Authorization service unavailable after retry"
+                    )
             except httpx.RequestError as e:
-                raise OperationTokenError("portal_unavailable",
-                    f"Authorization service unreachable: {e}")
+                raise OperationTokenError(
+                    "portal_unavailable", f"Authorization service unreachable: {e}"
+                )
 
     async def fetch_agent_client_cert(self, agent_name: str) -> tuple[str, str]:
         """Fetch (or trigger issuance of) the mTLS client certificate for this agent.

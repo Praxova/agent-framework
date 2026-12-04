@@ -1,4 +1,5 @@
 """Classify step executor - LLM-powered ticket classification."""
+
 from __future__ import annotations
 import json
 import logging
@@ -105,9 +106,7 @@ class ClassifyExecutor(BaseStepExecutor):
             classification = self._parse_classification_response(response_text)
 
             # Validate against known categories
-            example_set = self._resolve_example_set(
-                config.get("use_example_set"), context
-            )
+            example_set = self._resolve_example_set(config.get("use_example_set"), context)
             classification = self._validate_classification(classification, example_set)
 
             # Store results in context for condition evaluation
@@ -115,8 +114,10 @@ class ClassifyExecutor(BaseStepExecutor):
                 context.set_variable(key, value)
 
             result.complete(classification)
-            logger.info(f"Classification result: {classification.get('ticket_type')} "
-                       f"(confidence: {classification.get('confidence', 'N/A')})")
+            logger.info(
+                f"Classification result: {classification.get('ticket_type')} "
+                f"(confidence: {classification.get('confidence', 'N/A')})"
+            )
 
         except Exception as e:
             logger.error(f"Classification failed: {e}")
@@ -274,11 +275,11 @@ class ClassifyExecutor(BaseStepExecutor):
     def _parse_json_response(self, response: str) -> dict[str, Any]:
         """Parse a JSON response from the LLM, handling code blocks."""
         # Remove markdown code blocks if present
-        json_match = re.search(r'```(?:json)?\s*([\s\S]*?)\s*```', response)
+        json_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", response)
         if json_match:
             json_str = json_match.group(1)
         else:
-            json_match = re.search(r'\{[\s\S]*\}', response)
+            json_match = re.search(r"\{[\s\S]*\}", response)
             if json_match:
                 json_str = json_match.group(0)
             else:
@@ -374,7 +375,7 @@ class ClassifyExecutor(BaseStepExecutor):
         context: ExecutionContext,
     ) -> ExampleSetExportInfo | None:
         """Find the example set to use."""
-        export = getattr(context, '_agent_export', None)
+        export = getattr(context, "_agent_export", None)
         if not export or not export.example_sets:
             logger.warning("No example sets available in agent export")
             return None
@@ -439,7 +440,7 @@ Respond with ONLY the JSON object, no other text."""
             if not example.input_text:
                 continue
             parts.append(f"Example {i}:")
-            parts.append(f"Ticket: \"{example.input_text}\"")
+            parts.append(f'Ticket: "{example.input_text}"')
             if example.expected_output_json:
                 parts.append(f"Classification:\n```json\n{example.expected_output_json}\n```")
             parts.append("")  # blank line between examples
@@ -487,12 +488,12 @@ Classify this ticket and respond with ONLY the JSON object:"""
         # Handle cases where LLM wraps in markdown code blocks
 
         # Remove markdown code blocks if present
-        json_match = re.search(r'```(?:json)?\s*([\s\S]*?)\s*```', response)
+        json_match = re.search(r"```(?:json)?\s*([\s\S]*?)\s*```", response)
         if json_match:
             json_str = json_match.group(1)
         else:
             # Try to find raw JSON object
-            json_match = re.search(r'\{[\s\S]*\}', response)
+            json_match = re.search(r"\{[\s\S]*\}", response)
             if json_match:
                 json_str = json_match.group(0)
             else:

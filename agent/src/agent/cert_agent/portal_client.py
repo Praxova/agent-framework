@@ -75,9 +75,7 @@ class CertPortalClient:
         """
         client = self._ensure_client()
         try:
-            response = await client.get(
-                f"{self.portal_url}/api/credentials/{service_account_id}"
-            )
+            response = await client.get(f"{self.portal_url}/api/credentials/{service_account_id}")
             if response.status_code == 404:
                 logger.warning(f"Service account {service_account_id} not found")
                 return None
@@ -89,9 +87,7 @@ class CertPortalClient:
 
     # ── Scan Results ─────────────────────────────────────────
 
-    async def create_scan_result(
-        self, scan_target_id: str, agent_name: str
-    ) -> str | None:
+    async def create_scan_result(self, scan_target_id: str, agent_name: str) -> str | None:
         """Create a scan result record (status=Running). Returns the result ID."""
         client = self._ensure_client()
         try:
@@ -101,9 +97,7 @@ class CertPortalClient:
                 "status": "Running",
                 "executed_by_agent": agent_name,
             }
-            response = await client.post(
-                f"{self.portal_url}/api/scan-results", json=payload
-            )
+            response = await client.post(f"{self.portal_url}/api/scan-results", json=payload)
             response.raise_for_status()
             data = response.json()
             return data.get("id")
@@ -144,9 +138,7 @@ class CertPortalClient:
 
     # ── Cert Inventory ───────────────────────────────────────
 
-    async def bulk_upsert_certs(
-        self, scan_target_id: str, certificates: list[dict]
-    ) -> dict | None:
+    async def bulk_upsert_certs(self, scan_target_id: str, certificates: list[dict]) -> dict | None:
         """Bulk-upsert discovered certificates for a scan target.
 
         Returns {"inserted": N, "updated": N, "stale": N} or None on failure.

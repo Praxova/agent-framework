@@ -1,4 +1,5 @@
 """Capability router for workflow runtime."""
+
 from __future__ import annotations
 import logging
 import time
@@ -13,6 +14,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class ToolServerInfo:
     """Information about a Tool Server."""
+
     id: str
     name: str
     url: str
@@ -23,12 +25,14 @@ class ToolServerInfo:
 @dataclass
 class CacheEntry:
     """Cache entry for capability routing."""
+
     servers: list[ToolServerInfo]
     timestamp: float
 
 
 class NoCapableServerError(Exception):
     """No server found that can handle the capability."""
+
     pass
 
 
@@ -141,13 +145,15 @@ class CapabilityRouter:
 
                 servers = []
                 for item in server_list:
-                    servers.append(ToolServerInfo(
-                        id=item.get("id", ""),
-                        name=item.get("name", ""),
-                        url=item.get("url", ""),
-                        status=item.get("status", "unknown"),
-                        capabilities=item.get("capabilities", []),
-                    ))
+                    servers.append(
+                        ToolServerInfo(
+                            id=item.get("id", ""),
+                            name=item.get("name", ""),
+                            url=item.get("url", ""),
+                            status=item.get("status", "unknown"),
+                            capabilities=item.get("capabilities", []),
+                        )
+                    )
 
                 logger.debug(f"Found {len(servers)} servers for capability '{capability}'")
                 return servers

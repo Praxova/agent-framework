@@ -168,8 +168,10 @@ def cmd_generate(args: argparse.Namespace) -> int:
             print(f"  [{t.scenario_id}] {t.short_description}")
             desc_preview = t.description[:120].replace("\n", " ")
             print(f"    {desc_preview}...")
-            print(f"    Expected: {t.expected_classification.ticket_type.value} "
-                  f"(outcome: {t.expected_outcome.value})")
+            print(
+                f"    Expected: {t.expected_classification.ticket_type.value} "
+                f"(outcome: {t.expected_outcome.value})"
+            )
             print()
 
     return 0
@@ -207,26 +209,32 @@ def main() -> int:
 
     # --- generate ---
     p_gen = subparsers.add_parser("generate", help="Generate test tickets")
-    p_gen.add_argument("--preset", choices=list(PRESETS.keys()),
-                       help="Use a preset recipe")
-    p_gen.add_argument("--total", type=int, default=50,
-                       help="Total tickets for custom recipe (default: 50)")
+    p_gen.add_argument("--preset", choices=list(PRESETS.keys()), help="Use a preset recipe")
+    p_gen.add_argument(
+        "--total", type=int, default=50, help="Total tickets for custom recipe (default: 50)"
+    )
     p_gen.add_argument("--tier1", type=float, help="Weight for Tier 1 tickets")
     p_gen.add_argument("--tier2", type=float, help="Weight for Tier 2 tickets")
     p_gen.add_argument("--tier3", type=float, help="Weight for Tier 3 tickets")
     p_gen.add_argument("--tier4", type=float, help="Weight for Tier 4 tickets")
     p_gen.add_argument("--tier5", type=float, help="Weight for Tier 5 tickets")
-    p_gen.add_argument("--exhaustive", action="store_true",
-                       help="Generate all possible combinations")
-    p_gen.add_argument("--seed", type=int, default=42,
-                       help="Random seed for reproducibility (default: 42)")
+    p_gen.add_argument(
+        "--exhaustive", action="store_true", help="Generate all possible combinations"
+    )
+    p_gen.add_argument(
+        "--seed", type=int, default=42, help="Random seed for reproducibility (default: 42)"
+    )
     p_gen.add_argument("--output", "-o", help="Output directory (default: ./output)")
-    p_gen.add_argument("--snow", action="store_true",
-                       help="Also push tickets to ServiceNow")
-    p_gen.add_argument("--no-tickets-only", action="store_true",
-                       help="Skip generating the tickets-only export")
-    p_gen.add_argument("--preview", action="store_true", default=True,
-                       help="Show preview of generated tickets (default: true)")
+    p_gen.add_argument("--snow", action="store_true", help="Also push tickets to ServiceNow")
+    p_gen.add_argument(
+        "--no-tickets-only", action="store_true", help="Skip generating the tickets-only export"
+    )
+    p_gen.add_argument(
+        "--preview",
+        action="store_true",
+        default=True,
+        help="Show preview of generated tickets (default: true)",
+    )
     p_gen.add_argument("--no-preview", dest="preview", action="store_false")
 
     # --- cleanup ---

@@ -1,4 +1,5 @@
 """Tests for condition evaluator."""
+
 import pytest
 from agent.runtime.condition_evaluator import ConditionEvaluator, ConditionEvaluationError
 

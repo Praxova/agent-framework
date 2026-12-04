@@ -41,9 +41,7 @@ class ToolServerConfig(BaseModel):
         description="Base URL of Tool Server API",
     )
     timeout: float = PydanticField(default=30.0, description="Request timeout in seconds")
-    verify_ssl: bool = PydanticField(
-        default=True, description="Whether to verify SSL certificates"
-    )
+    verify_ssl: bool = PydanticField(default=True, description="Whether to verify SSL certificates")
     client_cert_path: str | None = PydanticField(
         default=None,
         description="Path to agent mTLS client certificate PEM (set by entrypoint from portal)",
@@ -159,8 +157,7 @@ class BaseToolServerTool(BaseTool):
             except Exception as e:
                 logger.error(f"Failed to request operation token: {e}")
                 raise OperationTokenError(
-                    "portal_unavailable",
-                    f"Authorization service unavailable: {e}"
+                    "portal_unavailable", f"Authorization service unavailable: {e}"
                 ) from e
         elif self.admin_client is not None and not target:
             logger.warning(
@@ -177,7 +174,9 @@ class BaseToolServerTool(BaseTool):
                 self.tool_server_config.client_cert_path,
                 self.tool_server_config.client_key_path,
             )
-            logger.debug("mTLS: presenting client cert %s", self.tool_server_config.client_cert_path)
+            logger.debug(
+                "mTLS: presenting client cert %s", self.tool_server_config.client_cert_path
+            )
 
         async with httpx.AsyncClient(
             timeout=self.tool_server_config.timeout,

@@ -100,10 +100,12 @@ class TestGroupManagement:
                 mock_entry = Mock()
                 mock_entry.cn = "IT-Helpdesk"
                 mock_entry.description = "IT Helpdesk Team"
-                mock_entry.member = create_mock_attribute([
-                    "CN=John Smith,OU=Users,DC=example,DC=com",
-                    "CN=Jane Doe,OU=Users,DC=example,DC=com",
-                ])
+                mock_entry.member = create_mock_attribute(
+                    [
+                        "CN=John Smith,OU=Users,DC=example,DC=com",
+                        "CN=Jane Doe,OU=Users,DC=example,DC=com",
+                    ]
+                )
                 mock_conn.entries = [mock_entry]
             elif call_num == 2:  # Resolve first member
                 mock_entry = Mock()
@@ -170,9 +172,7 @@ class TestGroupManagement:
         mock_conn.search.side_effect = search_side_effect
 
         with patch("tool_server.services.ad_service.Connection", return_value=mock_conn):
-            result = await ad_service.add_user_to_group(
-                username="jsmith", group_name="IT-Helpdesk"
-            )
+            result = await ad_service.add_user_to_group(username="jsmith", group_name="IT-Helpdesk")
 
         assert result["success"] is True
         assert "jsmith" in result["message"]
@@ -184,9 +184,7 @@ class TestGroupManagement:
     async def test_add_user_to_group_protected(self, ad_service: ADService) -> None:
         """Test adding user to protected group is denied."""
         with pytest.raises(ADPermissionDeniedError, match="protected group"):
-            await ad_service.add_user_to_group(
-                username="jsmith", group_name="Domain Admins"
-            )
+            await ad_service.add_user_to_group(username="jsmith", group_name="Domain Admins")
 
     @pytest.mark.asyncio
     async def test_add_user_to_group_already_member(self, ad_service: ADService) -> None:
@@ -216,9 +214,7 @@ class TestGroupManagement:
         mock_conn.search.side_effect = search_side_effect
 
         with patch("tool_server.services.ad_service.Connection", return_value=mock_conn):
-            result = await ad_service.add_user_to_group(
-                username="jsmith", group_name="IT-Helpdesk"
-            )
+            result = await ad_service.add_user_to_group(username="jsmith", group_name="IT-Helpdesk")
 
         # Should succeed with message indicating already a member
         assert result["success"] is True

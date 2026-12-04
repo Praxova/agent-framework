@@ -93,12 +93,13 @@ import asyncio
 from connectors import ServiceNowConnector
 from datetime import datetime, timedelta
 
+
 async def main():
     async with ServiceNowConnector(
         instance="dev341394.service-now.com",
         username="admin",
         password="your_password",
-        assignment_group="Helpdesk"
+        assignment_group="Helpdesk",
     ) as connector:
         # Poll for tickets updated in last hour
         since = datetime.now() - timedelta(hours=1)
@@ -108,6 +109,7 @@ async def main():
             print(f"{ticket.number}: {ticket.short_description}")
             print(f"  State: {ticket.state.name}")
             print(f"  Priority: {ticket.priority}")
+
 
 asyncio.run(main())
 ```
@@ -127,8 +129,7 @@ print(f"Caller: {ticket.caller_username}")
 ```python
 # Internal note - not visible to caller
 await connector.add_work_note(
-    ticket_id="abc123def456",
-    note="Investigating issue. Checking user's AD account."
+    ticket_id="abc123def456", note="Investigating issue. Checking user's AD account."
 )
 ```
 
@@ -137,8 +138,7 @@ await connector.add_work_note(
 ```python
 # Customer-visible comment
 await connector.add_comment(
-    ticket_id="abc123def456",
-    comment="We are working on your password reset request."
+    ticket_id="abc123def456", comment="We are working on your password reset request."
 )
 ```
 
@@ -152,13 +152,10 @@ update = TicketUpdate(
     state=TicketState.IN_PROGRESS,
     assigned_to="agent.user",
     work_notes="Started working on this ticket",
-    comments="We've received your request and are working on it"
+    comments="We've received your request and are working on it",
 )
 
-updated_ticket = await connector.update_ticket(
-    ticket_id="abc123def456",
-    update=update
-)
+updated_ticket = await connector.update_ticket(ticket_id="abc123def456", update=update)
 ```
 
 ### Close Ticket
@@ -166,8 +163,7 @@ updated_ticket = await connector.update_ticket(
 ```python
 # Close with resolution notes
 closed_ticket = await connector.close_ticket(
-    ticket_id="abc123def456",
-    resolution="Password reset successfully. User can now log in."
+    ticket_id="abc123def456", resolution="Password reset successfully. User can now log in."
 )
 ```
 

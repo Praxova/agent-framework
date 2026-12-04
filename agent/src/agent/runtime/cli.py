@@ -1,4 +1,5 @@
 """Command-line interface for Praxova Agent Framework."""
+
 from __future__ import annotations
 import argparse
 import asyncio
@@ -84,18 +85,21 @@ def main():
     if args.dry_run:
         logger.info("Dry run mode - will load config and exit")
         from .runner import AgentRunner
+
         runner = AgentRunner(args.admin_url, args.agent_name)
         asyncio.run(runner.initialize())
         logger.info("Configuration loaded successfully. Exiting.")
         return 0
 
     try:
-        asyncio.run(run_agent(
-            admin_portal_url=args.admin_url,
-            agent_name=args.agent_name,
-            poll_interval=args.poll_interval,
-            heartbeat_interval=args.heartbeat_interval,
-        ))
+        asyncio.run(
+            run_agent(
+                admin_portal_url=args.admin_url,
+                agent_name=args.agent_name,
+                poll_interval=args.poll_interval,
+                heartbeat_interval=args.heartbeat_interval,
+            )
+        )
     except KeyboardInterrupt:
         logger.info("Interrupted by user")
     except Exception as e:

@@ -1,4 +1,5 @@
 """Base class for step executors."""
+
 from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Any, TYPE_CHECKING
@@ -10,6 +11,7 @@ if TYPE_CHECKING:
 
 class StepExecutionError(Exception):
     """Raised when step execution fails."""
+
     pass
 
 

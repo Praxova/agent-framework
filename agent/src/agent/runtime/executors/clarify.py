@@ -1,4 +1,5 @@
 """Clarify step executor — post question to user, suspend for reply."""
+
 from __future__ import annotations
 import json
 import logging
@@ -88,9 +89,7 @@ class ClarifyExecutor(BaseStepExecutor):
 
             # Optionally set ticket state to "Awaiting User Info"
             if set_ticket_state:
-                await snow_client.update_ticket(
-                    sys_id, {"state": str(set_ticket_state)}
-                )
+                await snow_client.update_ticket(sys_id, {"state": str(set_ticket_state)})
 
         except Exception as e:
             logger.error(f"Failed to post clarification to ServiceNow: {e}")
@@ -107,9 +106,7 @@ class ClarifyExecutor(BaseStepExecutor):
         snapshot["_workflow_stack"] = list(context.workflow_stack)
 
         # Determine workflow name from stack
-        workflow_name = (
-            context.workflow_stack[-1] if context.workflow_stack else "unknown"
-        )
+        workflow_name = context.workflow_stack[-1] if context.workflow_stack else "unknown"
 
         # Build request body
         body = {
@@ -136,9 +133,7 @@ class ClarifyExecutor(BaseStepExecutor):
 
             clarification_id = str(data.get("id", ""))
 
-            logger.info(
-                f"Clarification {clarification_id} created, suspending workflow"
-            )
+            logger.info(f"Clarification {clarification_id} created, suspending workflow")
             context.variables["clarification_id"] = clarification_id
             return StepResult(
                 step_name=step.name,
@@ -159,4 +154,3 @@ class ClarifyExecutor(BaseStepExecutor):
                 status=ExecutionStatus.FAILED,
                 error=f"Clarification submission failed: {e}",
             )
-

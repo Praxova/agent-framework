@@ -41,9 +41,11 @@ import httpx
 import os
 import time
 
+
 @pytest.fixture(scope="session")
 def portal_url():
     return os.environ.get("PRAXOVA_PORTAL_URL", "https://localhost:5001")
+
 
 @pytest.fixture(scope="session")
 def ca_cert():
@@ -55,22 +57,28 @@ def ca_cert():
         f.write(resp.text)
     return cert_path
 
+
 @pytest.fixture(scope="session")
 def portal_client(portal_url, ca_cert):
     """Authenticated HTTPS client for portal API calls."""
     client = httpx.Client(base_url=portal_url, verify=ca_cert, timeout=30)
     # Login and attach token
-    resp = client.post("/api/auth/login", json={
-        "username": os.environ["PRAXOVA_ADMIN_USER"],
-        "password": os.environ["PRAXOVA_ADMIN_PASSWORD"],
-    })
+    resp = client.post(
+        "/api/auth/login",
+        json={
+            "username": os.environ["PRAXOVA_ADMIN_USER"],
+            "password": os.environ["PRAXOVA_ADMIN_PASSWORD"],
+        },
+    )
     token = resp.json()["token"]
     client.headers["Authorization"] = f"Bearer {token}"
     return client
 
+
 @pytest.fixture(scope="session")
 def agent_api_key():
     return os.environ["PRAXOVA_AGENT_API_KEY"]
+
 
 @pytest.fixture(scope="session")
 def agent_client(portal_url, ca_cert, agent_api_key):
@@ -78,6 +86,7 @@ def agent_client(portal_url, ca_cert, agent_api_key):
     client = httpx.Client(base_url=portal_url, verify=ca_cert, timeout=30)
     client.headers["X-Api-Key"] = agent_api_key
     return client
+
 
 @pytest.fixture(scope="session")
 def tool_server_url():
@@ -94,18 +103,22 @@ import time
 import base64
 import json
 
+
 class TestTokenIssuance:
     """Phase 3: Operation token issuance from portal."""
 
     def test_happy_path(self, agent_client, tool_server_url):
-        resp = agent_client.post("/api/authz/operation-token", json={
-            "agent_name": "helpdesk-01",
-            "capability": "ad-password-reset",
-            "target": "testuser",
-            "target_type": "user",
-            "tool_server_url": tool_server_url,
-            "workflow_context": {"ticket_number": "INC0099999"},
-        })
+        resp = agent_client.post(
+            "/api/authz/operation-token",
+            json={
+                "agent_name": "helpdesk-01",
+                "capability": "ad-password-reset",
+                "target": "testuser",
+                "target_type": "user",
+                "tool_server_url": tool_server_url,
+                "workflow_context": {"ticket_number": "INC0099999"},
+            },
+        )
         assert resp.status_code == 200
         data = resp.json()
         assert "token" in data
@@ -120,24 +133,30 @@ class TestTokenIssuance:
         assert claims["sub"] == "helpdesk-01"
 
     def test_invalid_capability(self, agent_client, tool_server_url):
-        resp = agent_client.post("/api/authz/operation-token", json={
-            "agent_name": "helpdesk-01",
-            "capability": "nonexistent-capability",
-            "target": "testuser",
-            "target_type": "user",
-            "tool_server_url": tool_server_url,
-        })
+        resp = agent_client.post(
+            "/api/authz/operation-token",
+            json={
+                "agent_name": "helpdesk-01",
+                "capability": "nonexistent-capability",
+                "target": "testuser",
+                "target_type": "user",
+                "tool_server_url": tool_server_url,
+            },
+        )
         assert resp.status_code in (400, 404)
         assert "capability_not_found" in resp.json().get("error", "")
 
     def test_wrong_tool_server(self, agent_client):
-        resp = agent_client.post("/api/authz/operation-token", json={
-            "agent_name": "helpdesk-01",
-            "capability": "ad-password-reset",
-            "target": "testuser",
-            "target_type": "user",
-            "tool_server_url": "https://wrong-server:8443",
-        })
+        resp = agent_client.post(
+            "/api/authz/operation-token",
+            json={
+                "agent_name": "helpdesk-01",
+                "capability": "ad-password-reset",
+                "target": "testuser",
+                "target_type": "user",
+                "tool_server_url": "https://wrong-server:8443",
+            },
+        )
         assert resp.status_code == 400
         assert "tool_server_mismatch" in resp.json().get("error", "")
 
@@ -145,13 +164,16 @@ class TestTokenIssuance:
         """Fire 65 requests rapidly. First ~60 should succeed, rest should 429."""
         results = []
         for i in range(65):
-            resp = agent_client.post("/api/authz/operation-token", json={
-                "agent_name": "helpdesk-01",
-                "capability": "ad-password-reset",
-                "target": f"ratelimit-user-{i}",
-                "target_type": "user",
-                "tool_server_url": tool_server_url,
-            })
+            resp = agent_client.post(
+                "/api/authz/operation-token",
+                json={
+                    "agent_name": "helpdesk-01",
+                    "capability": "ad-password-reset",
+                    "target": f"ratelimit-user-{i}",
+                    "target_type": "user",
+                    "tool_server_url": tool_server_url,
+                },
+            )
             results.append(resp.status_code)
 
         success_count = results.count(200)
@@ -165,13 +187,16 @@ class TestToolServerTokenValidation:
 
     @pytest.fixture
     def valid_token(self, agent_client, tool_server_url):
-        resp = agent_client.post("/api/authz/operation-token", json={
-            "agent_name": "helpdesk-01",
-            "capability": "ad-password-reset",
-            "target": "testuser",
-            "target_type": "user",
-            "tool_server_url": tool_server_url,
-        })
+        resp = agent_client.post(
+            "/api/authz/operation-token",
+            json={
+                "agent_name": "helpdesk-01",
+                "capability": "ad-password-reset",
+                "target": "testuser",
+                "target_type": "user",
+                "tool_server_url": tool_server_url,
+            },
+        )
         return resp.json()["token"]
 
     def test_no_token_rejected(self, tool_server_url, ca_cert):
@@ -185,12 +210,16 @@ class TestToolServerTokenValidation:
 
     def test_forged_token_rejected(self, tool_server_url, ca_cert):
         """Manually crafted JWT with wrong signature → 403."""
-        header = base64.urlsafe_b64encode(b'{"alg":"HS256","typ":"JWT"}').rstrip(b'=').decode()
-        payload = base64.urlsafe_b64encode(
-            b'{"jti":"fake","iat":1740000000,"exp":9999999999,'
-            b'"iss":"praxova-portal","sub":"helpdesk-01",'
-            b'"cap":"ad-password-reset","target":"testuser"}'
-        ).rstrip(b'=').decode()
+        header = base64.urlsafe_b64encode(b'{"alg":"HS256","typ":"JWT"}').rstrip(b"=").decode()
+        payload = (
+            base64.urlsafe_b64encode(
+                b'{"jti":"fake","iat":1740000000,"exp":9999999999,'
+                b'"iss":"praxova-portal","sub":"helpdesk-01",'
+                b'"cap":"ad-password-reset","target":"testuser"}'
+            )
+            .rstrip(b"=")
+            .decode()
+        )
         fake = f"{header}.{payload}.not-a-real-signature"
 
         client = httpx.Client(verify=ca_cert, timeout=10)
@@ -272,21 +301,22 @@ from playwright.sync_api import Page, expect
 
 PORTAL_URL = "https://localhost:5001"
 
+
 @pytest.fixture(scope="session")
 def browser_context(browser):
     context = browser.new_context(ignore_https_errors=True)  # Internal CA
     yield context
     context.close()
 
-class TestForcedPasswordChange:
 
+class TestForcedPasswordChange:
     def test_first_login_forces_change(self, browser_context):
         page = browser_context.new_page()
         page.goto(f"{PORTAL_URL}/login")
 
         # Login with default creds
-        page.fill('input[name="username"]', 'admin')
-        page.fill('input[name="password"]', 'admin')
+        page.fill('input[name="username"]', "admin")
+        page.fill('input[name="password"]', "admin")
         page.click('button[type="submit"]')
 
         # Should redirect to password change
@@ -298,19 +328,19 @@ class TestForcedPasswordChange:
         # ... navigate to change password page ...
 
         # Enter a weak password
-        page.fill('input[name="new_password"]', 'short')
-        page.fill('input[name="confirm_password"]', 'short')
+        page.fill('input[name="new_password"]', "short")
+        page.fill('input[name="confirm_password"]', "short")
         page.click('button[type="submit"]')
 
         # Should show policy violation
-        expect(page.locator('.validation-error')).to_be_visible()
+        expect(page.locator(".validation-error")).to_be_visible()
 
     def test_successful_password_change(self, browser_context):
         page = browser_context.new_page()
         # ... navigate to change password page ...
 
-        page.fill('input[name="new_password"]', 'NewSecurePassword1!')
-        page.fill('input[name="confirm_password"]', 'NewSecurePassword1!')
+        page.fill('input[name="new_password"]', "NewSecurePassword1!")
+        page.fill('input[name="confirm_password"]', "NewSecurePassword1!")
         page.click('button[type="submit"]')
 
         # Should redirect to dashboard
@@ -318,7 +348,6 @@ class TestForcedPasswordChange:
 
 
 class TestRecoveryKeyDisplay:
-
     def test_recovery_key_shown_once(self, browser_context):
         page = browser_context.new_page()
         # ... login and change password ...

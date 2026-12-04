@@ -73,6 +73,7 @@ agent/src/agent/cert_agent/
 
 ```python
 """Entry point: python -m agent.cert_agent"""
+
 import sys
 from agent.cert_agent.cli import main
 
@@ -174,9 +175,7 @@ class CertPortalClient:
         """
         client = self._ensure_client()
         try:
-            response = await client.get(
-                f"{self.portal_url}/api/credentials/{service_account_id}"
-            )
+            response = await client.get(f"{self.portal_url}/api/credentials/{service_account_id}")
             if response.status_code == 404:
                 logger.warning(f"Service account {service_account_id} not found")
                 return None
@@ -188,9 +187,7 @@ class CertPortalClient:
 
     # ── Scan Results ─────────────────────────────────────────
 
-    async def create_scan_result(
-        self, scan_target_id: str, agent_name: str
-    ) -> str | None:
+    async def create_scan_result(self, scan_target_id: str, agent_name: str) -> str | None:
         """Create a scan result record (status=Running). Returns the result ID."""
         client = self._ensure_client()
         try:
@@ -200,9 +197,7 @@ class CertPortalClient:
                 "status": "Running",
                 "executedByAgent": agent_name,
             }
-            response = await client.post(
-                f"{self.portal_url}/api/scan-results", json=payload
-            )
+            response = await client.post(f"{self.portal_url}/api/scan-results", json=payload)
             response.raise_for_status()
             data = response.json()
             return data.get("id")
@@ -243,9 +238,7 @@ class CertPortalClient:
 
     # ── Cert Inventory ───────────────────────────────────────
 
-    async def bulk_upsert_certs(
-        self, scan_target_id: str, certificates: list[dict]
-    ) -> dict | None:
+    async def bulk_upsert_certs(self, scan_target_id: str, certificates: list[dict]) -> dict | None:
         """Bulk-upsert discovered certificates for a scan target.
 
         Returns {"inserted": N, "updated": N, "stale": N} or None on failure.
@@ -318,6 +311,7 @@ async def _execute_scan(self, target: dict):
     result_id = await self._portal.create_scan_result(target_id, self.agent_name)
 
     import time
+
     start = time.monotonic()
 
     try:
@@ -331,7 +325,9 @@ async def _execute_scan(self, target: dict):
             if result_id:
                 elapsed = int((time.monotonic() - start) * 1000)
                 await self._portal.update_scan_result(
-                    result_id, "Failed", error_message=f"Unsupported target type: {target_type}",
+                    result_id,
+                    "Failed",
+                    error_message=f"Unsupported target type: {target_type}",
                     duration_ms=elapsed,
                 )
             return
@@ -342,7 +338,9 @@ async def _execute_scan(self, target: dict):
             # Scan failed — error already logged
             if result_id:
                 await self._portal.update_scan_result(
-                    result_id, "Failed", error_message="Scan returned no results",
+                    result_id,
+                    "Failed",
+                    error_message="Scan returned no results",
                     duration_ms=elapsed,
                 )
             return
@@ -356,7 +354,8 @@ async def _execute_scan(self, target: dict):
             updated = upsert_result.get("updated", 0) if upsert_result else 0
             expiring = sum(1 for c in certs if c.get("healthStatus") in ("Expiring", "expiring"))
             await self._portal.update_scan_result(
-                result_id, "Completed",
+                result_id,
+                "Completed",
                 certs_discovered=len(certs),
                 certs_new=inserted,
                 certs_changed=updated,
@@ -377,7 +376,9 @@ async def _execute_scan(self, target: dict):
         logger.error(f"Scan of '{target_name}' failed: {e}", exc_info=True)
         if result_id:
             await self._portal.update_scan_result(
-                result_id, "Failed", error_message=str(e)[:2000],
+                result_id,
+                "Failed",
+                error_message=str(e)[:2000],
                 duration_ms=elapsed,
             )
 ```
@@ -409,6 +410,7 @@ async def _scan_tls_endpoint(self, host: str, port: int, target: dict) -> list[d
     except Exception as e:
         logger.error(f"TLS probe call failed for {host}:{port}: {e}")
         return None
+
 
 async def _scan_vcenter(self, host: str, target: dict) -> list[dict] | None:
     """Call cert tool server's vCenter scan and return portal-format cert dicts."""

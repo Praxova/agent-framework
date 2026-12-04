@@ -1,4 +1,5 @@
 """Tests for dynamic classification prompt building."""
+
 import json
 import pytest
 from agent.runtime.executors.classify import ClassifyExecutor
@@ -19,36 +20,44 @@ def dispatch_example_set():
         examples=[
             ExampleExportInfo(
                 input_text="User John Smith needs his password reset.",
-                expected_output_json=json.dumps({
-                    "ticket_type": "password-reset",
-                    "confidence": 0.95,
-                    "affected_user": "jsmith",
-                }),
+                expected_output_json=json.dumps(
+                    {
+                        "ticket_type": "password-reset",
+                        "confidence": 0.95,
+                        "affected_user": "jsmith",
+                    }
+                ),
             ),
             ExampleExportInfo(
                 input_text="Please add jane.doe to Finance-Reports group.",
-                expected_output_json=json.dumps({
-                    "ticket_type": "group-membership",
-                    "confidence": 0.92,
-                    "affected_user": "jane.doe",
-                    "target_group": "Finance-Reports",
-                }),
+                expected_output_json=json.dumps(
+                    {
+                        "ticket_type": "group-membership",
+                        "confidence": 0.92,
+                        "affected_user": "jane.doe",
+                        "target_group": "Finance-Reports",
+                    }
+                ),
             ),
             ExampleExportInfo(
                 input_text="Sarah needs read access to \\\\fileserver\\shared\\marketing.",
-                expected_output_json=json.dumps({
-                    "ticket_type": "file-permissions",
-                    "confidence": 0.88,
-                    "affected_user": "sconnor",
-                }),
+                expected_output_json=json.dumps(
+                    {
+                        "ticket_type": "file-permissions",
+                        "confidence": 0.88,
+                        "affected_user": "sconnor",
+                    }
+                ),
             ),
             ExampleExportInfo(
                 input_text="The printer on the 3rd floor is jammed again.",
-                expected_output_json=json.dumps({
-                    "ticket_type": "unknown",
-                    "confidence": 0.15,
-                    "escalation_reason": "Hardware issue",
-                }),
+                expected_output_json=json.dumps(
+                    {
+                        "ticket_type": "unknown",
+                        "confidence": 0.15,
+                        "escalation_reason": "Hardware issue",
+                    }
+                ),
             ),
         ],
     )
@@ -211,11 +220,13 @@ class TestBuildTicketSection:
 class TestParseClassificationResponse:
     def test_no_type_map(self, executor):
         """Parsed response should NOT translate ticket_type — no _TYPE_MAP."""
-        response = json.dumps({
-            "ticket_type": "password-reset",
-            "confidence": 0.92,
-            "affected_user": "jsmith",
-        })
+        response = json.dumps(
+            {
+                "ticket_type": "password-reset",
+                "confidence": 0.92,
+                "affected_user": "jsmith",
+            }
+        )
         result = executor._parse_classification_response(response)
         assert result["ticket_type"] == "password-reset"
         assert result["confidence"] == 0.92

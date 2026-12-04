@@ -3,6 +3,7 @@
 Encapsulates all cert renewal logic: expiry checking, serial extraction,
 and renewal via the portal API. Called from AgentRunner on a 24-hour cycle.
 """
+
 from __future__ import annotations
 
 import logging
@@ -160,8 +161,7 @@ class CertRenewalManager:
         if error == "not_in_renewal_window":
             days = data.get("days_remaining", "?")
             logger.debug(
-                f"Renewal request rejected — cert not yet in renewal window "
-                f"(days_remaining={days})"
+                f"Renewal request rejected — cert not yet in renewal window (days_remaining={days})"
             )
         else:
             days = self._days_remaining_label()

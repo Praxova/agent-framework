@@ -67,7 +67,7 @@ class FileService:
             password = self.settings.winrm_password or self.settings.ldap_bind_password
 
             # Format: user@domain or domain\user
-            if '@' not in username and '\\' not in username:
+            if "@" not in username and "\\" not in username:
                 username = f"{username}@{self.settings.ldap_domain}"
 
             self._session = winrm.Session(
@@ -221,7 +221,7 @@ $rules | ForEach-Object {{ $_.FileSystemRights.ToString() }}
         rights = rights_map[permission]
 
         # Build domain\user format
-        domain_part = self.settings.ldap_domain.split('.')[0]
+        domain_part = self.settings.ldap_domain.split(".")[0]
         domain_user = f"{domain_part}\\{username}"
 
         script = f'''
@@ -282,7 +282,7 @@ try {{
         if not self.path_exists(path):
             raise PathNotFoundError(f"Path '{path}' does not exist")
 
-        domain_part = self.settings.ldap_domain.split('.')[0]
+        domain_part = self.settings.ldap_domain.split(".")[0]
         domain_user = f"{domain_part}\\{username}"
 
         script = f'''
@@ -351,10 +351,12 @@ $acl.Access | ForEach-Object {{
             if "|" in line:
                 parts = line.strip().split("|")
                 if len(parts) >= 3:
-                    permissions.append({
-                        "user": parts[0],
-                        "rights": parts[1],
-                        "type": parts[2],
-                    })
+                    permissions.append(
+                        {
+                            "user": parts[0],
+                            "rights": parts[1],
+                            "type": parts[2],
+                        }
+                    )
 
         return permissions

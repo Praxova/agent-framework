@@ -92,9 +92,7 @@ class TemplateGenerator:
                 if candidates:
                     active_persona = self._rng.choice(candidates)
 
-            ticket = self._build_ticket(
-                scenario, variation, slot_fill, active_persona
-            )
+            ticket = self._build_ticket(scenario, variation, slot_fill, active_persona)
             yield ticket
 
     def _build_ticket(
@@ -172,8 +170,16 @@ class TemplateGenerator:
         style = persona.communication_style
 
         if style == "terse":
-            for phrase in ["please ", "Please ", "Hi,\n\n", "Hi, ", "Thanks,\n",
-                           "Thank you!", "\n\nThank you!", "\n\nThanks!"]:
+            for phrase in [
+                "please ",
+                "Please ",
+                "Hi,\n\n",
+                "Hi, ",
+                "Thanks,\n",
+                "Thank you!",
+                "\n\nThank you!",
+                "\n\nThanks!",
+            ]:
                 text = text.replace(phrase, "")
             text = text.strip()
 
@@ -214,8 +220,7 @@ class TemplateGenerator:
             context_additions = [
                 f"For context, I'm in the {persona.department} department "
                 f"and I've been with the company for about 3 years. ",
-                f"I spoke with my manager about this and they agreed I "
-                f"should submit a ticket. ",
+                f"I spoke with my manager about this and they agreed I should submit a ticket. ",
                 f"I tried to figure this out myself first but couldn't "
                 f"find the right documentation anywhere. ",
             ]

@@ -84,9 +84,7 @@ async def main():
             perms = r.json()["permissions"]
             user_perms = [p for p in perms if TEST_USER.lower() in p["user"].lower()]
             if user_perms:
-                print(
-                    f"    ✓ Found permissions for {TEST_USER}: {user_perms[0]['rights']}"
-                )
+                print(f"    ✓ Found permissions for {TEST_USER}: {user_perms[0]['rights']}")
             else:
                 print(f"    ✗ Permission not found!")
                 return 1

@@ -714,8 +714,8 @@ async def list_permissions(path: str) -> FilePermissionListResponse:
     # URL decode and fix path format
     # Path comes in as: 172.16.119.20/praxovatestshare/folder
     # Need to convert to: \\172.16.119.20\praxovatestshare\folder
-    #unc_path = f"\\\\{path.replace('/', '\\')}" # To fix issue with Python 3.10
-    path_fixed = path.replace('/', '\\')
+    # unc_path = f"\\\\{path.replace('/', '\\')}" # To fix issue with Python 3.10
+    path_fixed = path.replace("/", "\\")
     unc_path = f"\\\\{path_fixed}"
 
     logger.info(f"List permissions requested for: {unc_path}")

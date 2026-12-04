@@ -1,4 +1,5 @@
 """ServiceNow client for workflow runtime."""
+
 from __future__ import annotations
 import logging
 from typing import Any
@@ -12,6 +13,7 @@ logger = logging.getLogger(__name__)
 @dataclass
 class ServiceNowCredentials:
     """ServiceNow connection credentials."""
+
     instance_url: str
     username: str
     password: str
@@ -20,6 +22,7 @@ class ServiceNowCredentials:
 @dataclass
 class Ticket:
     """ServiceNow incident ticket."""
+
     sys_id: str
     number: str
     short_description: str
@@ -27,8 +30,8 @@ class Ticket:
     caller_id: str
     state: str
     assignment_group: str
-    caller_name: str = ""     # Display name resolved from caller_id sys_id
-    caller_username: str = "" # AD username resolved from caller_id sys_id
+    caller_name: str = ""  # Display name resolved from caller_id sys_id
+    caller_username: str = ""  # AD username resolved from caller_id sys_id
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Ticket":
@@ -38,9 +41,13 @@ class Ticket:
             number=data.get("number", ""),
             short_description=data.get("short_description", ""),
             description=data.get("description", ""),
-            caller_id=data.get("caller_id", {}).get("value", "") if isinstance(data.get("caller_id"), dict) else data.get("caller_id", ""),
+            caller_id=data.get("caller_id", {}).get("value", "")
+            if isinstance(data.get("caller_id"), dict)
+            else data.get("caller_id", ""),
             state=data.get("state", ""),
-            assignment_group=data.get("assignment_group", {}).get("value", "") if isinstance(data.get("assignment_group"), dict) else data.get("assignment_group", ""),
+            assignment_group=data.get("assignment_group", {}).get("value", "")
+            if isinstance(data.get("assignment_group"), dict)
+            else data.get("assignment_group", ""),
         )
 
     def to_ticket_data(self) -> dict[str, Any]:
@@ -309,13 +316,10 @@ class ServiceNowClient:
 
                 # Filter out comments posted by our own service account
                 results = [
-                    r for r in results
-                    if r.get("sys_created_by") != self.credentials.username
+                    r for r in results if r.get("sys_created_by") != self.credentials.username
                 ]
 
-                logger.info(
-                    f"Found {len(results)} customer comments for ticket {sys_id}"
-                )
+                logger.info(f"Found {len(results)} customer comments for ticket {sys_id}")
                 return results
 
         except Exception as e:

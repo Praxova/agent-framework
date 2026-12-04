@@ -30,6 +30,7 @@ from .scenario_registry import (
 @dataclass
 class MixRecipe:
     """Defines the desired distribution of a ticket batch."""
+
     name: str
     total: int
     tier_weights: dict[int, float] = field(default_factory=dict)
@@ -109,14 +110,10 @@ class Mixer:
 
             # Apply tag filters
             if recipe.tag_include:
-                scenarios = [
-                    s for s in scenarios
-                    if any(t in s.tags for t in recipe.tag_include)
-                ]
+                scenarios = [s for s in scenarios if any(t in s.tags for t in recipe.tag_include)]
             if recipe.tag_exclude:
                 scenarios = [
-                    s for s in scenarios
-                    if not any(t in s.tags for t in recipe.tag_exclude)
+                    s for s in scenarios if not any(t in s.tags for t in recipe.tag_exclude)
                 ]
 
             if not scenarios:
@@ -135,7 +132,7 @@ class Mixer:
         self._rng.shuffle(tickets)
 
         # Trim to exact total if we overshot
-        return tickets[:recipe.total]
+        return tickets[: recipe.total]
 
     def generate_by_type(
         self,
@@ -169,9 +166,7 @@ class Mixer:
             tickets.extend(self._gen.expand_all(scenario))
         return tickets
 
-    def _distribute(
-        self, total: int, weights: dict[int, float]
-    ) -> dict[int, int]:
+    def _distribute(self, total: int, weights: dict[int, float]) -> dict[int, int]:
         """Distribute a total count according to weights."""
         if not weights:
             # Equal distribution across all tiers that have scenarios

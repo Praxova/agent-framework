@@ -8,6 +8,7 @@ These tests require real services to be running:
 
 Run with: pytest tests/runtime/test_live_integration.py -v -m integration
 """
+
 import os
 import pytest
 import httpx
@@ -166,11 +167,13 @@ class TestServiceNowIntegration:
         if not all([instance_url, username, password]):
             pytest.skip("ServiceNow credentials not configured")
 
-        return ServiceNowClient(ServiceNowCredentials(
-            instance_url=instance_url,
-            username=username,
-            password=password,
-        ))
+        return ServiceNowClient(
+            ServiceNowCredentials(
+                instance_url=instance_url,
+                username=username,
+                password=password,
+            )
+        )
 
     @pytest.mark.asyncio
     async def test_poll_queue(self, servicenow_client):
@@ -258,5 +261,7 @@ class TestEndToEndLive:
         print(f"Steps executed: {list(context.step_results.keys())}")
 
         if context.get_variable("ticket_type"):
-            print(f"Classification: {context.get_variable('ticket_type')} "
-                  f"(confidence: {context.get_variable('confidence')})")
+            print(
+                f"Classification: {context.get_variable('ticket_type')} "
+                f"(confidence: {context.get_variable('confidence')})"
+            )

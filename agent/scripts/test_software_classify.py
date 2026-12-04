@@ -4,7 +4,7 @@ import sys
 import os
 
 # Add agent src to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from agent.runtime.config_loader import ConfigLoader
 from agent.runtime.models import AgentExport, ExampleSetExportInfo
@@ -107,10 +107,11 @@ async def test_software_install_workflow(export: AgentExport):
         print("✗ No Clarify steps found!")
 
     # Check for catalog matching steps (Classify with query_prompt)
-    catalog_steps = [s for s in sw_wf.steps
-                     if s.step_type == "Classify"
-                     and s.configuration
-                     and s.configuration.get("query_prompt")]
+    catalog_steps = [
+        s
+        for s in sw_wf.steps
+        if s.step_type == "Classify" and s.configuration and s.configuration.get("query_prompt")
+    ]
     if catalog_steps:
         print(f"\n✓ Found {len(catalog_steps)} catalog matching step(s):")
         for cs in catalog_steps:

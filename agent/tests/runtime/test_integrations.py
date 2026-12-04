@@ -1,4 +1,5 @@
 """Tests for integration modules."""
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 import os

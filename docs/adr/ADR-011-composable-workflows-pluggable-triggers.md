@@ -111,16 +111,17 @@ Instead of coupling to "ticket" everywhere, we introduce a generic `WorkItem`:
 ```python
 class WorkItem:
     """Universal work item from any trigger source."""
-    id: str                    # Unique ID in source system
-    source_type: str           # "servicenow", "jira", "email", "webhook"
-    data: dict[str, Any]       # Source-specific fields
-    raw: Any                   # Original object from source API
+
+    id: str  # Unique ID in source system
+    source_type: str  # "servicenow", "jira", "email", "webhook"
+    data: dict[str, Any]  # Source-specific fields
+    raw: Any  # Original object from source API
 
     # Normalized fields (same regardless of source)
-    title: str                 # short_description / summary / subject
-    description: str           # description / body / content
-    requester: str | None      # caller / reporter / from
-    priority: str | None       # priority
+    title: str  # short_description / summary / subject
+    description: str  # description / body / content
+    requester: str | None  # caller / reporter / from
+    priority: str | None  # priority
     created_at: datetime | None
 ```
 
@@ -134,8 +135,7 @@ came from ServiceNow, Jira, or an email.
 **ServiceNowTriggerProvider** (what exists today, refactored):
 ```python
 class ServiceNowTriggerProvider(TriggerProvider):
-    def __init__(self, client: ServiceNowClient, assignment_group: str):
-        ...
+    def __init__(self, client: ServiceNowClient, assignment_group: str): ...
 
     async def poll(self) -> list[WorkItem]:
         tickets = await self.client.poll_queue(assignment_group, state="1")
@@ -175,6 +175,7 @@ class WebhookTriggerProvider(TriggerProvider):
 ```python
 class EmailTriggerProvider(TriggerProvider):
     """Monitors an email inbox via IMAP or Microsoft Graph."""
+
     # poll() → fetch unread emails matching criteria
     # acknowledge() → mark as read or move to processing folder
     # complete() → send reply email with resolution
@@ -184,6 +185,7 @@ class EmailTriggerProvider(TriggerProvider):
 ```python
 class JiraTriggerProvider(TriggerProvider):
     """Monitors a Jira queue via REST API."""
+
     # poll() → JQL query for new issues in project/queue
     # acknowledge() → transition to "In Progress"
     # complete() → transition to "Done", add comment
@@ -482,9 +484,12 @@ it's already on the stack:
 class ExecutionContext:
     workflow_stack: list[str] = []  # NEW
 
+
 # In SubWorkflowExecutor:
 if sub_workflow_name in context.workflow_stack:
-    result.fail(f"Circular workflow reference detected: {context.workflow_stack} → {sub_workflow_name}")
+    result.fail(
+        f"Circular workflow reference detected: {context.workflow_stack} → {sub_workflow_name}"
+    )
     return result
 
 context.workflow_stack.append(sub_workflow_name)
@@ -695,7 +700,11 @@ StepType.SubWorkflow  // Add to existing enum
 ### New Python Models:
 ```python
 class WorkItem(BaseModel): ...
+
+
 class TriggerProvider(ABC): ...
+
+
 class SubWorkflowExecutor(BaseStepExecutor): ...
 ```
 

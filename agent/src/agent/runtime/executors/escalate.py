@@ -1,4 +1,5 @@
 """Escalate step executor - escalates to human."""
+
 from __future__ import annotations
 import logging
 from typing import Any
@@ -55,11 +56,13 @@ class EscalateExecutor(BaseStepExecutor):
             # Mark context as escalated
             context.escalate(reason)
 
-            result.complete({
-                "escalated": True,
-                "target_group": target_group,
-                "reason": reason,
-            })
+            result.complete(
+                {
+                    "escalated": True,
+                    "target_group": target_group,
+                    "reason": reason,
+                }
+            )
 
             logger.info(f"Ticket {context.ticket_id} escalated to '{target_group}': {reason}")
 

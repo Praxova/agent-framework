@@ -1,4 +1,5 @@
 """Tests for step executors."""
+
 import pytest
 from unittest.mock import MagicMock, AsyncMock
 
@@ -21,7 +22,7 @@ def basic_context():
             "short_description": "Password reset for jsmith",
             "description": "User forgot password",
             "caller_id": "requester@example.com",
-        }
+        },
     )
 
 
@@ -50,7 +51,7 @@ class TestTriggerExecutor:
     async def test_trigger_fails_missing_required_field(self, trigger_step):
         context = ExecutionContext(
             ticket_id="INC0001234",
-            ticket_data={}  # Missing short_description
+            ticket_data={},  # Missing short_description
         )
 
         executor = TriggerExecutor()

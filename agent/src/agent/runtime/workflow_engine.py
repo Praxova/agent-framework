@@ -1,4 +1,5 @@
 """Core workflow execution engine."""
+
 from __future__ import annotations
 import logging
 from typing import Any, TYPE_CHECKING
@@ -23,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 class WorkflowExecutionError(Exception):
     """Raised when workflow execution fails."""
+
     pass
 
 
@@ -165,8 +167,10 @@ class WorkflowEngine:
             raise WorkflowExecutionError("No start step found in workflow")
 
         wf_name = self.export.workflow.name if self.export.workflow else "unknown"
-        logger.info(f"Starting workflow execution for ticket {ticket_id} "
-                     f"(workflow: {wf_name}, sub={is_sub_workflow})")
+        logger.info(
+            f"Starting workflow execution for ticket {ticket_id} "
+            f"(workflow: {wf_name}, sub={is_sub_workflow})"
+        )
 
         # Execute steps until we reach an end state
         max_steps = 100  # Prevent infinite loops
@@ -188,8 +192,10 @@ class WorkflowEngine:
                     context._sub_workflow_status = ExecutionStatus.SUSPENDED
                 else:
                     context.status = ExecutionStatus.SUSPENDED
-                logger.info(f"Workflow suspended at step {current_step.name} "
-                            f"(approval pending, ticket: {ticket_id})")
+                logger.info(
+                    f"Workflow suspended at step {current_step.name} "
+                    f"(approval pending, ticket: {ticket_id})"
+                )
                 break
 
             # Check for terminal states
@@ -233,12 +239,16 @@ class WorkflowEngine:
         if step_count >= max_steps:
             if is_sub_workflow:
                 context._sub_workflow_status = ExecutionStatus.FAILED
-                context._sub_workflow_escalation = "Maximum step count exceeded - possible infinite loop"
+                context._sub_workflow_escalation = (
+                    "Maximum step count exceeded - possible infinite loop"
+                )
             else:
                 context.fail("Maximum step count exceeded - possible infinite loop")
 
-        logger.info(f"Workflow execution complete: {context.status} "
-                     f"(workflow: {wf_name}, sub={is_sub_workflow})")
+        logger.info(
+            f"Workflow execution complete: {context.status} "
+            f"(workflow: {wf_name}, sub={is_sub_workflow})"
+        )
         return context
 
     async def _execute_step(
@@ -354,8 +364,10 @@ class WorkflowEngine:
             return context
 
         wf_name = self.export.workflow.name if self.export.workflow else "unknown"
-        logger.info(f"Resuming workflow '{wf_name}' for ticket {ticket_id} "
-                     f"after step '{resume_after_step}' with outcome '{outcome}'")
+        logger.info(
+            f"Resuming workflow '{wf_name}' for ticket {ticket_id} "
+            f"after step '{resume_after_step}' with outcome '{outcome}'"
+        )
 
         # Execute from the next step using the same loop logic
         current_step = next_step
@@ -374,8 +386,10 @@ class WorkflowEngine:
             # Check for suspended state (another approval)
             if result.status == ExecutionStatus.SUSPENDED:
                 context.status = ExecutionStatus.SUSPENDED
-                logger.info(f"Workflow suspended at step {current_step.name} "
-                            f"(approval pending, ticket: {ticket_id})")
+                logger.info(
+                    f"Workflow suspended at step {current_step.name} "
+                    f"(approval pending, ticket: {ticket_id})"
+                )
                 break
 
             if result.status == ExecutionStatus.FAILED:
@@ -401,8 +415,7 @@ class WorkflowEngine:
         if step_count >= max_steps:
             context.fail("Maximum step count exceeded - possible infinite loop")
 
-        logger.info(f"Resumed workflow complete: {context.status} "
-                     f"(workflow: {wf_name})")
+        logger.info(f"Resumed workflow complete: {context.status} (workflow: {wf_name})")
         return context
 
     async def _find_next_step(
@@ -423,8 +436,10 @@ class WorkflowEngine:
         for trans in transitions:
             try:
                 if self.condition_evaluator.evaluate(trans.condition, eval_context):
-                    logger.debug(f"Transition matched: {trans.from_step_name} -> "
-                               f"{trans.to_step_name} (condition: {trans.condition})")
+                    logger.debug(
+                        f"Transition matched: {trans.from_step_name} -> "
+                        f"{trans.to_step_name} (condition: {trans.condition})"
+                    )
                     return self._steps.get(trans.to_step_name)
             except Exception as e:
                 logger.warning(f"Failed to evaluate condition '{trans.condition}': {e}")
@@ -436,8 +451,10 @@ class WorkflowEngine:
         if outcome:
             for trans in transitions:
                 if trans.label and trans.label.lower() == outcome.lower():
-                    logger.info(f"Transition matched by label fallback: {trans.from_step_name} -> "
-                               f"{trans.to_step_name} (label: {trans.label}, outcome: {outcome})")
+                    logger.info(
+                        f"Transition matched by label fallback: {trans.from_step_name} -> "
+                        f"{trans.to_step_name} (label: {trans.label}, outcome: {outcome})"
+                    )
                     return self._steps.get(trans.to_step_name)
 
         # No condition matched

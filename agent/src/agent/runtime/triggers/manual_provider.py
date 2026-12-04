@@ -1,4 +1,5 @@
 """Manual trigger provider — polls Admin Portal for manually submitted work items."""
+
 from __future__ import annotations
 import logging
 
@@ -86,10 +87,7 @@ class ManualTriggerProvider(TriggerProvider):
 
     async def escalate(self, item: WorkItem, context: ExecutionContext) -> None:
         """Report escalation to portal."""
-        await self._report_result(
-            item, "escalated",
-            f"Escalated: {context.escalation_reason}"
-        )
+        await self._report_result(item, "escalated", f"Escalated: {context.escalation_reason}")
 
     async def fail(self, item: WorkItem, error: str) -> None:
         """Report failure to portal."""
@@ -99,17 +97,22 @@ class ManualTriggerProvider(TriggerProvider):
         url = f"{self._admin_portal_url}/api/manual-submissions/{item.id}/result"
         try:
             async with httpx.AsyncClient() as client:
-                await client.patch(url, json={
-                    "status": status,
-                    "message": message,
-                }, timeout=10.0)
+                await client.patch(
+                    url,
+                    json={
+                        "status": status,
+                        "message": message,
+                    },
+                    timeout=10.0,
+                )
         except Exception as e:
             logger.warning(f"Failed to report result for {item.display_id}: {e}")
 
     def _build_message(self, context: ExecutionContext) -> str:
         """Build a human-readable result message from execution context."""
         completed_steps = [
-            name for name, result in context.step_results.items()
+            name
+            for name, result in context.step_results.items()
             if result.status == ExecutionStatus.COMPLETED
         ]
         return f"Completed successfully. Steps executed: {', '.join(completed_steps)}"

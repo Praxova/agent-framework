@@ -115,6 +115,7 @@ logger = logging.getLogger("praxova_cert_tools.vcenter.scanner")
 @dataclass
 class VCenterScanResult:
     """Result of scanning a VCSA for certificates."""
+
     hostname: str
     success: bool
     pnid: str = ""
@@ -153,6 +154,7 @@ class VCenterScanner:
             VCenterScanResult with structured cert data for all VECS stores.
         """
         import time
+
         start = time.monotonic()
 
         # Register the connection
@@ -161,14 +163,19 @@ class VCenterScanner:
         try:
             # 1. Get VCSA identity
             identity_result = await async_execute(
-                self._pool, hostname, commands.GET_PNID_AND_HOSTNAME,
-                "get VCSA identity", timeout=timeout,
+                self._pool,
+                hostname,
+                commands.GET_PNID_AND_HOSTNAME,
+                "get VCSA identity",
+                timeout=timeout,
             )
 
             pnid = ""
             vcsa_version = ""
             if identity_result.success:
-                identity_data = identity_result.extract_section("===PNID_START===", "===PNID_END===")
+                identity_data = identity_result.extract_section(
+                    "===PNID_START===", "===PNID_END==="
+                )
                 for line in identity_data.splitlines():
                     if line.startswith("PNID:"):
                         pnid = line[5:].strip()
@@ -178,8 +185,11 @@ class VCenterScanner:
 
             # 2. Scan all cert stores
             scan_result = await async_execute(
-                self._pool, hostname, commands.CHECK_ALL_CERT_EXPIRY,
-                "scan all cert stores", timeout=timeout,
+                self._pool,
+                hostname,
+                commands.CHECK_ALL_CERT_EXPIRY,
+                "scan all cert stores",
+                timeout=timeout,
             )
 
             if not scan_result.success:
@@ -192,7 +202,9 @@ class VCenterScanner:
                 )
 
             # 3. Parse results
-            raw = scan_result.extract_section("===ALL_CERT_EXPIRY_START===", "===ALL_CERT_EXPIRY_END===")
+            raw = scan_result.extract_section(
+                "===ALL_CERT_EXPIRY_START===", "===ALL_CERT_EXPIRY_END==="
+            )
             if not raw:
                 elapsed = int((time.monotonic() - start) * 1000)
                 return VCenterScanResult(
@@ -263,6 +275,7 @@ Add to `models/requests.py`:
 ```python
 class VCenterScanRequest(BaseModel):
     """Request to scan a VCSA appliance for certificates."""
+
     hostname: str = Field(..., description="VCSA FQDN or IP address")
     password: str = Field(..., description="Root SSH password", repr=False)
     port: int = Field(22, ge=1, le=65535, description="SSH port")
@@ -274,6 +287,7 @@ Add to `models/responses.py`:
 ```python
 class VCenterCertDetail(BaseModel):
     """Single certificate from a VCSA VECS store."""
+
     store_name: str
     alias: str
     subject: str
@@ -287,6 +301,7 @@ class VCenterCertDetail(BaseModel):
 
 class VCenterScanResponse(BaseModel):
     """Result of scanning a VCSA — returned as ToolResponse.detail."""
+
     hostname: str
     success: bool
     pnid: str = ""
@@ -325,17 +340,19 @@ The endpoint:
 certs = []
 for store in result.stores:
     for cert in store.certs:
-        certs.append(VCenterCertDetail(
-            store_name=store.name,
-            alias=cert.alias,
-            subject=cert.subject,
-            issuer=cert.issuer,
-            serial_number=cert.serial,
-            not_before=cert.not_before,
-            not_after=cert.not_after,
-            status=cert.status.value,
-            days_remaining=cert.days_remaining,
-        ))
+        certs.append(
+            VCenterCertDetail(
+                store_name=store.name,
+                alias=cert.alias,
+                subject=cert.subject,
+                issuer=cert.issuer,
+                serial_number=cert.serial,
+                not_before=cert.not_before,
+                not_after=cert.not_after,
+                status=cert.status.value,
+                days_remaining=cert.days_remaining,
+            )
+        )
 ```
 
 ## Task 8: Router Update
@@ -344,6 +361,7 @@ Add the vcenter scan router to `api/__init__.py`:
 
 ```python
 from praxova_cert_tools.api.vcenter_scan import router as vcenter_scan_router
+
 
 def build_router() -> APIRouter:
     root = APIRouter()
@@ -358,7 +376,7 @@ def build_router() -> APIRouter:
 Update the health endpoint to include the new capability:
 
 ```python
-capabilities=["cert-endpoint-probe", "vcenter-cert-scan"]
+capabilities = ["cert-endpoint-probe", "vcenter-cert-scan"]
 ```
 
 ## Task 10: Add paramiko Dependency
@@ -385,6 +403,7 @@ git commit -m "feat: add vCenter cert discovery via SSH (ported from vcert-mcp-s
 4. Unit test (no real VCSA needed): verify the cert parser handles sample output correctly:
    ```python
    from praxova_cert_tools.services.vcenter.cert_parser import parse_all_cert_expiry
+
    sample = """STORE:MACHINE_SSL_CERT
        Alias :  __MACHINE_CERT
        Not Before:  Mar 15 00:00:00 2025 GMT

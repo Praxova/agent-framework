@@ -1,4 +1,5 @@
 """Execution context for workflow runs."""
+
 from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -10,6 +11,7 @@ from griptape.drivers.prompt import BasePromptDriver
 
 class ExecutionStatus(str, Enum):
     """Status of workflow execution."""
+
     PENDING = "pending"
     RUNNING = "running"
     COMPLETED = "completed"
@@ -21,6 +23,7 @@ class ExecutionStatus(str, Enum):
 @dataclass
 class StepResult:
     """Result from executing a single step."""
+
     step_name: str
     step_type: str
     status: ExecutionStatus
@@ -51,6 +54,7 @@ class ExecutionContext:
     Holds ticket data, step results, and configured drivers/clients.
     Passed to each step executor.
     """
+
     # Ticket being processed
     ticket_id: str
     ticket_data: dict[str, Any]

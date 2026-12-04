@@ -209,9 +209,7 @@ class TestGetGroupInfoRoute:
     async def test_get_group_info_not_found(self, client: AsyncClient) -> None:
         """Test getting non-existent group info."""
         mock_ad_service = Mock()
-        mock_ad_service.get_group = AsyncMock(
-            side_effect=ADGroupNotFoundError("Group not found")
-        )
+        mock_ad_service.get_group = AsyncMock(side_effect=ADGroupNotFoundError("Group not found"))
 
         with patch("tool_server.api.routes.get_ad_service", return_value=mock_ad_service):
             response = await client.get("/api/v1/groups/NonExistent")

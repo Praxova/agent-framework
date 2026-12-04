@@ -85,8 +85,7 @@ class FilePermissionHandler(BaseHandler):
             permission = "Write"
 
         logger.info(
-            f"Granting {permission} permission to {username} on {path} "
-            f"(ticket: {ticket.number})"
+            f"Granting {permission} permission to {username} on {path} (ticket: {ticket.number})"
         )
 
         try:

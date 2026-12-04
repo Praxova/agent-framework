@@ -1,4 +1,5 @@
 """ServiceNow trigger provider."""
+
 from __future__ import annotations
 import logging
 from typing import Any
@@ -54,9 +55,7 @@ class ServiceNowTriggerProvider(TriggerProvider):
             if not ticket.caller_id:
                 continue
             if ticket.caller_id not in caller_cache:
-                caller_cache[ticket.caller_id] = await self._client.resolve_caller(
-                    ticket.caller_id
-                )
+                caller_cache[ticket.caller_id] = await self._client.resolve_caller(ticket.caller_id)
             info = caller_cache[ticket.caller_id]
             ticket.caller_name = info.get("display_name", "")
             ticket.caller_username = info.get("username", "")
@@ -68,8 +67,7 @@ class ServiceNowTriggerProvider(TriggerProvider):
         ticket = self._get_ticket(item)
         await self._client.set_state(ticket.sys_id, "2")  # In Progress
         await self._client.add_work_note(
-            ticket.sys_id,
-            "Ticket picked up by Praxova Agent Framework for automated processing."
+            ticket.sys_id, "Ticket picked up by Praxova Agent Framework for automated processing."
         )
 
     async def complete(self, item: WorkItem, context: ExecutionContext) -> None:
@@ -81,8 +79,9 @@ class ServiceNowTriggerProvider(TriggerProvider):
                 success_note = self._build_completion_note(context)
                 await self._client.add_work_note(ticket.sys_id, success_note)
                 await self._client.set_state(
-                    ticket.sys_id, "6",  # Resolved
-                    close_notes=f"Resolved by Praxova Agent Framework - {context.get_variable('ticket_type', 'automated')}"
+                    ticket.sys_id,
+                    "6",  # Resolved
+                    close_notes=f"Resolved by Praxova Agent Framework - {context.get_variable('ticket_type', 'automated')}",
                 )
         except Exception as e:
             logger.error(f"Failed to write completion notes for {item.display_id}: {e}")
@@ -111,7 +110,7 @@ class ServiceNowTriggerProvider(TriggerProvider):
         try:
             await self._client.add_work_note(
                 ticket.sys_id,
-                f"Automated processing failed: {error}\nEscalating to human operator."
+                f"Automated processing failed: {error}\nEscalating to human operator.",
             )
         except Exception as e:
             logger.error(f"Failed to write error notes for {item.display_id}: {e}")

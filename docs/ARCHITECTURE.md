@@ -556,7 +556,9 @@ agent/src/agent/
 
 **Griptape 1.x import paths (use these, not the old 0.x paths; `pyproject.toml` requires `>=1.8.0`):**
 ```python
-from griptape.drivers.prompt.openai import OpenAiChatPromptDriver   # also used for the local llama.cpp server
+from griptape.drivers.prompt.openai import (
+    OpenAiChatPromptDriver,
+)  # also used for the local llama.cpp server
 from griptape.drivers.prompt.anthropic import AnthropicPromptDriver
 from griptape.structures import Agent, Pipeline, Workflow
 from griptape.tasks import PromptTask, ToolkitTask

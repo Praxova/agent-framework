@@ -22,8 +22,7 @@ from agent.config.admin_client import AdminPortalClient
 
 # Configure logging
 logging.basicConfig(
-    level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
 )
 
 logger = logging.getLogger(__name__)
@@ -117,6 +116,7 @@ def main():
         print("=" * 70)
 
         import traceback
+
         print("\nTraceback:")
         traceback.print_exc()
 

@@ -248,8 +248,7 @@ class ApprovalExecutor(BaseStepExecutor):
             if float(confidence) >= float(threshold):
                 logger.info(f"Auto-approved: confidence {confidence} >= {threshold}")
                 return StepResult(
-                    status="complete",
-                    output={"outcome": "approved", "auto_approved": True}
+                    status="complete", output={"outcome": "approved", "auto_approved": True}
                 )
 
         # 2. Build proposed action description from template
@@ -258,19 +257,12 @@ class ApprovalExecutor(BaseStepExecutor):
 
         # 3. Submit to Admin Portal approval queue
         approval_id = await self._submit_approval_request(
-            context=context,
-            step=step,
-            proposed_action=proposed_action,
-            config=config
+            context=context, step=step, proposed_action=proposed_action, config=config
         )
 
         # 4. Suspend workflow — return a special "suspended" status
         return StepResult(
-            status="suspended",
-            output={
-                "approval_id": approval_id,
-                "outcome": "pending"
-            }
+            status="suspended", output={"approval_id": approval_id, "outcome": "pending"}
         )
 ```
 
@@ -318,12 +310,12 @@ async def main_loop():
                     workflow_name=decision.workflow_name,
                     resume_after_step=decision.resume_after_step,
                     context_snapshot=decision.context_snapshot,
-                    ticket_id=decision.ticket_id
+                    ticket_id=decision.ticket_id,
                 )
             elif decision.status in ("Rejected", "TimedOut"):
                 await workflow_engine.handle_rejection(
                     ticket_id=decision.ticket_id,
-                    reason=decision.decision or "Approval rejected/timed out"
+                    reason=decision.decision or "Approval rejected/timed out",
                 )
             # Acknowledge so it doesn't appear again
             await admin_client.acknowledge_approval(decision.id)

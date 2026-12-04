@@ -40,6 +40,7 @@ def get_personas_for_issue(issue_type: str) -> list[Persona]:
 def get_persona(username: str) -> Persona | None:
     """Get a persona by username."""
     from .data import get_user
+
     user = get_user(username)
     return _user_to_persona(user) if user else None
 

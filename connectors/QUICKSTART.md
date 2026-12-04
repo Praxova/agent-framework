@@ -54,6 +54,7 @@ from connectors import ServiceNowConnector
 # Load credentials
 load_dotenv()
 
+
 async def quick_test():
     """Quick test of ServiceNow connector."""
     async with ServiceNowConnector(
@@ -77,6 +78,7 @@ async def quick_test():
             print(f"  State: {t.state.name}")
             print(f"  Priority: {t.priority}")
 
+
 # Run it
 asyncio.run(quick_test())
 ```
@@ -86,7 +88,15 @@ asyncio.run(quick_test())
 ### Poll for all open tickets
 
 ```python
-asyncio.run((lambda: ServiceNowConnector(os.getenv("SERVICENOW_INSTANCE"), os.getenv("SERVICENOW_USERNAME"), os.getenv("SERVICENOW_PASSWORD")).poll_queue())())
+asyncio.run(
+    (
+        lambda: ServiceNowConnector(
+            os.getenv("SERVICENOW_INSTANCE"),
+            os.getenv("SERVICENOW_USERNAME"),
+            os.getenv("SERVICENOW_PASSWORD"),
+        ).poll_queue()
+    )()
+)
 ```
 
 ### Test connectivity
@@ -112,11 +122,8 @@ from datetime import datetime, timedelta
 
 # Initialize
 async with ServiceNowConnector(
-    instance="dev341394.service-now.com",
-    username="admin",
-    password="your_password"
+    instance="dev341394.service-now.com", username="admin", password="your_password"
 ) as conn:
-
     # Poll for tickets (all open)
     tickets = await conn.poll_queue()
 
@@ -134,10 +141,7 @@ async with ServiceNowConnector(
     await conn.add_comment("sys_id_here", "We're working on it")
 
     # Update ticket
-    update = TicketUpdate(
-        state=TicketState.IN_PROGRESS,
-        work_notes="Started working"
-    )
+    update = TicketUpdate(state=TicketState.IN_PROGRESS, work_notes="Started working")
     await conn.update_ticket("sys_id_here", update)
 
     # Close ticket
@@ -160,7 +164,7 @@ load_dotenv()
 conn = ServiceNowConnector(
     instance=os.getenv("SERVICENOW_INSTANCE"),
     username=os.getenv("SERVICENOW_USERNAME"),
-    password=os.getenv("SERVICENOW_PASSWORD")
+    password=os.getenv("SERVICENOW_PASSWORD"),
 )
 
 # Cell 2: Test connection

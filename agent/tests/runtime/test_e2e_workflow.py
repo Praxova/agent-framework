@@ -1,4 +1,5 @@
 """End-to-end workflow execution tests."""
+
 import pytest
 from unittest.mock import AsyncMock, patch, MagicMock
 import httpx
@@ -48,10 +49,9 @@ class TestPasswordResetHappyPath:
             # Mock GET response for capability routing
             mock_get_response = MagicMock()
             mock_get_response.status_code = 200
-            mock_get_response.json.return_value = [{
-                "url": "http://localhost:8080",
-                "status": "online"
-            }]
+            mock_get_response.json.return_value = [
+                {"url": "http://localhost:8080", "status": "online"}
+            ]
 
             # Mock POST response for tool server
             mock_post_response = MagicMock()
@@ -309,7 +309,9 @@ class TestExecutionFailureEscalation:
         assert execute_result is not None
         assert execute_result.output.get("success") is False
 
-    @pytest.mark.skip(reason="Async context manager mocking issue with exceptions - needs investigation")
+    @pytest.mark.skip(
+        reason="Async context manager mocking issue with exceptions - needs investigation"
+    )
     @pytest.mark.asyncio
     async def test_tool_server_timeout_escalates(
         self,
@@ -489,7 +491,9 @@ class TestEdgeCases:
             mock_response = MagicMock()
             mock_response.status_code = 200
             mock_response.json.return_value = {"success": True, "message": "Done"}
-            mock_post.return_value.__aenter__.return_value.post = AsyncMock(return_value=mock_response)
+            mock_post.return_value.__aenter__.return_value.post = AsyncMock(
+                return_value=mock_response
+            )
 
             context = await engine.execute(
                 ticket_id="INC0001234",

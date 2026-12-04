@@ -1,4 +1,5 @@
 """Execute step executor - calls Tool Server."""
+
 from __future__ import annotations
 import logging
 import os
@@ -77,13 +78,15 @@ class ExecuteExecutor(BaseStepExecutor):
                 context=context,
             )
 
-            result.complete({
-                "success": action_result.get("success", False),
-                "message": action_result.get("message", ""),
-                "capability": capability,
-                "tool_server": tool_server_url,
-                "action_result": action_result,
-            })
+            result.complete(
+                {
+                    "success": action_result.get("success", False),
+                    "message": action_result.get("message", ""),
+                    "capability": capability,
+                    "tool_server": tool_server_url,
+                    "action_result": action_result,
+                }
+            )
 
             if action_result.get("success"):
                 logger.info(f"Action '{capability}' succeeded: {action_result.get('message')}")
@@ -143,13 +146,16 @@ class ExecuteExecutor(BaseStepExecutor):
         params = dict(config.get("action_params", {}))
 
         # Map context variables to parameters
-        param_mapping = config.get("param_mapping", {
-            "username": "affected_user",
-            "user": "affected_user",
-            "group_name": "target_group",
-            "path": "target_resource",
-            "ticket_number": "ticket_id",
-        })
+        param_mapping = config.get(
+            "param_mapping",
+            {
+                "username": "affected_user",
+                "user": "affected_user",
+                "group_name": "target_group",
+                "path": "target_resource",
+                "ticket_number": "ticket_id",
+            },
+        )
 
         for param_name, var_name in param_mapping.items():
             value = context.get_variable(var_name)
@@ -159,10 +165,16 @@ class ExecuteExecutor(BaseStepExecutor):
         # Pull fallback values from top-level config keys
         # (e.g., "permission": "read" alongside "capability": "...")
         _META_KEYS = {
-            "capability", "action_params", "param_mapping",
-            "description_template", "auto_approve_threshold",
-            "timeout_minutes", "timeout_action",
-            "context_fields_to_display", "use_example_set", "checks",
+            "capability",
+            "action_params",
+            "param_mapping",
+            "description_template",
+            "auto_approve_threshold",
+            "timeout_minutes",
+            "timeout_action",
+            "context_fields_to_display",
+            "use_example_set",
+            "checks",
         }
         for key, value in config.items():
             if key not in _META_KEYS and key not in params:
@@ -193,12 +205,17 @@ class ExecuteExecutor(BaseStepExecutor):
 
         # Replace path parameters like {username} from params dict
         remaining_params = dict(params)
-        path_params = _re.findall(r'\{(\w+)\}', endpoint)
+        path_params = _re.findall(r"\{(\w+)\}", endpoint)
         for param_name in path_params:
             if param_name in remaining_params:
-                endpoint = endpoint.replace(f'{{{param_name}}}', str(remaining_params.pop(param_name)))
+                endpoint = endpoint.replace(
+                    f"{{{param_name}}}", str(remaining_params.pop(param_name))
+                )
             else:
-                return {"success": False, "message": f"Missing required path parameter: {param_name}"}
+                return {
+                    "success": False,
+                    "message": f"Missing required path parameter: {param_name}",
+                }
 
         url = f"{tool_server_url.rstrip('/')}{endpoint}"
 
@@ -209,8 +226,12 @@ class ExecuteExecutor(BaseStepExecutor):
         target = None
         target_type = "user"
 
-        if capability in ("ad-password-reset", "ad-group-add", "ad-group-remove",
-                          "ad-computer-lookup"):
+        if capability in (
+            "ad-password-reset",
+            "ad-group-add",
+            "ad-group-remove",
+            "ad-computer-lookup",
+        ):
             target = remaining_params.get("username")
             target_type = "user"
         elif capability in ("ntfs-permission-grant", "ntfs-permission-revoke"):
@@ -221,9 +242,11 @@ class ExecuteExecutor(BaseStepExecutor):
             target_type = "user"
         else:
             # Fallback: try username, then path
-            target = (remaining_params.get("username")
-                      or remaining_params.get("path")
-                      or remaining_params.get("target", "unknown"))
+            target = (
+                remaining_params.get("username")
+                or remaining_params.get("path")
+                or remaining_params.get("target", "unknown")
+            )
 
         # Request operation token for POST requests
         auth_headers: dict[str, str] = {}
@@ -345,12 +368,8 @@ class ExecuteExecutor(BaseStepExecutor):
                 logger.warning("Operation token rate-limited (429) — proceeding without token")
                 return None
 
-            logger.error(
-                f"Operation token request failed: {response.status_code} {response.text}"
-            )
-            raise RuntimeError(
-                f"Operation token request returned {response.status_code}"
-            )
+            logger.error(f"Operation token request failed: {response.status_code} {response.text}")
+            raise RuntimeError(f"Operation token request returned {response.status_code}")
 
         except httpx.TimeoutException:
             logger.error("Operation token request timed out")

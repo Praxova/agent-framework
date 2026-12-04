@@ -1,4 +1,5 @@
 """Startup validators for the agent runtime."""
+
 from __future__ import annotations
 import logging
 from typing import Any
@@ -44,9 +45,7 @@ def validate_workflow_capabilities(
             )
 
     if errors:
-        logger.error(
-            "Workflow capability validation failed with %d error(s):", len(errors)
-        )
+        logger.error("Workflow capability validation failed with %d error(s):", len(errors))
         for err in errors:
             logger.error("  - %s", err)
     else:

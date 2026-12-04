@@ -179,9 +179,7 @@ class ServiceNowClient:
 
         return data  # type: ignore
 
-    async def update_incident(
-        self, sys_id: str, data: dict[str, Any]
-    ) -> dict[str, Any]:
+    async def update_incident(self, sys_id: str, data: dict[str, Any]) -> dict[str, Any]:
         """Update an incident.
 
         Args:
@@ -195,9 +193,7 @@ class ServiceNowClient:
             httpx.HTTPStatusError: If update fails.
         """
         params = {"sysparm_display_value": "true"}
-        result = await self._request(
-            "PATCH", f"incident/{sys_id}", params=params, json=data
-        )
+        result = await self._request("PATCH", f"incident/{sys_id}", params=params, json=data)
 
         # ServiceNow wraps results in a 'result' key
         if isinstance(result, dict) and "result" in result:

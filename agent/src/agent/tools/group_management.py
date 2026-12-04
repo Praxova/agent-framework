@@ -141,8 +141,7 @@ class GroupManagementTool(BaseToolServerTool):
         ticket_number = params["values"]["ticket_number"]
 
         logger.info(
-            f"Removing user from group: user={username}, group={group_name}, "
-            f"ticket={ticket_number}"
+            f"Removing user from group: user={username}, group={group_name}, ticket={ticket_number}"
         )
 
         try:

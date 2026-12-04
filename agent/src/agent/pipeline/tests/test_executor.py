@@ -274,7 +274,9 @@ class TestTicketExecutor:
         executor = TicketExecutor(mock_config)
         executor._connector = mock_connector
 
-        await executor._escalate_ticket(sample_ticket, sample_classification_password_reset, "Test reason")
+        await executor._escalate_ticket(
+            sample_ticket, sample_classification_password_reset, "Test reason"
+        )
 
         mock_connector.update_ticket.assert_called_once()
         call_args = mock_connector.update_ticket.call_args

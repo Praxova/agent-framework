@@ -1,4 +1,5 @@
 """Pydantic models for agent export data."""
+
 from __future__ import annotations
 from datetime import datetime
 from enum import Enum
@@ -8,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class StepType(str, Enum):
     """Workflow step types matching C# enum."""
+
     TRIGGER = "Trigger"
     CLASSIFY = "Classify"
     QUERY = "Query"
@@ -25,6 +27,7 @@ class StepType(str, Enum):
 
 class CredentialReference(BaseModel):
     """Reference to credentials (not actual secrets)."""
+
     storage: str  # "environment", "vault", etc.
     username_key: str | None = None
     password_key: str | None = None
@@ -33,6 +36,7 @@ class CredentialReference(BaseModel):
 
 class RuleExportInfo(BaseModel):
     """Individual rule within a ruleset."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     name: str
@@ -43,6 +47,7 @@ class RuleExportInfo(BaseModel):
 
 class RulesetExportInfo(BaseModel):
     """Ruleset with its rules."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     name: str
@@ -54,6 +59,7 @@ class RulesetExportInfo(BaseModel):
 
 class StepRulesetMapping(BaseModel):
     """Ruleset attached to a step."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     ruleset_name: str = Field(alias="rulesetName")
@@ -63,6 +69,7 @@ class StepRulesetMapping(BaseModel):
 
 class WorkflowStepExportInfo(BaseModel):
     """Workflow step definition."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     name: str
@@ -70,11 +77,14 @@ class WorkflowStepExportInfo(BaseModel):
     step_type: StepType = Field(alias="stepType")
     configuration: dict[str, Any] = {}
     sort_order: int = Field(alias="sortOrder")
-    ruleset_mappings: list[StepRulesetMapping] = Field(default_factory=list, alias="rulesetMappings")
+    ruleset_mappings: list[StepRulesetMapping] = Field(
+        default_factory=list, alias="rulesetMappings"
+    )
 
 
 class WorkflowTransitionExportInfo(BaseModel):
     """Transition between steps."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     from_step_name: str = Field(alias="fromStepName")
@@ -87,6 +97,7 @@ class WorkflowTransitionExportInfo(BaseModel):
 
 class WorkflowExportInfo(BaseModel):
     """Complete workflow definition."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     id: str | None = None  # Workflow GUID from portal
@@ -98,12 +109,15 @@ class WorkflowExportInfo(BaseModel):
     example_set_name: str | None = Field(None, alias="exampleSetName")
     steps: list[WorkflowStepExportInfo] = []
     transitions: list[WorkflowTransitionExportInfo] = []
-    ruleset_mappings: list[StepRulesetMapping] = Field(default_factory=list, alias="rulesetMappings")
+    ruleset_mappings: list[StepRulesetMapping] = Field(
+        default_factory=list, alias="rulesetMappings"
+    )
     required_capabilities: list[str] = Field(default_factory=list, alias="requiredCapabilities")
 
 
 class ExampleExportInfo(BaseModel):
     """Classification example."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     id: str | None = None
@@ -114,6 +128,7 @@ class ExampleExportInfo(BaseModel):
 
 class ExampleSetExportInfo(BaseModel):
     """Set of classification examples."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     id: str | None = None
@@ -125,6 +140,7 @@ class ExampleSetExportInfo(BaseModel):
 
 class ProviderExportInfo(BaseModel):
     """LLM or ServiceNow provider configuration."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     service_account_id: str | None = Field(None, alias="serviceAccountId")
@@ -135,11 +151,13 @@ class ProviderExportInfo(BaseModel):
 
 class ServiceNowExportInfo(ProviderExportInfo):
     """ServiceNow provider with assignment group."""
+
     assignment_group: str | None = Field(None, alias="assignmentGroup")
 
 
 class ServiceAccountBindingInfo(BaseModel):
     """Dynamic service account binding for an agent."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     role: str
@@ -150,6 +168,7 @@ class ServiceAccountBindingInfo(BaseModel):
 
 class AgentBasicInfo(BaseModel):
     """Basic agent information."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     id: str
@@ -170,6 +189,7 @@ class AgentBasicInfo(BaseModel):
 
 class AgentExport(BaseModel):
     """Complete agent export - root model."""
+
     model_config = ConfigDict(populate_by_name=True)
 
     version: str
@@ -184,6 +204,4 @@ class AgentExport(BaseModel):
 
     # Sub-workflow definitions referenced by SubWorkflow steps
     # Key: workflow name, Value: workflow definition
-    sub_workflows: dict[str, WorkflowExportInfo] = Field(
-        default_factory=dict, alias="subWorkflows"
-    )
+    sub_workflows: dict[str, WorkflowExportInfo] = Field(default_factory=dict, alias="subWorkflows")

@@ -1,4 +1,5 @@
 """Validate step executor - request validation."""
+
 from __future__ import annotations
 import logging
 import re
@@ -74,13 +75,15 @@ class ValidateExecutor(BaseStepExecutor):
         # Build result
         is_valid = len(validation_errors) == 0
 
-        result.complete({
-            "valid": is_valid,
-            "validation_errors": validation_errors,
-            "affected_user": affected_user,
-            "ticket_type": ticket_type,
-            "checks_performed": checks,
-        })
+        result.complete(
+            {
+                "valid": is_valid,
+                "validation_errors": validation_errors,
+                "affected_user": affected_user,
+                "ticket_type": ticket_type,
+                "checks_performed": checks,
+            }
+        )
 
         if is_valid:
             logger.info(f"Validation passed for user '{affected_user}'")
@@ -112,7 +115,10 @@ class ValidateExecutor(BaseStepExecutor):
             if affected_user:
                 for pattern in admin_patterns:
                     if pattern.lower() in affected_user.lower():
-                        return {"passed": False, "reason": f"User '{affected_user}' appears to be an admin account"}
+                        return {
+                            "passed": False,
+                            "reason": f"User '{affected_user}' appears to be an admin account",
+                        }
             return {"passed": True, "reason": ""}
 
         elif check == "requester_authorized":
@@ -125,7 +131,10 @@ class ValidateExecutor(BaseStepExecutor):
             threshold = config.get("confidence_threshold", 0.7)
             if confidence >= threshold:
                 return {"passed": True, "reason": ""}
-            return {"passed": False, "reason": f"Confidence {confidence} below threshold {threshold}"}
+            return {
+                "passed": False,
+                "reason": f"Confidence {confidence} below threshold {threshold}",
+            }
 
         else:
             logger.warning(f"Unknown validation check: {check}")

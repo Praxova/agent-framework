@@ -1,4 +1,5 @@
 """Tests for ApprovalExecutor and related approval infrastructure."""
+
 import json
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch

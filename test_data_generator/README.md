@@ -149,6 +149,7 @@ tickets = mixer.generate(PRESETS["regression"])
 
 # Or generate by type
 from test_data_generator import TicketType
+
 pwd_tickets = mixer.generate_by_type(TicketType.PASSWORD_RESET, n=100)
 
 # Export

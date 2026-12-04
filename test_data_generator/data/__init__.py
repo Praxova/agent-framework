@@ -22,6 +22,7 @@ _DATA_DIR = Path(__file__).parent
 # Data classes
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class TestUser:
     username: str
@@ -73,6 +74,7 @@ DENY_LIST_USERNAMES = [
 # Loaders
 # ---------------------------------------------------------------------------
 
+
 def _load_csv(filename: str) -> list[dict[str, str]]:
     """Load a CSV from the data directory."""
     filepath = _DATA_DIR / filename
@@ -87,19 +89,23 @@ def load_users() -> list[TestUser]:
     rows = _load_csv("test_users.csv")
     users = []
     for row in rows:
-        users.append(TestUser(
-            username=row["username"],
-            first_name=row["first_name"],
-            last_name=row["last_name"],
-            display_name=row["display_name"],
-            department=row["department"],
-            role=row["role"],
-            email_prefix=row["email_prefix"],
-            tech_literacy=row["tech_literacy"],
-            communication_style=row["communication_style"],
-            manager_username=row.get("manager_username", ""),
-            common_issues=row.get("common_issues", "").split("|") if row.get("common_issues") else [],
-        ))
+        users.append(
+            TestUser(
+                username=row["username"],
+                first_name=row["first_name"],
+                last_name=row["last_name"],
+                display_name=row["display_name"],
+                department=row["department"],
+                role=row["role"],
+                email_prefix=row["email_prefix"],
+                tech_literacy=row["tech_literacy"],
+                communication_style=row["communication_style"],
+                manager_username=row.get("manager_username", ""),
+                common_issues=row.get("common_issues", "").split("|")
+                if row.get("common_issues")
+                else [],
+            )
+        )
     return users
 
 
@@ -108,12 +114,16 @@ def load_groups() -> list[TestGroup]:
     rows = _load_csv("test_groups.csv")
     groups = []
     for row in rows:
-        groups.append(TestGroup(
-            group_name=row["group_name"],
-            description=row["description"],
-            category=row["category"],
-            initial_members=row.get("initial_members", "").split("|") if row.get("initial_members") else [],
-        ))
+        groups.append(
+            TestGroup(
+                group_name=row["group_name"],
+                description=row["description"],
+                category=row["category"],
+                initial_members=row.get("initial_members", "").split("|")
+                if row.get("initial_members")
+                else [],
+            )
+        )
     return groups
 
 
@@ -122,12 +132,14 @@ def load_shares() -> list[TestShare]:
     rows = _load_csv("test_shares.csv")
     shares = []
     for row in rows:
-        shares.append(TestShare(
-            share_path=row["share_path"],
-            description=row["description"],
-            department=row["department"],
-            access_type=row["access_type"],
-        ))
+        shares.append(
+            TestShare(
+                share_path=row["share_path"],
+                description=row["description"],
+                department=row["department"],
+                access_type=row["access_type"],
+            )
+        )
     return shares
 
 

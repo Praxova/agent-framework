@@ -34,7 +34,9 @@ class TestFetchAgentClientCert:
             cert_pem, key_pem = await client.fetch_agent_client_cert("test-agent")
 
             assert cert_pem == "-----BEGIN CERTIFICATE-----\nMIIB...\n-----END CERTIFICATE-----"
-            assert key_pem == "-----BEGIN RSA PRIVATE KEY-----\nMIIE...\n-----END RSA PRIVATE KEY-----"
+            assert (
+                key_pem == "-----BEGIN RSA PRIVATE KEY-----\nMIIE...\n-----END RSA PRIVATE KEY-----"
+            )
             client._client.get.assert_called_once_with("/api/pki/certificates/agent/test-agent")
 
     @pytest.mark.asyncio

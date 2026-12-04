@@ -1,4 +1,5 @@
 """Registry for trigger providers."""
+
 from __future__ import annotations
 import logging
 from typing import Any
@@ -46,9 +47,7 @@ class TriggerProviderFactory:
                 trigger_type = TriggerType(trigger_type.lower())
             except ValueError:
                 # Default to servicenow for backward compatibility
-                logger.warning(
-                    f"Unknown trigger type '{trigger_type}', defaulting to ServiceNow"
-                )
+                logger.warning(f"Unknown trigger type '{trigger_type}', defaulting to ServiceNow")
                 trigger_type = TriggerType.SERVICENOW
 
         if trigger_type == TriggerType.SERVICENOW:

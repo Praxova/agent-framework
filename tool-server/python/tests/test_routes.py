@@ -18,9 +18,7 @@ from tool_server.services import (
 @pytest.fixture
 async def client() -> AsyncClient:
     """Create test client."""
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         yield ac
 
 
@@ -124,9 +122,7 @@ class TestPasswordResetRoute:
         """Test password reset with operation error."""
         # Create mock AD service
         mock_ad_service = Mock()
-        mock_ad_service.reset_password = AsyncMock(
-            side_effect=ADOperationError("Modify failed")
-        )
+        mock_ad_service.reset_password = AsyncMock(side_effect=ADOperationError("Modify failed"))
 
         with patch(
             "tool_server.api.routes.get_ad_service",
@@ -180,12 +176,15 @@ class TestHealthRoute:
         mock_file_service = Mock()
         mock_file_service.health_check = Mock(return_value=True)
 
-        with patch(
-            "tool_server.api.routes.get_ad_service",
-            return_value=mock_ad_service,
-        ), patch(
-            "tool_server.api.routes.get_file_service",
-            return_value=mock_file_service,
+        with (
+            patch(
+                "tool_server.api.routes.get_ad_service",
+                return_value=mock_ad_service,
+            ),
+            patch(
+                "tool_server.api.routes.get_file_service",
+                return_value=mock_file_service,
+            ),
         ):
             response = await client.get("/api/v1/health")
 
@@ -208,12 +207,15 @@ class TestHealthRoute:
         mock_file_service = Mock()
         mock_file_service.health_check = Mock(return_value=False)
 
-        with patch(
-            "tool_server.api.routes.get_ad_service",
-            return_value=mock_ad_service,
-        ), patch(
-            "tool_server.api.routes.get_file_service",
-            return_value=mock_file_service,
+        with (
+            patch(
+                "tool_server.api.routes.get_ad_service",
+                return_value=mock_ad_service,
+            ),
+            patch(
+                "tool_server.api.routes.get_file_service",
+                return_value=mock_file_service,
+            ),
         ):
             response = await client.get("/api/v1/health")
 
@@ -236,12 +238,15 @@ class TestHealthRoute:
         mock_file_service = Mock()
         mock_file_service.health_check = Mock(return_value=False)
 
-        with patch(
-            "tool_server.api.routes.get_ad_service",
-            return_value=mock_ad_service,
-        ), patch(
-            "tool_server.api.routes.get_file_service",
-            return_value=mock_file_service,
+        with (
+            patch(
+                "tool_server.api.routes.get_ad_service",
+                return_value=mock_ad_service,
+            ),
+            patch(
+                "tool_server.api.routes.get_file_service",
+                return_value=mock_file_service,
+            ),
         ):
             response = await client.get("/api/v1/health")
 

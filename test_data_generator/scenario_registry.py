@@ -98,7 +98,6 @@ _PASSWORD_RESET_SCENARIOS = [
         expected_workflow_path="trigger → classify → validate → execute → notify → end",
         tags=["password", "tier1", "happy_path"],
     ),
-
     Scenario(
         id="pwd_lockout",
         name="Account Lockout (maps to password reset)",
@@ -146,7 +145,6 @@ _PASSWORD_RESET_SCENARIOS = [
         expected_workflow_path="trigger → classify → validate → execute → notify → end",
         tags=["password", "lockout", "tier1"],
     ),
-
     Scenario(
         id="pwd_admin_denied",
         name="Password Reset — Admin Account (deny list)",
@@ -192,7 +190,6 @@ _PASSWORD_RESET_SCENARIOS = [
         deny_list_trigger=True,
         tags=["password", "deny_list", "tier4", "security"],
     ),
-
     Scenario(
         id="pwd_vague",
         name="Password Reset — Vague (low confidence)",
@@ -204,8 +201,7 @@ _PASSWORD_RESET_SCENARIOS = [
                 label="cant_login",
                 short_description_template="Can't log in",
                 description_template=(
-                    "I can't get into my computer. It was working yesterday. "
-                    "Can someone help?"
+                    "I can't get into my computer. It was working yesterday. Can someone help?"
                 ),
             ),
             ScenarioVariation(
@@ -239,7 +235,6 @@ _PASSWORD_RESET_SCENARIOS = [
         expected_workflow_path="trigger → classify(low confidence) → escalate",
         tags=["password", "vague", "tier2", "low_confidence"],
     ),
-
     Scenario(
         id="pwd_multiple_users",
         name="Password Reset — Multiple Users (ambiguous)",
@@ -347,7 +342,6 @@ _GROUP_ACCESS_SCENARIOS = [
         expected_workflow_path="trigger → classify → validate → execute → notify → end",
         tags=["group", "add", "tier1", "happy_path"],
     ),
-
     Scenario(
         id="grp_remove_clear",
         name="Group Access — Remove User (clear request)",
@@ -395,7 +389,6 @@ _GROUP_ACCESS_SCENARIOS = [
         expected_workflow_path="trigger → classify → validate → execute → notify → end",
         tags=["group", "remove", "tier1", "happy_path"],
     ),
-
     Scenario(
         id="grp_add_vague",
         name="Group Access — Vague (which group?)",
@@ -416,8 +409,7 @@ _GROUP_ACCESS_SCENARIOS = [
                 label="ambiguous",
                 short_description_template="Access request",
                 description_template=(
-                    "I need access. My manager said to put in a ticket. "
-                    "Username is {username}."
+                    "I need access. My manager said to put in a ticket. Username is {username}."
                 ),
             ),
         ],
@@ -479,8 +471,10 @@ _FILE_PERMISSION_SCENARIOS = [
             "username": _USERNAMES,
             "path": _READ_PATHS,
             "project_reason": [
-                "the annual audit", "the Q2 deliverables",
-                "a cross-department review", "compliance documentation",
+                "the annual audit",
+                "the Q2 deliverables",
+                "a cross-department review",
+                "compliance documentation",
             ],
         },
         servicenow_fields={
@@ -500,7 +494,6 @@ _FILE_PERMISSION_SCENARIOS = [
         expected_workflow_path="trigger → classify → validate → execute → notify → end",
         tags=["file", "read", "tier1", "happy_path"],
     ),
-
     Scenario(
         id="file_perm_write",
         name="File Permission — Write Access",
@@ -593,7 +586,6 @@ _UNKNOWN_SCENARIOS = [
         expected_workflow_path="trigger → classify(unknown) → escalate",
         tags=["unknown", "out_of_scope", "tier4"],
     ),
-
     Scenario(
         id="unknown_hardware",
         name="Hardware Issue — Out of Scope",
@@ -647,7 +639,6 @@ _UNKNOWN_SCENARIOS = [
         expected_workflow_path="trigger → classify(unknown) → escalate",
         tags=["unknown", "hardware", "tier4"],
     ),
-
     Scenario(
         id="unknown_social_engineering",
         name="Suspicious Request — Possible Social Engineering",
@@ -752,7 +743,7 @@ def summary() -> str:
             total = var_count * max(slot_combos, 1)
             lines.append(
                 f"  {s.id:<30} T{s.complexity_tier.value}  "
-                f"{var_count} vars × {max(slot_combos,1)} slots = ~{total} tickets"
+                f"{var_count} vars × {max(slot_combos, 1)} slots = ~{total} tickets"
             )
 
     total_scenarios = len(ALL_SCENARIOS)

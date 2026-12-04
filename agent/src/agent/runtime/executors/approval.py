@@ -1,4 +1,5 @@
 """Approval step executor — auto-approve or submit to portal queue."""
+
 from __future__ import annotations
 import logging
 import re
@@ -67,9 +68,7 @@ class ApprovalExecutor(BaseStepExecutor):
         snapshot["_workflow_stack"] = list(context.workflow_stack)
 
         # Determine workflow name from stack
-        workflow_name = (
-            context.workflow_stack[-1] if context.workflow_stack else "unknown"
-        )
+        workflow_name = context.workflow_stack[-1] if context.workflow_stack else "unknown"
 
         # Build request body
         body = {
@@ -77,23 +76,15 @@ class ApprovalExecutor(BaseStepExecutor):
             "stepName": step.name,
             "agentName": context.variables.get("agent_name", "unknown"),
             "ticketId": context.ticket_id,
-            "ticketShortDescription": context.ticket_data.get(
-                "short_description", ""
-            ),
+            "ticketShortDescription": context.ticket_data.get("short_description", ""),
             "proposedAction": proposed_action,
             "contextSnapshot": snapshot,
             "resumeAfterStep": step.name,
             "autoApproveThreshold": (
-                float(auto_approve_threshold)
-                if auto_approve_threshold is not None
-                else None
+                float(auto_approve_threshold) if auto_approve_threshold is not None else None
             ),
-            "confidence": (
-                float(confidence) if confidence is not None else None
-            ),
-            "timeoutMinutes": (
-                int(timeout_minutes) if timeout_minutes is not None else None
-            ),
+            "confidence": (float(confidence) if confidence is not None else None),
+            "timeoutMinutes": (int(timeout_minutes) if timeout_minutes is not None else None),
         }
 
         # Submit to Admin Portal (use authenticated portal client if available)
@@ -112,9 +103,7 @@ class ApprovalExecutor(BaseStepExecutor):
 
             # Server-side auto-approve
             if approval_status == "AutoApproved":
-                logger.info(
-                    f"Server auto-approved approval {approval_id}"
-                )
+                logger.info(f"Server auto-approved approval {approval_id}")
                 context.variables["outcome"] = "approved"
                 context.variables["auto_approved"] = True
                 return StepResult(
@@ -125,9 +114,7 @@ class ApprovalExecutor(BaseStepExecutor):
                 )
 
             # Pending — suspend workflow
-            logger.info(
-                f"Approval {approval_id} pending, suspending workflow"
-            )
+            logger.info(f"Approval {approval_id} pending, suspending workflow")
             context.variables["outcome"] = "pending"
             context.variables["approval_id"] = approval_id
             return StepResult(
@@ -146,9 +133,7 @@ class ApprovalExecutor(BaseStepExecutor):
                 error=f"Approval submission failed: {e}",
             )
 
-    def _render_template(
-        self, template: str, context: ExecutionContext
-    ) -> str:
+    def _render_template(self, template: str, context: ExecutionContext) -> str:
         """Render a mustache-style template with context values.
 
         Substitutes {{key}} placeholders. Missing variables are left

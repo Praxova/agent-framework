@@ -1,4 +1,5 @@
 """Command-line interface for Praxova Certificate Discovery Agent."""
+
 from __future__ import annotations
 
 import argparse
@@ -25,9 +26,7 @@ def main():
     """Main CLI entry point."""
     load_dotenv()
 
-    parser = argparse.ArgumentParser(
-        description="Praxova Certificate Discovery Agent"
-    )
+    parser = argparse.ArgumentParser(description="Praxova Certificate Discovery Agent")
 
     parser.add_argument(
         "--admin-url",
@@ -85,12 +84,14 @@ def main():
         return 0
 
     try:
-        asyncio.run(run_cert_agent(
-            admin_portal_url=args.admin_url,
-            agent_name=args.agent_name,
-            scan_interval=args.scan_interval,
-            heartbeat_interval=args.heartbeat_interval,
-        ))
+        asyncio.run(
+            run_cert_agent(
+                admin_portal_url=args.admin_url,
+                agent_name=args.agent_name,
+                scan_interval=args.scan_interval,
+                heartbeat_interval=args.heartbeat_interval,
+            )
+        )
     except KeyboardInterrupt:
         logger.info("Interrupted by user")
     except Exception as e:

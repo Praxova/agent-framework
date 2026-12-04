@@ -114,9 +114,7 @@ class CapabilityRouter:
 
         response = await self._query_capability(capability, status=status)
 
-        logger.info(
-            f"Found {response.total_count} Tool Server(s) for capability: {capability}"
-        )
+        logger.info(f"Found {response.total_count} Tool Server(s) for capability: {capability}")
 
         return response.servers
 

@@ -142,8 +142,7 @@ class JsonExporter:
                     "caller_username": interaction.ticket.caller_username,
                 },
                 "messages": [
-                    {"role": step.role, "content": step.content}
-                    for step in interaction.interaction
+                    {"role": step.role, "content": step.content} for step in interaction.interaction
                 ],
             }
             lines.append(json.dumps(record, default=str))
@@ -162,15 +161,9 @@ class JsonExporter:
             by_type[t.expected_classification.ticket_type.value] = (
                 by_type.get(t.expected_classification.ticket_type.value, 0) + 1
             )
-            by_tier[t.complexity_tier.value] = (
-                by_tier.get(t.complexity_tier.value, 0) + 1
-            )
-            by_outcome[t.expected_outcome.value] = (
-                by_outcome.get(t.expected_outcome.value, 0) + 1
-            )
-            by_scenario[t.scenario_id] = (
-                by_scenario.get(t.scenario_id, 0) + 1
-            )
+            by_tier[t.complexity_tier.value] = by_tier.get(t.complexity_tier.value, 0) + 1
+            by_outcome[t.expected_outcome.value] = by_outcome.get(t.expected_outcome.value, 0) + 1
+            by_scenario[t.scenario_id] = by_scenario.get(t.scenario_id, 0) + 1
 
         return {
             "by_type": by_type,

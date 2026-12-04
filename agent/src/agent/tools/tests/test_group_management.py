@@ -73,9 +73,7 @@ class TestGroupManagementTool:
             assert "Failed to add user to group" in result.value
 
     @pytest.mark.asyncio
-    async def test_add_user_to_group_exception(
-        self, group_tool: GroupManagementTool
-    ) -> None:
+    async def test_add_user_to_group_exception(self, group_tool: GroupManagementTool) -> None:
         """Test adding user to group with exception."""
         with patch.object(
             group_tool,
@@ -97,9 +95,7 @@ class TestGroupManagementTool:
             assert "Failed to add user to group" in result.value
 
     @pytest.mark.asyncio
-    async def test_remove_user_from_group_success(
-        self, group_tool: GroupManagementTool
-    ) -> None:
+    async def test_remove_user_from_group_success(self, group_tool: GroupManagementTool) -> None:
         """Test successfully removing user from group."""
         mock_response = {
             "success": True,
@@ -128,9 +124,7 @@ class TestGroupManagementTool:
             assert "removed" in result.value.lower()
 
     @pytest.mark.asyncio
-    async def test_remove_user_from_group_failure(
-        self, group_tool: GroupManagementTool
-    ) -> None:
+    async def test_remove_user_from_group_failure(self, group_tool: GroupManagementTool) -> None:
         """Test removing user from group with failure response."""
         mock_response = {
             "success": False,
@@ -178,9 +172,7 @@ class TestGroupManagementTool:
             assert "3" in result.value  # Member count
 
     @pytest.mark.asyncio
-    async def test_get_group_info_empty_members(
-        self, group_tool: GroupManagementTool
-    ) -> None:
+    async def test_get_group_info_empty_members(self, group_tool: GroupManagementTool) -> None:
         """Test getting group information with no members."""
         mock_response = {
             "success": True,

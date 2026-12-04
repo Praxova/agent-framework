@@ -143,7 +143,7 @@ class TicketExecutor:
         # Wire admin_client into each handler's tool for operation token requests
         if self._admin_client:
             for handler in handlers:
-                if hasattr(handler, '_tool'):
+                if hasattr(handler, "_tool"):
                     handler._tool.admin_client = self._admin_client
 
         for handler in handlers:
@@ -212,9 +212,7 @@ class TicketExecutor:
                 processed += 1
                 self._tickets_processed += 1
             except Exception as e:
-                logger.exception(
-                    f"Unhandled exception processing ticket {ticket.number}: {e}"
-                )
+                logger.exception(f"Unhandled exception processing ticket {ticket.number}: {e}")
                 await self._emergency_escalate(ticket, e)
 
         # Send heartbeat after processing batch
@@ -229,9 +227,7 @@ class TicketExecutor:
             await self.initialize()
 
         self._running = True
-        logger.info(
-            f"Starting daemon mode (polling every {self.config.poll_interval_seconds}s)"
-        )
+        logger.info(f"Starting daemon mode (polling every {self.config.poll_interval_seconds}s)")
 
         while self._running:
             try:
@@ -396,9 +392,7 @@ This ticket has been reassigned to {self.config.escalation_group} for manual rev
                     work_notes=work_note,
                 ),
             )
-            logger.info(
-                f"Emergency escalation completed for ticket {ticket.number}"
-            )
+            logger.info(f"Emergency escalation completed for ticket {ticket.number}")
         except Exception as escalation_error:
             logger.critical(
                 f"Failed to emergency-escalate ticket {ticket.number}: "

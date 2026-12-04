@@ -134,7 +134,9 @@ class IncidentResponse(BaseModel):
             short_description=self.short_description,
             description=self.description,
             state=TicketState(parse_state(self.state)),
-            priority=int(self.priority) if self.priority.isdigit() else 3,  # Default to medium priority
+            priority=int(self.priority)
+            if self.priority.isdigit()
+            else 3,  # Default to medium priority
             caller_username=caller_username,
             assignment_group=assignment_group_name,
             created_at=created_at,

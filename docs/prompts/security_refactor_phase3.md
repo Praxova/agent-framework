@@ -565,7 +565,7 @@ async def request_operation_token(
             "ticket_number": ticket_number,
             "workflow_execution_id": workflow_execution_id,
             "approval_id": approval_id,
-        }
+        },
     }
 
     logger.debug(f"Requesting operation token: capability={capability}, target={target}")
@@ -604,14 +604,18 @@ async def request_operation_token(
                 data = response.json()
                 token = data.get("token")
                 if not token:
-                    raise OperationTokenError("internal_error", "Portal returned success but no token")
+                    raise OperationTokenError(
+                        "internal_error", "Portal returned success but no token"
+                    )
                 return token
             else:
-                raise OperationTokenError("portal_unavailable",
-                    "Authorization service unavailable after retry")
+                raise OperationTokenError(
+                    "portal_unavailable", "Authorization service unavailable after retry"
+                )
         except httpx.RequestError as e:
-            raise OperationTokenError("portal_unavailable",
-                f"Authorization service unreachable: {e}")
+            raise OperationTokenError(
+                "portal_unavailable", f"Authorization service unreachable: {e}"
+            )
 
 
 class OperationTokenError(Exception):
@@ -672,9 +676,7 @@ class ToolServerConfig(BaseModel):
         description="Base URL of Tool Server API",
     )
     timeout: float = PydanticField(default=30.0, description="Request timeout in seconds")
-    verify_ssl: bool = PydanticField(
-        default=True, description="Whether to verify SSL certificates"
-    )
+    verify_ssl: bool = PydanticField(default=True, description="Whether to verify SSL certificates")
 
 
 @define
@@ -773,8 +775,7 @@ class BaseToolServerTool(BaseTool):
             except Exception as e:
                 logger.error(f"Failed to request operation token: {e}")
                 raise OperationTokenError(
-                    "portal_unavailable",
-                    f"Authorization service unavailable: {e}"
+                    "portal_unavailable", f"Authorization service unavailable: {e}"
                 ) from e
         elif self.admin_client is not None and not target:
             logger.warning(
@@ -785,8 +786,7 @@ class BaseToolServerTool(BaseTool):
         logger.info(f"Making {method} request to {url}")
 
         async with httpx.AsyncClient(
-            timeout=self.tool_server_config.timeout,
-            verify=self.tool_server_config.verify_ssl
+            timeout=self.tool_server_config.timeout, verify=self.tool_server_config.verify_ssl
         ) as client:
             try:
                 if method.upper() == "GET":
@@ -853,7 +853,7 @@ After the existing code creates handlers, wire up the `admin_client`. Add after 
 if self._admin_client:
     for handler in handlers:
         # Pass admin_client to each handler so tools can request tokens
-        if hasattr(handler, '_tool'):
+        if hasattr(handler, "_tool"):
             handler._tool.admin_client = self._admin_client
 ```
 
