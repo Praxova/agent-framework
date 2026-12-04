@@ -16,7 +16,7 @@ from dotenv import load_dotenv
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from connectors import ServiceNowConnector, TicketUpdate, TicketState
+from connectors import ServiceNowConnector, TicketState, TicketUpdate
 
 # Set up logging
 logging.basicConfig(
@@ -141,7 +141,7 @@ async def example_5_update_ticket_state(connector: ServiceNowConnector, dry_run:
 
     print(f"Ticket: {ticket.number}")
     print(f"  Current state: {ticket.state.name}")
-    print(f"  New state: IN_PROGRESS")
+    print("  New state: IN_PROGRESS")
 
     if dry_run:
         print("  (DRY RUN - not actually updating)")

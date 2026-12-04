@@ -10,9 +10,9 @@ Run with: pytest tests/runtime/test_live_integration.py -v -m integration
 """
 
 import os
-import pytest
+
 import httpx
-import asyncio
+import pytest
 
 # Mark all tests in this module as integration tests
 pytestmark = pytest.mark.integration
@@ -104,8 +104,8 @@ class TestOllamaIntegration:
     @pytest.mark.asyncio
     async def test_driver_factory_creates_ollama_driver(self, ollama_url):
         """Test creating real Ollama driver."""
-        from agent.runtime.models import ProviderExportInfo, CredentialReference
         from agent.runtime.integrations.driver_factory import create_prompt_driver
+        from agent.runtime.models import CredentialReference, ProviderExportInfo
 
         provider = ProviderExportInfo(
             name="test-ollama",
@@ -119,7 +119,7 @@ class TestOllamaIntegration:
 
         driver = create_prompt_driver(provider)
         assert driver is not None
-        print(f"\nCreated Ollama driver for model: llama3.1")
+        print("\nCreated Ollama driver for model: llama3.1")
 
 
 class TestCapabilityRoutingIntegration:
@@ -134,7 +134,7 @@ class TestCapabilityRoutingIntegration:
 
         try:
             server = await router.get_server_for_capability("ad-password-reset")
-            print(f"\nFound server for ad-password-reset:")
+            print("\nFound server for ad-password-reset:")
             print(f"  Name: {server.name}")
             print(f"  URL: {server.url}")
             print(f"  Status: {server.status}")
@@ -212,8 +212,8 @@ class TestEndToEndLive:
         actually execute Tool Server calls.
         """
         from agent.runtime.config_loader import ConfigLoader
-        from agent.runtime.workflow_engine import WorkflowEngine
         from agent.runtime.integrations.driver_factory import create_prompt_driver
+        from agent.runtime.workflow_engine import WorkflowEngine
 
         agent_name = os.environ.get("TEST_AGENT_NAME", "test-agent")
 

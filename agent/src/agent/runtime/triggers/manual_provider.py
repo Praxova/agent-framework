@@ -1,12 +1,13 @@
 """Manual trigger provider — polls Admin Portal for manually submitted work items."""
 
 from __future__ import annotations
+
 import logging
 
 import httpx
 
-from .base import TriggerProvider, TriggerType, WorkItem
 from ..execution_context import ExecutionContext, ExecutionStatus
+from .base import TriggerProvider, TriggerType, WorkItem
 
 logger = logging.getLogger(__name__)
 

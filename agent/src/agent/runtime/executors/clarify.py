@@ -1,19 +1,20 @@
 """Clarify step executor — post question to user, suspend for reply."""
 
 from __future__ import annotations
+
 import json
 import logging
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 import httpx
 
-from .base import BaseStepExecutor
 from ..execution_context import ExecutionStatus, StepResult
 from ..utils import resolve_template
+from .base import BaseStepExecutor
 
 if TYPE_CHECKING:
     from ..execution_context import ExecutionContext
-    from ..models import WorkflowStepExportInfo, RulesetExportInfo
+    from ..models import RulesetExportInfo, WorkflowStepExportInfo
 
 logger = logging.getLogger(__name__)
 

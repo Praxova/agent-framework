@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock, Mock, patch
 import pytest
 from fastapi import status
 from httpx import ASGITransport, AsyncClient
-
 from tool_server.main import app
 from tool_server.services import (
     ADAuthenticationError,

@@ -1,17 +1,13 @@
 """Tests for Active Directory service group management."""
 
-from unittest.mock import Mock, PropertyMock, patch
+from unittest.mock import Mock, patch
 
 import pytest
-
 from tool_server.config import Settings
 from tool_server.services.ad_service import (
-    ADConnectionError,
     ADGroupNotFoundError,
-    ADOperationError,
     ADPermissionDeniedError,
     ADService,
-    ADUserNotFoundError,
 )
 
 

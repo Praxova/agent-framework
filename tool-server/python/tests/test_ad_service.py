@@ -1,13 +1,12 @@
 """Tests for Active Directory service."""
 
-from unittest.mock import MagicMock, Mock, patch
+from unittest.mock import Mock, patch
 
 import pytest
 from ldap3.core.exceptions import (
     LDAPInvalidCredentialsResult,
     LDAPSocketOpenError,
 )
-
 from tool_server.config import Settings
 from tool_server.services.ad_service import (
     ADAuthenticationError,

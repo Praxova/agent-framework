@@ -2,7 +2,6 @@
 
 import pytest
 from pydantic import ValidationError
-
 from tool_server.api.models import (
     ErrorResponse,
     HealthResponse,

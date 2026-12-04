@@ -1,18 +1,19 @@
 """Approval step executor — auto-approve or submit to portal queue."""
 
 from __future__ import annotations
+
 import logging
 import re
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import httpx
 
-from .base import BaseStepExecutor
 from ..execution_context import ExecutionStatus, StepResult
+from .base import BaseStepExecutor
 
 if TYPE_CHECKING:
     from ..execution_context import ExecutionContext
-    from ..models import WorkflowStepExportInfo, RulesetExportInfo
+    from ..models import RulesetExportInfo, WorkflowStepExportInfo
 
 logger = logging.getLogger(__name__)
 

@@ -17,11 +17,10 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass, field
 
-from .models import ComplexityTier, GeneratedTicket, TicketType
 from .generators.template_generator import TemplateGenerator
+from .models import ComplexityTier, GeneratedTicket, TicketType
 from .scenario_registry import (
     ALL_SCENARIOS,
-    get_scenarios_by_tag,
     get_scenarios_by_tier,
     get_scenarios_by_type,
 )

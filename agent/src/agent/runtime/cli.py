@@ -1,12 +1,12 @@
 """Command-line interface for Praxova Agent Framework."""
 
 from __future__ import annotations
+
 import argparse
 import asyncio
 import logging
 import os
 import sys
-from pathlib import Path
 
 from dotenv import load_dotenv
 
@@ -76,7 +76,7 @@ def main():
     setup_logging(args.log_level)
     logger = logging.getLogger(__name__)
 
-    logger.info(f"Praxova Agent Framework starting...")
+    logger.info("Praxova Agent Framework starting...")
     logger.info(f"  Admin Portal: {args.admin_url}")
     logger.info(f"  Agent Name: {args.agent_name}")
     logger.info(f"  Poll Interval: {args.poll_interval}s")

@@ -5,11 +5,9 @@ from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
-from connectors import Ticket, TicketState, TicketUpdate
-
-
 from agent.pipeline.executor import TicketExecutor
 from agent.pipeline.handlers.base import HandlerResult
+from connectors import TicketState
 
 
 class TestTicketExecutor:

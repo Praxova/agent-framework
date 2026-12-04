@@ -3,12 +3,12 @@
 import logging
 from typing import Any
 
-from attrs import Factory, define, field
-
 import httpx
-from griptape.artifacts import ErrorArtifact, TextArtifact
+from attrs import Factory, define, field
+from griptape.artifacts import ErrorArtifact
 from griptape.tools import BaseTool
-from pydantic import BaseModel, Field as PydanticField
+from pydantic import BaseModel
+from pydantic import Field as PydanticField
 
 logger = logging.getLogger(__name__)
 

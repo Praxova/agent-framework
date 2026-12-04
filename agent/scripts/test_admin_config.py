@@ -11,9 +11,9 @@ Usage:
     python scripts/test_admin_config.py
 """
 
+import logging
 import os
 import sys
-import logging
 
 # Add src to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
@@ -39,7 +39,7 @@ def main():
     agent_name = os.environ.get("PRAXOVA_AGENT_NAME")
     api_key = os.environ.get("PRAXOVA_API_KEY")
 
-    print(f"\nConfiguration:")
+    print("\nConfiguration:")
     print(f"  Admin Portal URL: {admin_url or '(not set)'}")
     print(f"  Agent Name: {agent_name or '(not set)'}")
     print(f"  API Key: {'(set)' if api_key else '(not set)'}")
@@ -54,13 +54,13 @@ def main():
         print("\n" + "-" * 70)
         print("Creating Admin Portal client...")
         client = AdminPortalClient()
-        print(f"✓ Client created successfully")
+        print("✓ Client created successfully")
 
         # Fetch configuration
         print("\n" + "-" * 70)
         print("Fetching agent configuration...")
         config = client.get_configuration()
-        print(f"✓ Configuration retrieved successfully")
+        print("✓ Configuration retrieved successfully")
 
         # Display agent info
         print("\n" + "-" * 70)
@@ -99,7 +99,7 @@ def main():
         print("\n" + "-" * 70)
         print("Testing heartbeat...")
         client.send_heartbeat(status="Running", tickets_processed=0)
-        print(f"✓ Heartbeat sent successfully")
+        print("✓ Heartbeat sent successfully")
 
         # Close client
         client.close()

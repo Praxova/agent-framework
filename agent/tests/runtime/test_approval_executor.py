@@ -1,13 +1,13 @@
 """Tests for ApprovalExecutor and related approval infrastructure."""
 
-import json
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import pytest
+
+from agent.runtime.execution_context import ExecutionContext, ExecutionStatus
 from agent.runtime.executors.approval import ApprovalExecutor
-from agent.runtime.execution_context import ExecutionContext, ExecutionStatus, StepResult
-from agent.runtime.models import StepType, WorkflowStepExportInfo
 from agent.runtime.executors.registry import default_registry
+from agent.runtime.models import WorkflowStepExportInfo
 
 
 @pytest.fixture

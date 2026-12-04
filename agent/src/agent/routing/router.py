@@ -1,8 +1,7 @@
 """Capability router for dynamic Tool Server discovery."""
 
 import logging
-from datetime import datetime, timedelta
-from typing import Any
+from datetime import datetime
 
 import httpx
 

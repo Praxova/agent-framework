@@ -35,7 +35,6 @@ import argparse
 import json
 import os
 import sys
-from datetime import datetime
 from pathlib import Path
 
 
@@ -317,7 +316,7 @@ class ServiceNowTestClient:
             return True
         except httpx.HTTPStatusError as e:
             if e.response.status_code == 401:
-                print(f"Authentication failed (401). Check username/password.")
+                print("Authentication failed (401). Check username/password.")
             else:
                 print(f"HTTP error: {e.response.status_code}")
             return False
@@ -612,7 +611,7 @@ Examples:
     if _dotenv_path:
         print(f"  .env:      {_dotenv_path}")
 
-    print(f"\n  Testing connection...", end=" ")
+    print("\n  Testing connection...", end=" ")
     if not client.test_connection():
         print("FAILED")
         sys.exit(1)
@@ -648,11 +647,11 @@ Examples:
         print(f"  Created {len(created)} / {len(scenarios)} tickets\n")
 
         if created:
-            print(f"  Next step — run the agent:")
-            print(f"    python -m agent.runtime.cli \\")
-            print(f"      --admin-url http://localhost:5000 \\")
-            print(f"      --agent-name test-agent \\")
-            print(f"      --log-level DEBUG")
+            print("  Next step — run the agent:")
+            print("    python -m agent.runtime.cli \\")
+            print("      --admin-url http://localhost:5000 \\")
+            print("      --agent-name test-agent \\")
+            print("      --log-level DEBUG")
 
     print()
     return 0

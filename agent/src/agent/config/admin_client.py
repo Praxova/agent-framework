@@ -1,9 +1,10 @@
 """Admin Portal API client for agent configuration."""
 
-import os
 import logging
+import os
 from dataclasses import dataclass, field
-from typing import Optional, Dict, Any
+from typing import Any
+
 import httpx
 
 logger = logging.getLogger(__name__)
@@ -26,16 +27,16 @@ class LlmProviderConfig:
     service_account_name: str
     provider_type: str
     account_type: str
-    config: Dict[str, Any] = field(default_factory=dict)
-    credentials: Dict[str, str] = field(default_factory=dict)
+    config: dict[str, Any] = field(default_factory=dict)
+    credentials: dict[str, str] = field(default_factory=dict)
 
     @property
-    def model(self) -> Optional[str]:
+    def model(self) -> str | None:
         """Get the model name from configuration."""
         return self.config.get("model") or self.config.get("Model")
 
     @property
-    def base_url(self) -> Optional[str]:
+    def base_url(self) -> str | None:
         """Get the base URL from configuration."""
         return (
             self.config.get("base_url")
@@ -45,7 +46,7 @@ class LlmProviderConfig:
         )
 
     @property
-    def api_key(self) -> Optional[str]:
+    def api_key(self) -> str | None:
         """Get API key from credentials."""
         return self.credentials.get("api_key") or self.credentials.get("ApiKey")
 
@@ -66,13 +67,13 @@ class ServiceNowConfig:
     service_account_name: str
     provider_type: str
     account_type: str
-    config: Dict[str, Any] = field(default_factory=dict)
+    config: dict[str, Any] = field(default_factory=dict)
     credential_storage: str = "none"
-    credential_reference: Optional[str] = None
-    credentials: Dict[str, str] = field(default_factory=dict)
+    credential_reference: str | None = None
+    credentials: dict[str, str] = field(default_factory=dict)
 
     @property
-    def instance_url(self) -> Optional[str]:
+    def instance_url(self) -> str | None:
         """Get ServiceNow instance URL."""
         return (
             self.config.get("instanceUrl")
@@ -81,7 +82,7 @@ class ServiceNowConfig:
         )
 
     @property
-    def username(self) -> Optional[str]:
+    def username(self) -> str | None:
         """Get username from configuration or credentials."""
         # Try config first (for display), then credentials (actual value)
         return (
@@ -91,7 +92,7 @@ class ServiceNowConfig:
         )
 
     @property
-    def password(self) -> Optional[str]:
+    def password(self) -> str | None:
         """Get password from credentials."""
         return self.credentials.get("password") or self.credentials.get("Password")
 
@@ -102,8 +103,8 @@ class AgentInfo:
 
     id: str
     name: str
-    display_name: Optional[str] = None
-    description: Optional[str] = None
+    display_name: str | None = None
+    description: str | None = None
     is_enabled: bool = True
 
 
@@ -114,10 +115,10 @@ class AgentConfiguration:
     agent: AgentInfo
     llm_provider: LlmProviderConfig
     servicenow: ServiceNowConfig
-    assignment_group: Optional[str] = None
+    assignment_group: str | None = None
 
     @classmethod
-    def from_api_response(cls, data: Dict[str, Any]) -> "AgentConfiguration":
+    def from_api_response(cls, data: dict[str, Any]) -> "AgentConfiguration":
         """Create from API response JSON.
 
         Args:
@@ -185,9 +186,9 @@ class AdminPortalClient:
 
     def __init__(
         self,
-        base_url: Optional[str] = None,
-        agent_name: Optional[str] = None,
-        api_key: Optional[str] = None,
+        base_url: str | None = None,
+        agent_name: str | None = None,
+        api_key: str | None = None,
         timeout: float = 30.0,
     ) -> None:
         """Initialize Admin Portal client.
@@ -284,10 +285,10 @@ class AdminPortalClient:
 
     async def send_heartbeat(
         self,
-        host_name: Optional[str] = None,
+        host_name: str | None = None,
         status: str = "Unknown",
-        last_poll: Optional[str] = None,
-        tickets_processed: Optional[int] = None,
+        last_poll: str | None = None,
+        tickets_processed: int | None = None,
     ) -> None:
         """Send agent heartbeat to Admin Portal.
 

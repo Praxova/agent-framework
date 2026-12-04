@@ -36,14 +36,14 @@ _here = Path(__file__).resolve().parent
 if str(_here.parent) not in sys.path:
     sys.path.insert(0, str(_here.parent))
 
-from test_data_generator.models import ComplexityTier
-from test_data_generator.mixer import Mixer, MixRecipe, PRESETS
 from test_data_generator.exporters.json_exporter import JsonExporter
 from test_data_generator.exporters.servicenow_exporter import ServiceNowExporter
+from test_data_generator.mixer import PRESETS, Mixer, MixRecipe
 from test_data_generator.scenario_registry import (
     ALL_SCENARIOS,
+)
+from test_data_generator.scenario_registry import (
     summary as registry_summary,
-    list_scenario_ids,
 )
 
 

@@ -16,8 +16,8 @@ Usage:
 """
 
 import os
-import sys
 import socket
+import sys
 from datetime import datetime
 
 # Add src to path for imports
@@ -314,8 +314,8 @@ def test_full_agent(config):
         return False
 
     try:
-        from griptape.structures import Agent
         from griptape.rules import Rule, Ruleset
+        from griptape.structures import Agent
 
         # Create driver based on provider type
         provider_type = config.llm_provider.provider_type.lower()

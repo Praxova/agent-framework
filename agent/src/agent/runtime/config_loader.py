@@ -7,10 +7,11 @@ Agent authentication:
 """
 
 from __future__ import annotations
-import os
-import httpx
-from typing import Any
+
 import logging
+import os
+
+import httpx
 
 from .models import AgentExport, CredentialReference
 

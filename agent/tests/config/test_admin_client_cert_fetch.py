@@ -1,7 +1,8 @@
 """Tests for AdminPortalClient.fetch_agent_client_cert()."""
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from agent.config.admin_client import AdminPortalClient
 

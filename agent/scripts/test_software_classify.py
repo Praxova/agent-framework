@@ -1,13 +1,13 @@
 import asyncio
 import json
-import sys
 import os
+import sys
 
 # Add agent src to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
 from agent.runtime.config_loader import ConfigLoader
-from agent.runtime.models import AgentExport, ExampleSetExportInfo
+from agent.runtime.models import AgentExport
 
 
 async def test_export_loading():

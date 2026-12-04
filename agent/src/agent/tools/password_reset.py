@@ -2,10 +2,9 @@
 
 import logging
 
-from schema import Literal, Schema
-
 from griptape.artifacts import BaseArtifact, ErrorArtifact, TextArtifact
 from griptape.utils.decorators import activity
+from schema import Literal, Schema
 
 from agent.tools.base import BaseToolServerTool
 

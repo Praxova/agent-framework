@@ -1,16 +1,17 @@
 """Classify step executor - LLM-powered ticket classification."""
 
 from __future__ import annotations
+
 import json
 import logging
 import re
 from typing import Any
 
+from griptape.rules import Rule
 from griptape.structures import Agent
-from griptape.rules import Rule, Ruleset
 
-from ..models import WorkflowStepExportInfo, RulesetExportInfo, StepType, ExampleSetExportInfo
-from ..execution_context import ExecutionContext, StepResult, ExecutionStatus
+from ..execution_context import ExecutionContext, ExecutionStatus, StepResult
+from ..models import ExampleSetExportInfo, RulesetExportInfo, StepType, WorkflowStepExportInfo
 from ..utils import resolve_template
 from .base import BaseStepExecutor
 

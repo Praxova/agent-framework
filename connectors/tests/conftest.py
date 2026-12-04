@@ -3,12 +3,12 @@
 import json
 from pathlib import Path
 from typing import Any
-
-import pytest
 from unittest.mock import AsyncMock
 
-from connectors.servicenow.client import ServiceNowClient
+import pytest
+
 from connectors.base import Ticket, TicketState
+from connectors.servicenow.client import ServiceNowClient
 
 
 @pytest.fixture

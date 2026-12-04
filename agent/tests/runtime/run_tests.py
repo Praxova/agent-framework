@@ -9,9 +9,9 @@ Usage:
     python run_tests.py --live       # Run live integration tests
 """
 
+import os
 import subprocess
 import sys
-import os
 
 
 def run_tests(args: list[str]):

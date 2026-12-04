@@ -15,15 +15,13 @@ Usage:
 import asyncio
 import os
 import sys
-from datetime import datetime
 
 # Add project to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 
-from connectors import ServiceNowConnector, TicketState
-
 from agent.pipeline.config import PipelineConfig
 from agent.pipeline.executor import TicketExecutor
+from connectors import ServiceNowConnector
 
 
 async def create_test_ticket(connector: ServiceNowConnector, ticket_type: str) -> str:
@@ -58,10 +56,10 @@ async def create_test_ticket(connector: ServiceNowConnector, ticket_type: str) -
     # Create ticket via ServiceNow API
     # Note: This requires implementing create_ticket in connector
     # For now, we'll create manually and return the sys_id
-    print(f"Please create a test ticket in ServiceNow with:")
+    print("Please create a test ticket in ServiceNow with:")
     print(f"  Short description: {ticket_data['short_description']}")
     print(f"  Description: {ticket_data['description']}")
-    print(f"  Assignment group: Helpdesk")
+    print("  Assignment group: Helpdesk")
 
     sys_id = input("Enter the sys_id of the created ticket: ").strip()
     return sys_id

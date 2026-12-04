@@ -1,12 +1,11 @@
 """Tests for GroupManagementTool."""
 
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
-from httpx import Response
+from griptape.artifacts import ErrorArtifact, TextArtifact
 
 from agent.tools import GroupManagementTool
-from griptape.artifacts import ErrorArtifact, TextArtifact
 
 
 @pytest.fixture

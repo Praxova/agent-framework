@@ -167,7 +167,7 @@ async def test_protected_group():
     test_ticket = os.getenv("TEST_TICKET", "INC0012345")
 
     print(f"User: {test_user}")
-    print(f"Group: Domain Admins (protected)")
+    print("Group: Domain Admins (protected)")
     print(f"Ticket: {test_ticket}\n")
 
     config = ToolServerConfig(base_url="http://localhost:8000/api/v1")
@@ -207,7 +207,7 @@ async def test_nonexistent_group():
     test_ticket = os.getenv("TEST_TICKET", "INC0012345")
 
     print(f"User: {test_user}")
-    print(f"Group: NonExistentGroup12345")
+    print("Group: NonExistentGroup12345")
     print(f"Ticket: {test_ticket}\n")
 
     config = ToolServerConfig(base_url="http://localhost:8000/api/v1")
@@ -246,7 +246,7 @@ async def test_nonexistent_user():
     test_group = os.getenv("TEST_GROUP", "Test-Group")
     test_ticket = os.getenv("TEST_TICKET", "INC0012345")
 
-    print(f"User: nonexistentuser12345")
+    print("User: nonexistentuser12345")
     print(f"Group: {test_group}")
     print(f"Ticket: {test_ticket}\n")
 

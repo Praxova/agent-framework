@@ -1,7 +1,7 @@
 """File permission operations via WinRM/PowerShell."""
 
-import logging
 import fnmatch
+import logging
 from enum import Enum
 
 import winrm

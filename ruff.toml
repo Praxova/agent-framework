@@ -11,7 +11,21 @@ extend-exclude = [".venv", "build", "dist"]
 select = ["E", "F", "I", "UP", "B"]
 # E501: the formatter wraps code; remaining long lines are prompt/log strings it cannot split.
 # Decision: not enforced.
-ignore = ["E501"]
+ignore = [
+  "E501",
+  # B904 (raise ... from) would change exception chaining in 50 places; B027/B007/B905 are style-only here.
+  "B904", "B027", "B007", "B905",
+  # F841: 12 unused locals, several in runtime executors (timeout_action, store_as, confidence,
+  # child_result) look like unfinished features rather than dead code; not auto-removed. See Cleanup D report.
+  "F841",
+]
 
 [lint.isort]
 known-first-party = ["agent", "connectors", "test_data_generator"]
+
+[lint.per-file-ignores]
+# The legacy pipeline (agent.main / agent.pipeline) still references the classifier module that was
+# removed in 862d41a, so these names are undefined; the live path is agent.runtime. Tracked as dead code.
+"agent/src/agent/pipeline/**" = ["F821", "F841", "F401"]
+"agent/scripts/**" = ["F821", "F401", "E402"]
+"test_data_generator/__main__.py" = ["E402"]  # sys.path setup precedes the imports

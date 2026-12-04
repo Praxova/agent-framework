@@ -1,7 +1,7 @@
 """Tests for AgentRunner._maybe_refresh_config (Gap 3)."""
 
 from datetime import datetime, timedelta
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 

@@ -1,9 +1,10 @@
 """ServiceNow client for workflow runtime."""
 
 from __future__ import annotations
+
 import logging
-from typing import Any
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 
@@ -34,7 +35,7 @@ class Ticket:
     caller_username: str = ""  # AD username resolved from caller_id sys_id
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "Ticket":
+    def from_dict(cls, data: dict[str, Any]) -> Ticket:
         """Create Ticket from ServiceNow API response."""
         return cls(
             sys_id=data.get("sys_id", ""),

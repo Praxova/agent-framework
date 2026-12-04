@@ -1,9 +1,10 @@
 """Evaluates transition conditions."""
 
 from __future__ import annotations
+
+import logging
 import operator
 import re
-import logging
 from typing import Any
 
 logger = logging.getLogger(__name__)

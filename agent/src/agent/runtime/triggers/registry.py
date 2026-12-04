@@ -1,13 +1,14 @@
 """Registry for trigger providers."""
 
 from __future__ import annotations
+
 import logging
 from typing import Any
 
-from .base import TriggerProvider, TriggerType
-from .servicenow_provider import ServiceNowTriggerProvider
-from .manual_provider import ManualTriggerProvider
 from ..integrations.servicenow_client import ServiceNowClient
+from .base import TriggerProvider, TriggerType
+from .manual_provider import ManualTriggerProvider
+from .servicenow_provider import ServiceNowTriggerProvider
 
 logger = logging.getLogger(__name__)
 

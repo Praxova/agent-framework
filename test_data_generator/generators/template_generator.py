@@ -12,17 +12,16 @@ from __future__ import annotations
 
 import itertools
 import random
-from typing import Iterator
+from collections.abc import Iterator
 
+from ..data import get_user
 from ..models import (
-    ComplexityTier,
     GeneratedTicket,
     Persona,
     Scenario,
     ScenarioVariation,
 )
 from ..personas import get_personas_for_issue
-from ..data import get_user
 
 
 class TemplateGenerator:
@@ -220,9 +219,9 @@ class TemplateGenerator:
             context_additions = [
                 f"For context, I'm in the {persona.department} department "
                 f"and I've been with the company for about 3 years. ",
-                f"I spoke with my manager about this and they agreed I should submit a ticket. ",
-                f"I tried to figure this out myself first but couldn't "
-                f"find the right documentation anywhere. ",
+                "I spoke with my manager about this and they agreed I should submit a ticket. ",
+                "I tried to figure this out myself first but couldn't "
+                "find the right documentation anywhere. ",
             ]
             text = self._rng.choice(context_additions) + text
 

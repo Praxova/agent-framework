@@ -1,12 +1,12 @@
 """ServiceNow trigger provider."""
 
 from __future__ import annotations
-import logging
-from typing import Any
 
-from .base import TriggerProvider, TriggerType, WorkItem
-from ..execution_context import ExecutionContext, ExecutionStatus
+import logging
+
+from ..execution_context import ExecutionContext
 from ..integrations.servicenow_client import ServiceNowClient, Ticket
+from .base import TriggerProvider, TriggerType, WorkItem
 
 logger = logging.getLogger(__name__)
 

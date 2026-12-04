@@ -1,16 +1,15 @@
 """Tests for step executors."""
 
 import pytest
-from unittest.mock import MagicMock, AsyncMock
 
 from agent.runtime.execution_context import ExecutionContext, ExecutionStatus
-from agent.runtime.models import WorkflowStepExportInfo, StepType
 from agent.runtime.executors import (
+    EndExecutor,
+    EscalateExecutor,
     TriggerExecutor,
     ValidateExecutor,
-    EscalateExecutor,
-    EndExecutor,
 )
+from agent.runtime.models import StepType, WorkflowStepExportInfo
 
 
 @pytest.fixture

@@ -1,11 +1,9 @@
 """Tests for ticket handlers."""
 
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock
 
 import pytest
-
 from griptape.artifacts import ErrorArtifact, TextArtifact
-
 
 from agent.pipeline.handlers.base import HandlerResult
 from agent.pipeline.handlers.group_access import GroupAccessHandler

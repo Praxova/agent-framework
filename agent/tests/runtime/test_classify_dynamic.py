@@ -1,9 +1,11 @@
 """Tests for dynamic classification prompt building."""
 
 import json
+
 import pytest
+
 from agent.runtime.executors.classify import ClassifyExecutor
-from agent.runtime.models import ExampleSetExportInfo, ExampleExportInfo
+from agent.runtime.models import ExampleExportInfo, ExampleSetExportInfo
 
 
 @pytest.fixture

@@ -5,11 +5,9 @@ import os
 import secrets
 import string
 
-from connectors import Ticket
-
-
 from agent.tools.base import ToolServerConfig
 from agent.tools.password_reset import PasswordResetTool
+from connectors import Ticket
 
 from .base import BaseHandler, HandlerResult
 

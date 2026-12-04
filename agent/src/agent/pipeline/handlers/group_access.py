@@ -3,11 +3,9 @@
 import logging
 import os
 
-from connectors import Ticket
-
-
 from agent.tools.base import ToolServerConfig
 from agent.tools.group_management import GroupManagementTool
+from connectors import Ticket
 
 from .base import BaseHandler, HandlerResult
 

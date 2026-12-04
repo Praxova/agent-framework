@@ -5,10 +5,8 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from connectors import Ticket, TicketState
-
-
 from agent.pipeline.config import PipelineConfig
+from connectors import Ticket, TicketState
 
 
 @pytest.fixture

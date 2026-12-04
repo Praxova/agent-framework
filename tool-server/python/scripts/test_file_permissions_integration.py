@@ -77,7 +77,7 @@ async def main():
             return 1
 
         # Test 4: Verify permission was added
-        print(f"\n[4] Verify Permission Added...")
+        print("\n[4] Verify Permission Added...")
         try:
             url_path = TEST_PATH.lstrip("\\").replace("\\", "/")
             r = await client.get(f"/api/v1/tools/permissions/{url_path}")
@@ -86,14 +86,14 @@ async def main():
             if user_perms:
                 print(f"    ✓ Found permissions for {TEST_USER}: {user_perms[0]['rights']}")
             else:
-                print(f"    ✗ Permission not found!")
+                print("    ✗ Permission not found!")
                 return 1
         except Exception as e:
             print(f"    ✗ Error: {e}")
             return 1
 
         # Test 5: Revoke permission
-        print(f"\n[5] Revoke Permission...")
+        print("\n[5] Revoke Permission...")
         try:
             r = await client.post(
                 "/api/v1/tools/permissions/revoke",
@@ -114,7 +114,7 @@ async def main():
             return 1
 
         # Test 6: Test denied path
-        print(f"\n[6] Test Denied Path (should fail)...")
+        print("\n[6] Test Denied Path (should fail)...")
         try:
             r = await client.post(
                 "/api/v1/tools/permissions/grant",
@@ -126,7 +126,7 @@ async def main():
                 },
             )
             if r.status_code == 403:
-                print(f"    ✓ Correctly rejected (403 Forbidden)")
+                print("    ✓ Correctly rejected (403 Forbidden)")
             else:
                 print(f"    ✗ Should have been rejected: {r.status_code}")
                 return 1

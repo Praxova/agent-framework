@@ -14,7 +14,7 @@ import json
 from datetime import datetime
 from pathlib import Path
 
-from ..models import GeneratedTicket, AnnotatedInteraction
+from ..models import AnnotatedInteraction, GeneratedTicket
 
 
 class JsonExporter:

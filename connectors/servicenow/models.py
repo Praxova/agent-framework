@@ -6,7 +6,6 @@ from pydantic import BaseModel, Field, field_validator
 
 from ..base import Ticket, TicketState
 
-
 # ServiceNow state display value to integer mapping
 STATE_MAP = {
     "New": 1,

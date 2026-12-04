@@ -10,8 +10,8 @@ and typical issues they encounter.
 
 from __future__ import annotations
 
+from .data import TestUser, get_users, get_users_for_issue
 from .models import Persona
-from .data import get_users, get_users_for_issue, TestUser
 
 
 def _user_to_persona(user: TestUser) -> Persona:

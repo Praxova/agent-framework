@@ -1,9 +1,10 @@
 """Mock LLM drivers for testing."""
 
 from __future__ import annotations
+
 import json
-from typing import Any
 from dataclasses import dataclass
+from typing import Any
 
 from griptape.artifacts import TextArtifact
 
@@ -143,7 +144,7 @@ class MockToolServerClient:
         elif "group" in endpoint:
             return {
                 "success": True,
-                "message": f"Group operation completed",
+                "message": "Group operation completed",
                 **self.response_data,
             }
         else:

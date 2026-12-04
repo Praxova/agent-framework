@@ -5,12 +5,10 @@ import logging
 import socket
 from datetime import datetime
 
-from connectors import ServiceNowConnector, Ticket, TicketState, TicketUpdate
-
-
 from agent.config.admin_client import AdminPortalClient, AgentConfiguration
 from agent.drivers import create_prompt_driver
 from agent.routing import CapabilityRouter
+from connectors import ServiceNowConnector, Ticket, TicketState, TicketUpdate
 
 from .config import PipelineConfig
 from .handlers.base import BaseHandler, HandlerResult

@@ -10,12 +10,12 @@ Naming convention: {type}_{variant}_{modifier}
 from __future__ import annotations
 
 from .data import (
-    get_usernames,
-    get_group_names,
-    get_department_groups,
-    get_share_paths,
-    departments,
     DENY_LIST_USERNAMES,
+    departments,
+    get_department_groups,
+    get_group_names,
+    get_share_paths,
+    get_usernames,
 )
 from .models import (
     ComplexityTier,
@@ -26,7 +26,6 @@ from .models import (
     TicketType,
     ToolCall,
 )
-
 
 # ---------------------------------------------------------------------------
 # Pull live data from CSVs (evaluated at import time, cached)

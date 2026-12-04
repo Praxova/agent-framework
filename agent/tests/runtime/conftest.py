@@ -1,24 +1,24 @@
 """Shared fixtures for runtime tests."""
 
-import pytest
-from unittest.mock import AsyncMock, MagicMock
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock
 
+import pytest
+
+from agent.runtime.integrations.servicenow_client import Ticket
 from agent.runtime.models import (
-    AgentExport,
     AgentBasicInfo,
+    AgentExport,
+    CredentialReference,
+    ProviderExportInfo,
+    RuleExportInfo,
+    RulesetExportInfo,
+    ServiceNowExportInfo,
+    StepType,
     WorkflowExportInfo,
     WorkflowStepExportInfo,
     WorkflowTransitionExportInfo,
-    RulesetExportInfo,
-    RuleExportInfo,
-    ProviderExportInfo,
-    ServiceNowExportInfo,
-    CredentialReference,
-    StepType,
 )
-from agent.runtime.execution_context import ExecutionContext
-from agent.runtime.integrations.servicenow_client import Ticket
 
 
 @pytest.fixture

@@ -1,11 +1,12 @@
 """UpdateTicket step executor - updates ticket in ServiceNow."""
 
 from __future__ import annotations
+
 import logging
 from typing import Any
 
-from ..models import WorkflowStepExportInfo, RulesetExportInfo, StepType
-from ..execution_context import ExecutionContext, StepResult, ExecutionStatus
+from ..execution_context import ExecutionContext, ExecutionStatus, StepResult
+from ..models import RulesetExportInfo, StepType, WorkflowStepExportInfo
 from .base import BaseStepExecutor
 
 logger = logging.getLogger(__name__)
@@ -101,7 +102,7 @@ class UpdateTicketExecutor(BaseStepExecutor):
                 ticket_type = context.get_variable("ticket_type", "request")
                 affected_user = context.get_variable("affected_user", "N/A")
 
-                resolution = f"Automated resolution by Praxova Agent Framework\n"
+                resolution = "Automated resolution by Praxova Agent Framework\n"
                 resolution += f"Ticket Type: {ticket_type}\n"
                 resolution += f"Affected User: {affected_user}\n"
 

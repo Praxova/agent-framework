@@ -1,12 +1,13 @@
 """Base class for step executors."""
 
 from __future__ import annotations
+
 from abc import ABC, abstractmethod
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from ..execution_context import ExecutionContext, StepResult
-    from ..models import WorkflowStepExportInfo, RulesetExportInfo
+    from ..models import RulesetExportInfo, WorkflowStepExportInfo
 
 
 class StepExecutionError(Exception):

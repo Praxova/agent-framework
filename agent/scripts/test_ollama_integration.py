@@ -65,7 +65,7 @@ def test_imports() -> bool:
         print_result("Import BaseTool", True)
 
         # Artifacts
-        from griptape.artifacts import TextArtifact, ListArtifact
+        from griptape.artifacts import ListArtifact, TextArtifact
 
         print_result("Import artifacts", True)
 
@@ -119,8 +119,8 @@ def test_simple_agent() -> bool:
     print_header("Test 3: Simple Agent (No Tools)")
 
     try:
-        from griptape.structures import Agent
         from griptape.drivers.prompt.ollama import OllamaPromptDriver
+        from griptape.structures import Agent
 
         print("Creating agent with OllamaPromptDriver...")
         agent = Agent(
@@ -157,8 +157,8 @@ def test_agent_with_tool() -> bool:
     print_header("Test 4: Agent with Tool (Calculator)")
 
     try:
-        from griptape.structures import Agent
         from griptape.drivers.prompt.ollama import OllamaPromptDriver
+        from griptape.structures import Agent
         from griptape.tools import CalculatorTool
 
         print("Creating agent with CalculatorTool...")
@@ -202,9 +202,9 @@ def test_agent_with_rules() -> bool:
     print_header("Test 5: Agent with Ruleset")
 
     try:
-        from griptape.structures import Agent
         from griptape.drivers.prompt.ollama import OllamaPromptDriver
         from griptape.rules import Rule, Ruleset
+        from griptape.structures import Agent
 
         print("Creating agent with custom ruleset...")
 

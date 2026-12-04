@@ -1,24 +1,23 @@
 """Tests for integration modules."""
 
-import pytest
-from unittest.mock import AsyncMock, MagicMock, patch
 import os
+from unittest.mock import AsyncMock, MagicMock, patch
 
-from agent.runtime.integrations.servicenow_client import (
-    ServiceNowClient,
-    ServiceNowCredentials,
-    Ticket,
-)
-from agent.runtime.integrations.driver_factory import (
-    create_prompt_driver,
-    resolve_credential,
-    DriverFactoryError,
-)
+import pytest
+
 from agent.runtime.integrations.capability_router import (
     CapabilityRouter,
     NoCapableServerError,
 )
-from agent.runtime.models import ProviderExportInfo, CredentialReference
+from agent.runtime.integrations.driver_factory import (
+    DriverFactoryError,
+    create_prompt_driver,
+    resolve_credential,
+)
+from agent.runtime.integrations.servicenow_client import (
+    Ticket,
+)
+from agent.runtime.models import CredentialReference, ProviderExportInfo
 
 
 class TestServiceNowClient:

@@ -1,7 +1,8 @@
 """Tests for mTLS client certificate configuration in BaseToolServerTool."""
 
-import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 
 from agent.tools.base import BaseToolServerTool, ToolServerConfig
 
