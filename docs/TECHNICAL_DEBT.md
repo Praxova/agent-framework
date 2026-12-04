@@ -287,3 +287,17 @@ A portal container restart (`docker compose restart admin-portal`) does not reso
 Cosmetic only for current deployments — AD authentication works, tool server LDAPS works, the agent processes tickets normally. The broken test only affects the portal UI's ability to verify the LDAPS connection from the settings page. Must be fixed before shipping to customers who will rely on this page for setup validation.
 
 *Added: 2026-03-13*
+
+---
+
+## TD-012: `ad-account-unlock` exists only in the tool server (LOW)
+
+**Location:** tool server (`Praxova.ToolServer`: endpoint and `CapabilityEndpointMap` entry); missing from the portal `ICapabilityProvider` list (`DependencyInjection.cs`) and the agent's `execute.py` endpoint map.
+**Discovered:** 2026-12 by the `add-capability` skill while mapping the wiring.
+
+**Problem:**
+The capability is implemented on the tool server but is not registered in the portal or mapped in the agent, so a workflow cannot request it and no operation token can be issued for it. Capability wiring is split across four places and has drifted here.
+
+**Proper Fix:** decide whether the capability is wanted. If yes, wire it with `/add-capability` (portal provider, agent map, tests, docs; consider an `Approval` step). If not, remove the tool-server endpoint and map entry. Not fixed in Cleanup D.
+
+*Added: 2026-12-04*

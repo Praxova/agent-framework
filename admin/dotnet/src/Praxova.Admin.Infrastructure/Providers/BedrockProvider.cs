@@ -13,7 +13,9 @@ public class BedrockProvider : BaseServiceAccountProvider
     public override string ProviderId => "llm-bedrock";
     public override string DisplayName => "AWS Bedrock";
     public override string Description => "AWS Bedrock (Claude, Llama, etc.)";
-    public override bool IsImplemented => true;
+    // Not selectable: the agent has no Bedrock driver (see contracts/llm-provider-ids.json).
+    // Flip this only together with an agent driver, the contract list and an ADR.
+    public override bool IsImplemented => false;
 
     public override IEnumerable<AccountTypeInfo> SupportedAccountTypes => new[]
     {

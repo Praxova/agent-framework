@@ -250,10 +250,10 @@ def sample_rulesets() -> dict[str, RulesetExportInfo]:
 def sample_llm_provider() -> ProviderExportInfo:
     """Create sample LLM provider config."""
     return ProviderExportInfo(
-        provider_type="llm-ollama",
+        provider_type="llm-llamacpp",
         config={
             "model": "llama3.1",
-            "endpoint": "http://localhost:11434",
+            "base_url": "https://llm:8443/v1",
             "temperature": 0.1,
         },
         credentials=CredentialReference(storage="none"),

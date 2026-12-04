@@ -74,21 +74,23 @@ class TestDriverFactory:
         creds = resolve_credential(ref)
         assert creds == {}
 
-    def test_create_ollama_driver(self):
+    def test_create_llamacpp_driver(self):
         provider = ProviderExportInfo(
-            provider_type="llm-ollama",
-            config={
-                "model": "llama3.1",
-                "endpoint": "http://localhost:11434",
-            },
+            provider_type="llm-llamacpp",
+            config={"model": "llama3.1", "base_url": "https://llm:8443/v1"},
         )
+        driver = create_prompt_driver(provider)
+        assert driver is not None
 
-        # This will fail if Ollama driver not installed, which is OK for test
-        try:
-            driver = create_prompt_driver(provider)
-            assert driver is not None
-        except (ImportError, DriverFactoryError):
-            pytest.skip("Ollama driver not installed")
+    def test_llamacpp_requires_base_url(self):
+        provider = ProviderExportInfo(provider_type="llm-llamacpp", config={"model": "m"})
+        with pytest.raises(DriverFactoryError, match="base_url"):
+            create_prompt_driver(provider)
+
+    def test_ollama_is_rejected_with_migration_hint(self):
+        provider = ProviderExportInfo(provider_type="llm-ollama", config={"model": "m"})
+        with pytest.raises(DriverFactoryError, match="llm-llamacpp"):
+            create_prompt_driver(provider)
 
     def test_create_unknown_driver_raises(self):
         provider = ProviderExportInfo(

@@ -97,4 +97,27 @@ After resolving these, `tofu plan` should show no resource changes (output-text 
 - Admin portal and tool server now target `net10.0`; Microsoft packages (EF Core, JwtBearer, WindowsServices, DirectoryServices) are on 10.0.15.
 - `admin/dotnet/Dockerfile` uses `mcr.microsoft.com/dotnet/{sdk,aspnet}:10.0`, so the admin image **must be rebuilt** and pulled/loaded on the docker host (the Docker build was not run here). The tool-server Dockerfile (Windows containers, not used by the current deployment) uses `10.0-windowsservercore-ltsc2022`.
 - The tool-server MSI payload is a self-contained `win-x64` publish, so TOOL01 needs no separate .NET runtime install. The build host (build01) needs the .NET 10 SDK instead of .NET 8.
-- Build warnings to be aware of: `SYSLIB0057` (obsolete `X509Certificate2` constructors, 6 places in the portal); behavior is unchanged.
+- Build warnings: `SYSLIB0057` (obsolete `X509Certificate2` constructors) was cleaned up in Cleanup D, see §8.
+
+## 7. LLM provider ids (Cleanup D)
+
+Portal and agent now share one list, `contracts/llm-provider-ids.json`, enforced by `ProviderContractTests` (.NET) and `agent/tests/test_llm_provider_contract.py`.
+
+| Id | Status |
+|---|---|
+| `llm-llamacpp` | Canonical for the default stack (llama.cpp over TLS). Base URL **must end in `/v1`**, e.g. `https://llm:8443/v1`. |
+| `llm-openai`, `llm-anthropic`, `llm-azure-openai` | Unchanged. |
+| `llm-ollama` | **Removed** (no TLS). Not selectable in the portal; the agent raises an explicit error naming `llm-llamacpp`. |
+| `llm-bedrock` | **Not selectable** (`IsImplemented=false`): the agent never had a Bedrock driver. |
+| `llm-local` | Gone. It was an early alias for llama.cpp in the legacy pipeline factory and the portal never emitted it. |
+
+Also changed: the agent image installed only the `drivers-prompt-ollama` extra, so `llm-llamacpp` (OpenAI client) could fail with a missing dependency. `agent/requirements.txt` and `pyproject.toml` now install `griptape[drivers-prompt-anthropic]` (the OpenAI client is a core Griptape dependency). **Rebuild the agent image.**
+
+**Data step: check existing LLM service accounts before redeploying.** The user guide used to tell people to create the llama.cpp account with provider `llm-ollama` and endpoint `https://llm:8443`; such a row will not work after this change. On start the portal logs one `Error` per LLM account whose provider is no longer supported (look for "no longer supported" in the admin-portal log). Fix it in the portal UI if the edit form opens; otherwise in the DB (stop the portal first, back up `praxova-admin.db`):
+
+```sql
+-- list affected rows
+SELECT Id, Name, Provider, ConfigurationJson FROM ServiceAccounts WHERE Provider IN ('llm-ollama','llm-bedrock');
+-- then, per row, set Provider='llm-llamacpp' and make ConfigurationJson contain base_url ending in /v1
+```
+Verify the column names against your DB (`.schema ServiceAccounts`) first. There is no automatic migration, because Ollama rows may point at plain-HTTP servers that cannot simply be re-labelled.

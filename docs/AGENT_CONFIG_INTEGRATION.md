@@ -43,7 +43,7 @@ The Python agent now retrieves its complete configuration from the Admin Portal 
   "llmProvider": {
     "serviceAccountId": "guid",
     "serviceAccountName": "ollama-local",
-    "providerType": "llm-ollama",
+    "providerType": "llm-llamacpp",
     "accountType": "local",
     "config": {
       "base_url": "http://localhost:11434",
@@ -165,7 +165,7 @@ The Python client requires these environment variables:
 **LlmProviderConfig**:
 - `service_account_id` - GUID of service account
 - `service_account_name` - Display name
-- `provider_type` - Provider ID (e.g., "llm-ollama", "llm-openai")
+- `provider_type` - Provider ID (e.g., "llm-llamacpp", "llm-openai")
 - `account_type` - Account type (e.g., "local", "api-key")
 - `config` - Provider-specific configuration dict
 - `credentials` - Decrypted credentials dict

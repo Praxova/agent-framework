@@ -58,7 +58,7 @@ Look for lines similar to these near the end of the output:
 
 ```
 Agent 'helpdesk-agent' configuration loaded
-  LLM: llm-ollama (Local LLM)
+  LLM: llm-llamacpp (llama.cpp Server)
   ServiceNow: servicenow-basic
 Running in daemon mode. Polling every 30s.
 ```

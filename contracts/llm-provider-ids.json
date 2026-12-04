@@ -1,0 +1,9 @@
+{
+  "$comment": "Single source of truth for LLM provider ids the portal can emit AND the agent can build a driver for. Asserted by the .NET test ProviderContractTests and the pytest agent/tests/test_llm_provider_contract.py. To add a provider: add it to the portal, the agent driver factory, and this list in one change.",
+  "llmProviderIds": [
+    "llm-anthropic",
+    "llm-azure-openai",
+    "llm-llamacpp",
+    "llm-openai"
+  ]
+}

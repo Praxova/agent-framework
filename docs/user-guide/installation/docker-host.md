@@ -221,14 +221,13 @@ Navigate to **Service Accounts → New**.
 
 | Field | Value |
 |-------|-------|
-| Provider type | `llm-ollama` |
+| Provider type | `llm-llamacpp` |
 | Name | `Local LLM` |
-| Endpoint | `https://llm:8443` |
+| Base URL | `https://llm:8443/v1` |
 | Model | `local` |
 
-> The provider type shows `llm-ollama` in the UI — this is the internal
-> identifier for the local LLM option and is correct. The underlying engine
-> is llama.cpp server, which uses an OpenAI-compatible API.
+> The provider is `llm-llamacpp` (llama.cpp server, OpenAI-compatible API). The base URL must
+> end in `/v1`. Older guides used `llm-ollama`; that provider has been removed.
 
 **OpenAI:**
 

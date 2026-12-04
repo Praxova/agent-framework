@@ -313,20 +313,20 @@ complete audit trail.
 | `servicenow-basic` | ServiceNow API with Basic Auth |
 | `servicenow-oauth` | ServiceNow API with OAuth |
 | `llm-llamacpp` | llama.cpp local LLM (default in the v1.0 docker-compose stack) |
-| `llm-ollama` | Ollama local LLM (portal provider only — see note below) |
 | `llm-openai` | OpenAI API |
 | `llm-anthropic` | Anthropic API |
 | `llm-azure-openai` | Azure OpenAI |
-| `llm-bedrock` | AWS Bedrock |
 | `ca-adcs` | AD Certificate Services (post-launch) |
 | `ca-vault-pki` | HashiCorp Vault PKI (post-launch) |
 
-> **Note (verified against code):** the portal registers the provider ids above, but the agent's
-> `DriverFactory` (`agent/src/agent/drivers/factory.py`) currently accepts only `llm-local`,
-> `llm-openai` and `llm-anthropic`. If the portal sends `llm-llamacpp` or `llm-ollama` as the
-> `providerType`, `DriverFactory` raises "Unsupported LLM provider". The default compose stack serves the model with
-> llama.cpp over TLS (`docker/llama-server`, `LLM_BASE_URL=https://llm:8443/v1`), which the agent
-> talks to through Griptape's OpenAI-compatible driver. Reconciling the ids is open work.
+> **LLM provider ids are a contract.** The portal can emit exactly the `llm-*` ids listed in
+> `contracts/llm-provider-ids.json` (`llm-llamacpp`, `llm-openai`, `llm-anthropic`, `llm-azure-openai`),
+> and the agent's driver factory (`agent/src/agent/runtime/integrations/driver_factory.py`; the legacy
+> pipeline adapter `agent/src/agent/drivers/factory.py` delegates to it) accepts exactly those. A .NET test
+> (`ProviderContractTests`) and a pytest (`test_llm_provider_contract.py`) fail if either side drifts.
+> `llm-ollama` (no TLS) and `llm-bedrock` (no agent driver) were removed from the selectable set; the
+> early `llm-local` alias is gone. The default stack serves llama.cpp over TLS
+> (`docker/llama-server`, `LLM_BASE_URL=https://llm:8443/v1`) through Griptape's OpenAI-compatible driver.
 
 ### Capability Routing
 

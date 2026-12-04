@@ -259,12 +259,12 @@ before any other portal operations are available.
 
 Navigate to **Service Accounts → New**.
 
-**For local Ollama:**
-- Provider type: `llm-ollama`
-- Name: `Local Ollama`
-- Endpoint: `http://ollama:11434`
-- Model: `llama3.1`
-- Credential storage: `none` (Ollama requires no credentials)
+**For the local llama.cpp server (default stack; Ollama is no longer supported):**
+- Provider type: `llm-llamacpp`
+- Name: `Local LLM`
+- Base URL: `https://llm:8443/v1`
+- Model: `local`
+- Credential storage: `none` (llama.cpp requires no credentials)
 
 **For OpenAI:**
 - Provider type: `llm-openai`
@@ -442,7 +442,7 @@ Fetching portal CA trust bundle...
   Portal CA trusted (combined bundle at /tmp/combined-ca-bundle.pem)
 Starting agent...
 Loading agent configuration from https://admin-portal:5001/api/agents/...
-Agent 'helpdesk-agent' configuration loaded (LLM: llm-ollama, ServiceNow: servicenow-basic)
+Agent 'helpdesk-agent' configuration loaded (LLM: llm-llamacpp, ServiceNow: servicenow-basic)
 Running in daemon mode. Polling every 30s.
 ```
 
@@ -549,7 +549,7 @@ restrict network access to the portal to trusted admin machines only.
 If a sub-workflow fails and the dispatcher has no `outcome == 'failed'` transition, the ticket
 may be incorrectly marked resolved. Monitor the Audit Log for unexpected resolutions.
 
-**TD-008 — Ollama traffic is unencrypted (MEDIUM)**  
+**TD-008 — Ollama traffic is unencrypted (MEDIUM) — resolved: Ollama was replaced by llama.cpp over TLS and `llm-ollama` removed (see `docs/rebrand/REDEPLOY-AFTER-RENAME.md` §7)**  
 Ollama serves plain HTTP only. LLM inference traffic between the agent and Ollama is not
 encrypted. Acceptable when both containers are on the same isolated Docker network (the default),
 but must be addressed before deployment in high-security environments. Options: TLS-terminating

@@ -400,6 +400,25 @@ using (var scope = app.Services.CreateScope())
     var context = scope.ServiceProvider.GetRequiredService<PraxovaDbContext>();
     context.Database.Migrate();
 
+    // Fail loudly (never silently fall back) about LLM accounts whose provider the agent cannot build.
+    // Ids that are not selectable any more (llm-ollama, llm-bedrock) can still sit in older databases.
+    var activeProviders = scope.ServiceProvider.GetRequiredService<IProviderRegistry>()
+        .GetImplementedProviders().Select(p => p.ProviderId).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    var orphanedLlmAccounts = context.ServiceAccounts
+        .Where(a => a.Provider.StartsWith("llm-"))
+        .Select(a => new { a.Id, a.Name, a.Provider })
+        .AsEnumerable()
+        .Where(a => !activeProviders.Contains(a.Provider))
+        .ToList();
+    foreach (var acct in orphanedLlmAccounts)
+    {
+        Log.Error(
+            "LLM service account '{Name}' ({Id}) uses provider '{Provider}', which is no longer supported. "
+            + "Agents bound to it will fail to start. Switch it to a supported provider (e.g. llm-llamacpp); "
+            + "see docs/rebrand/REDEPLOY-AFTER-RENAME.md.",
+            acct.Name, acct.Id, acct.Provider);
+    }
+
     // Seed default admin user if not exists
     var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
     var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();

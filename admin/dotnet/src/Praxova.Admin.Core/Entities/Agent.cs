@@ -56,7 +56,7 @@ public class Agent : BaseEntity
     // === LLM Configuration (via ServiceAccount) ===
 
     /// <summary>
-    /// Reference to the LLM provider ServiceAccount (Provider = "llm-ollama", "llm-openai", etc.)
+    /// Reference to the LLM provider ServiceAccount (Provider = "llm-llamacpp", "llm-openai", etc.)
     /// </summary>
     public Guid? LlmServiceAccountId { get; set; }
 

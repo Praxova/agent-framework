@@ -144,15 +144,6 @@ public class ServiceAccountFormModel
                     config["TokenEndpoint"] = TokenEndpoint;
             }
         }
-        else if (Provider == "llm-ollama")
-        {
-            if (!string.IsNullOrWhiteSpace(Endpoint))
-                config["base_url"] = Endpoint;
-            if (!string.IsNullOrWhiteSpace(Model))
-                config["model"] = Model;
-            if (Temperature.HasValue)
-                config["temperature"] = Temperature.Value.ToString("F1");
-        }
         else if (Provider == "llm-llamacpp")
         {
             if (!string.IsNullOrWhiteSpace(Endpoint))
@@ -253,7 +244,7 @@ public class ServiceAccountFormModel
                             model.Temperature = tempVal;
 
                         // Provider-specific fields
-                        if (response.Provider == "llm-ollama" || response.Provider == "llm-llamacpp" || response.Provider == "llm-openai")
+                        if (response.Provider == "llm-llamacpp" || response.Provider == "llm-openai")
                         {
                             model.Endpoint = config.TryGetValue("base_url", out var baseUrl) ? baseUrl : null;
                         }

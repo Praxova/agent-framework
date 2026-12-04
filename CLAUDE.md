@@ -70,9 +70,9 @@ Python tool server 66). Use the `/verify` skill to run everything. `make local-*
 - **Audit the code before trusting a doc.** `ARCHITECTURE.md` once documented a `WorkflowExecution` entity and a
   `PendingApproval` entity that do not exist (approvals are `ApprovalRequest`; `WorkflowExecution` is planned in
   ADR-019). It also cited a never-written ADR-007. When a doc and the code disagree, the code wins; fix the doc.
-- **LLM provider ids disagree:** the portal registers `llm-llamacpp`/`llm-ollama`, but the agent's `DriverFactory`
-  accepts only `llm-local`, `llm-openai`, `llm-anthropic`. The default stack serves llama.cpp over TLS
-  (`https://llm:8443/v1`) through Griptape's OpenAI-compatible driver. There is no Ollama in the stack.
+- **LLM provider ids are a contract** (`contracts/llm-provider-ids.json`): portal and agent factory must match; a
+  .NET test and a pytest enforce it. Change all three together. llama.cpp (`llm-llamacpp`, TLS at `https://llm:8443/v1`)
+  is the default; `llm-ollama`/`llm-local`/`llm-bedrock` are gone. The agent runs through `agent/src/agent/runtime/`.
 - **Ports:** portal 5000 (HTTP, bootstrap) and 5001 (HTTPS); LLM 8443; tool server 8443 (on the Windows host,
   `tool01.montanifarms.com`, configurable in the portal); cert tool server 8444. Not 443.
 - **The portal starts sealed.** Set `PRAXOVA_UNSEAL_PASSPHRASE` in `.env` (dev) or POST `/api/v1/system/unseal`;

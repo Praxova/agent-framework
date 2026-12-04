@@ -8,6 +8,12 @@ from griptape.drivers.prompt.base_prompt_driver import BasePromptDriver
 
 from ..models import ProviderExportInfo, CredentialReference
 
+# Provider ids this factory can build a driver for. Must equal contracts/llm-provider-ids.json
+# (asserted by agent/tests/test_llm_provider_contract.py).
+SUPPORTED_PROVIDER_IDS = frozenset(
+    {"llm-anthropic", "llm-azure-openai", "llm-llamacpp", "llm-openai"}
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -99,14 +105,11 @@ def create_prompt_driver(
 
     try:
         if provider_type == "llm-ollama":
-            from griptape.drivers.prompt.ollama import OllamaPromptDriver
-
-            return OllamaPromptDriver(
-                model=_get_config_value(config, "model", "llama3.1"),
-                host=(_get_config_value(config, "base_url")
-                      or _get_config_value(config, "endpoint")
-                      or "http://localhost:11434"),
-                temperature=float(_get_config_value(config, "temperature", 0.1)),
+            # Removed: Ollama has no TLS (see ADR-014) and the stack serves llama.cpp.
+            raise DriverFactoryError(
+                "llm-ollama is no longer supported. Edit the LLM service account in the "
+                "portal to use provider llm-llamacpp with an https base_url ending in /v1 "
+                "(see docs/rebrand/REDEPLOY-AFTER-RENAME.md)."
             )
 
         elif provider_type == "llm-llamacpp":
@@ -173,7 +176,10 @@ def create_prompt_driver(
             )
 
         else:
-            raise DriverFactoryError(f"Unsupported LLM provider type: {provider_type}")
+            raise DriverFactoryError(
+                f"Unsupported LLM provider type: {provider_type}. "
+                f"Supported: {', '.join(sorted(SUPPORTED_PROVIDER_IDS))}"
+            )
 
     except ImportError as e:
         raise DriverFactoryError(f"Missing driver dependency: {e}")
