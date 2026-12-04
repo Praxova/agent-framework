@@ -334,9 +334,9 @@ public static class ServiceAccountEndpoints
         }
 
         // Extract AD-specific config values (PascalCase keys from ServiceAccountModels)
-        string? domain = config?.GetValueOrDefault("Domain") ?? config?.GetValueOrDefault("domain");
-        string? server = config?.GetValueOrDefault("Server") ?? config?.GetValueOrDefault("server");
-        string? username = config?.GetValueOrDefault("SamAccountName")
+        var domain = config?.GetValueOrDefault("Domain") ?? config?.GetValueOrDefault("domain");
+        var server = config?.GetValueOrDefault("Server") ?? config?.GetValueOrDefault("server");
+        var username = config?.GetValueOrDefault("SamAccountName")
                         ?? config?.GetValueOrDefault("Username")
                         ?? config?.GetValueOrDefault("username");
         string? password = null;

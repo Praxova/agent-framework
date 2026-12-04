@@ -18,7 +18,7 @@ public class DrawflowLayoutGenerator
     {
         var nodeData = new Dictionary<string, object>();
         var stepToNodeId = new Dictionary<Guid, int>();
-        int nodeId = 1;
+        var nodeId = 1;
 
         // First pass: create nodes
         foreach (var step in steps.OrderBy(s => s.SortOrder))
@@ -28,7 +28,7 @@ public class DrawflowLayoutGenerator
             // Determine number of outputs based on outgoing transitions
             var outgoingCount = transitions.Count(t => t.FromStepId == step.Id);
             var outputs = new Dictionary<string, object>();
-            for (int i = 0; i < Math.Max(1, outgoingCount); i++)
+            for (var i = 0; i < Math.Max(1, outgoingCount); i++)
             {
                 outputs[$"output_{i + 1}"] = new { connections = new List<object>() };
             }
@@ -37,9 +37,9 @@ public class DrawflowLayoutGenerator
             var inputs = step.StepType == StepType.Trigger
                 ? new Dictionary<string, object>()
                 : new Dictionary<string, object>
-                  {
-                      ["input_1"] = new { connections = new List<object>() }
-                  };
+                {
+                    ["input_1"] = new { connections = new List<object>() }
+                };
 
             nodeData[nodeId.ToString()] = new Dictionary<string, object>
             {

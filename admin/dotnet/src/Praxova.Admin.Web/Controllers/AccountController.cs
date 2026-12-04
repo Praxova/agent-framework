@@ -262,7 +262,7 @@ public class AccountController : Controller
         if (password.Length < 12)
             return "Password must be at least 12 characters long.";
 
-        int complexityScore = 0;
+        var complexityScore = 0;
         if (Regex.IsMatch(password, @"[A-Z]")) complexityScore++;
         if (Regex.IsMatch(password, @"[a-z]")) complexityScore++;
         if (Regex.IsMatch(password, @"[0-9]")) complexityScore++;

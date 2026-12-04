@@ -556,7 +556,9 @@ public class WorkflowSeeder
             DisplayName = "Ticket Received",
             StepType = StepType.Trigger,
             ConfigurationJson = """{"source": "servicenow"}""",
-            PositionX = 100, PositionY = 300, SortOrder = 1,
+            PositionX = 100,
+            PositionY = 300,
+            SortOrder = 1,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -566,7 +568,9 @@ public class WorkflowSeeder
             DisplayName = "Classify Ticket",
             StepType = StepType.Classify,
             ConfigurationJson = """{"use_example_set": "it-dispatch-classification", "extract_fields": ["ticket_type", "affected_user", "caller_name", "confidence", "should_escalate", "escalation_reason"]}""",
-            PositionX = 350, PositionY = 300, SortOrder = 2,
+            PositionX = 350,
+            PositionY = 300,
+            SortOrder = 2,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -576,7 +580,9 @@ public class WorkflowSeeder
             DisplayName = "Approve Classification",
             StepType = StepType.Approval,
             ConfigurationJson = """{"description_template": "Classified as {{ticket_type}} (confidence: {{confidence}}). Affected user: {{affected_user}}. Proposed action: route to {{ticket_type}} sub-workflow.", "auto_approve_threshold": 0.99, "timeout_minutes": 60, "timeout_action": "escalate", "context_fields_to_display": ["ticket_type", "confidence", "affected_user", "reasoning"]}""",
-            PositionX = 550, PositionY = 300, SortOrder = 3,
+            PositionX = 550,
+            PositionY = 300,
+            SortOrder = 3,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -591,7 +597,9 @@ public class WorkflowSeeder
                 workflow_id = pwResetSub.Id.ToString(),
                 workflow_name = pwResetSub.Name
             }),
-            PositionX = 800, PositionY = 150, SortOrder = 4,
+            PositionX = 800,
+            PositionY = 150,
+            SortOrder = 4,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -605,7 +613,9 @@ public class WorkflowSeeder
                 workflow_id = groupMembershipSub.Id.ToString(),
                 workflow_name = groupMembershipSub.Name
             }),
-            PositionX = 800, PositionY = 300, SortOrder = 5,
+            PositionX = 800,
+            PositionY = 300,
+            SortOrder = 5,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -619,7 +629,9 @@ public class WorkflowSeeder
                 workflow_id = filePermissionsSub.Id.ToString(),
                 workflow_name = filePermissionsSub.Name
             }),
-            PositionX = 800, PositionY = 450, SortOrder = 6,
+            PositionX = 800,
+            PositionY = 450,
+            SortOrder = 6,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -636,7 +648,9 @@ public class WorkflowSeeder
                     workflow_id = softwareInstallSub.Id.ToString(),
                     workflow_name = softwareInstallSub.Name
                 }),
-                PositionX = 800, PositionY = 600, SortOrder = 7,
+                PositionX = 800,
+                PositionY = 600,
+                SortOrder = 7,
                 WorkflowDefinitionId = workflow.Id
             };
         }
@@ -647,7 +661,9 @@ public class WorkflowSeeder
             DisplayName = "Escalate Unknown",
             StepType = StepType.Escalate,
             ConfigurationJson = """{"targetGroup": "Level 2 Support", "reason": "Unrecognized ticket type"}""",
-            PositionX = 800, PositionY = 750, SortOrder = 8,
+            PositionX = 800,
+            PositionY = 750,
+            SortOrder = 8,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -657,7 +673,9 @@ public class WorkflowSeeder
             DisplayName = "Resolved",
             StepType = StepType.End,
             ConfigurationJson = """{"status": "resolved"}""",
-            PositionX = 1100, PositionY = 300, SortOrder = 9,
+            PositionX = 1100,
+            PositionY = 300,
+            SortOrder = 9,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -667,7 +685,9 @@ public class WorkflowSeeder
             DisplayName = "Escalated",
             StepType = StepType.End,
             ConfigurationJson = """{"status": "pending"}""",
-            PositionX = 1100, PositionY = 750, SortOrder = 10,
+            PositionX = 1100,
+            PositionY = 750,
+            SortOrder = 10,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -750,21 +770,27 @@ public class WorkflowSeeder
         {
             transitions.Add(new StepTransition
             {
-                FromStepId = approveClassification.Id, ToStepId = subSoftwareInstall.Id,
+                FromStepId = approveClassification.Id,
+                ToStepId = subSoftwareInstall.Id,
                 Condition = "outcome == 'approved' and ticket_type == 'software-install'",
-                Label = "software-install", OutputIndex = 0
+                Label = "software-install",
+                OutputIndex = 0
             });
             transitions.Add(new StepTransition
             {
-                FromStepId = subSoftwareInstall.Id, ToStepId = endSuccess.Id,
+                FromStepId = subSoftwareInstall.Id,
+                ToStepId = endSuccess.Id,
                 Condition = "outcome == 'completed'",
-                Label = "completed", OutputIndex = 0
+                Label = "completed",
+                OutputIndex = 0
             });
             transitions.Add(new StepTransition
             {
-                FromStepId = subSoftwareInstall.Id, ToStepId = endEscalated.Id,
+                FromStepId = subSoftwareInstall.Id,
+                ToStepId = endEscalated.Id,
                 Condition = "outcome == 'escalated'",
-                Label = "escalated", OutputIndex = 1
+                Label = "escalated",
+                OutputIndex = 1
             });
         }
 
@@ -777,7 +803,8 @@ public class WorkflowSeeder
             {
                 WorkflowDefinitionId = workflow.Id,
                 RulesetId = securityDefaults.Id,
-                Priority = 100, IsEnabled = true
+                Priority = 100,
+                IsEnabled = true
             });
         }
         // Step-level rulesets
@@ -787,7 +814,8 @@ public class WorkflowSeeder
             {
                 WorkflowStepId = classify.Id,
                 RulesetId = classificationRules.Id,
-                Priority = 100, IsEnabled = true
+                Priority = 100,
+                IsEnabled = true
             });
         }
 
@@ -840,7 +868,9 @@ public class WorkflowSeeder
             DisplayName = "Validate Password Reset",
             StepType = StepType.Validate,
             ConfigurationJson = """{"checks": ["user_exists", "not_admin", "requester_authorized"]}""",
-            PositionX = 100, PositionY = 200, SortOrder = 1,
+            PositionX = 100,
+            PositionY = 200,
+            SortOrder = 1,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -850,7 +880,9 @@ public class WorkflowSeeder
             DisplayName = "Approve Password Reset",
             StepType = StepType.Approval,
             ConfigurationJson = """{"description_template": "Reset password for {{affected_user}}. Tool: ad-password-reset.", "auto_approve_threshold": 0.99, "timeout_minutes": 30, "timeout_action": "escalate", "context_fields_to_display": ["affected_user", "ticket_type", "confidence"]}""",
-            PositionX = 250, PositionY = 200, SortOrder = 2,
+            PositionX = 250,
+            PositionY = 200,
+            SortOrder = 2,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -860,7 +892,9 @@ public class WorkflowSeeder
             DisplayName = "Reset Password",
             StepType = StepType.Execute,
             ConfigurationJson = """{"capability": "ad-password-reset", "param_mapping": {"username": "affected_user", "ticket_number": "ticket_id"}}""",
-            PositionX = 450, PositionY = 200, SortOrder = 3,
+            PositionX = 450,
+            PositionY = 200,
+            SortOrder = 3,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -870,7 +904,9 @@ public class WorkflowSeeder
             DisplayName = "Notify User",
             StepType = StepType.Notify,
             ConfigurationJson = """{"template": "password-reset-success", "channel": "ticket-comment", "includeTempPassword": true}""",
-            PositionX = 700, PositionY = 200, SortOrder = 4,
+            PositionX = 700,
+            PositionY = 200,
+            SortOrder = 4,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -880,7 +916,9 @@ public class WorkflowSeeder
             DisplayName = "Escalate",
             StepType = StepType.Escalate,
             ConfigurationJson = """{"targetGroup": "Level 2 Support", "preserveWorkNotes": true}""",
-            PositionX = 450, PositionY = 400, SortOrder = 5,
+            PositionX = 450,
+            PositionY = 400,
+            SortOrder = 5,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -890,7 +928,9 @@ public class WorkflowSeeder
             DisplayName = "Completed",
             StepType = StepType.End,
             ConfigurationJson = """{"status": "resolved", "resolution_code": "Automated - Password Reset"}""",
-            PositionX = 950, PositionY = 200, SortOrder = 6,
+            PositionX = 950,
+            PositionY = 200,
+            SortOrder = 6,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -900,7 +940,9 @@ public class WorkflowSeeder
             DisplayName = "Escalated",
             StepType = StepType.End,
             ConfigurationJson = """{"status": "pending", "resolution_code": "Escalated"}""",
-            PositionX = 700, PositionY = 400, SortOrder = 7,
+            PositionX = 700,
+            PositionY = 400,
+            SortOrder = 7,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -974,7 +1016,9 @@ public class WorkflowSeeder
             DisplayName = "Validate Group Request",
             StepType = StepType.Validate,
             ConfigurationJson = """{"checks": ["user_exists", "group_exists", "requester_authorized"]}""",
-            PositionX = 100, PositionY = 200, SortOrder = 1,
+            PositionX = 100,
+            PositionY = 200,
+            SortOrder = 1,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -984,7 +1028,9 @@ public class WorkflowSeeder
             DisplayName = "Modify Group Membership",
             StepType = StepType.Execute,
             ConfigurationJson = """{"capability": "ad-group-add", "param_mapping": {"username": "affected_user", "group_name": "target_group", "ticket_number": "ticket_id"}}""",
-            PositionX = 350, PositionY = 200, SortOrder = 2,
+            PositionX = 350,
+            PositionY = 200,
+            SortOrder = 2,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -994,7 +1040,9 @@ public class WorkflowSeeder
             DisplayName = "Notify User",
             StepType = StepType.Notify,
             ConfigurationJson = """{"template": "group-membership-success", "channel": "ticket-comment"}""",
-            PositionX = 600, PositionY = 200, SortOrder = 3,
+            PositionX = 600,
+            PositionY = 200,
+            SortOrder = 3,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1004,7 +1052,9 @@ public class WorkflowSeeder
             DisplayName = "Escalate",
             StepType = StepType.Escalate,
             ConfigurationJson = """{"targetGroup": "Level 2 Support", "preserveWorkNotes": true}""",
-            PositionX = 350, PositionY = 400, SortOrder = 4,
+            PositionX = 350,
+            PositionY = 400,
+            SortOrder = 4,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1014,7 +1064,9 @@ public class WorkflowSeeder
             DisplayName = "Completed",
             StepType = StepType.End,
             ConfigurationJson = """{"status": "resolved", "resolution_code": "Automated - Group Membership Change"}""",
-            PositionX = 850, PositionY = 200, SortOrder = 5,
+            PositionX = 850,
+            PositionY = 200,
+            SortOrder = 5,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1024,7 +1076,9 @@ public class WorkflowSeeder
             DisplayName = "Escalated",
             StepType = StepType.End,
             ConfigurationJson = """{"status": "pending", "resolution_code": "Escalated"}""",
-            PositionX = 600, PositionY = 400, SortOrder = 6,
+            PositionX = 600,
+            PositionY = 400,
+            SortOrder = 6,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1095,7 +1149,9 @@ public class WorkflowSeeder
             DisplayName = "Validate Permissions Request",
             StepType = StepType.Validate,
             ConfigurationJson = """{"checks": ["user_exists", "path_exists", "requester_authorized"]}""",
-            PositionX = 100, PositionY = 200, SortOrder = 1,
+            PositionX = 100,
+            PositionY = 200,
+            SortOrder = 1,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1105,7 +1161,9 @@ public class WorkflowSeeder
             DisplayName = "Set File Permissions",
             StepType = StepType.Execute,
             ConfigurationJson = """{"capability": "ntfs-permission-grant", "action_params": {"permission": "read"}, "param_mapping": {"username": "affected_user", "path": "target_resource", "ticket_number": "ticket_id"}}""",
-            PositionX = 350, PositionY = 200, SortOrder = 2,
+            PositionX = 350,
+            PositionY = 200,
+            SortOrder = 2,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1115,7 +1173,9 @@ public class WorkflowSeeder
             DisplayName = "Notify User",
             StepType = StepType.Notify,
             ConfigurationJson = """{"template": "file-permissions-success", "channel": "ticket-comment"}""",
-            PositionX = 600, PositionY = 200, SortOrder = 3,
+            PositionX = 600,
+            PositionY = 200,
+            SortOrder = 3,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1125,7 +1185,9 @@ public class WorkflowSeeder
             DisplayName = "Escalate",
             StepType = StepType.Escalate,
             ConfigurationJson = """{"targetGroup": "Level 2 Support", "preserveWorkNotes": true}""",
-            PositionX = 350, PositionY = 400, SortOrder = 4,
+            PositionX = 350,
+            PositionY = 400,
+            SortOrder = 4,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1135,7 +1197,9 @@ public class WorkflowSeeder
             DisplayName = "Completed",
             StepType = StepType.End,
             ConfigurationJson = """{"status": "resolved", "resolution_code": "Automated - File Permissions Change"}""",
-            PositionX = 850, PositionY = 200, SortOrder = 5,
+            PositionX = 850,
+            PositionY = 200,
+            SortOrder = 5,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1145,7 +1209,9 @@ public class WorkflowSeeder
             DisplayName = "Escalated",
             StepType = StepType.End,
             ConfigurationJson = """{"status": "pending", "resolution_code": "Escalated"}""",
-            PositionX = 600, PositionY = 400, SortOrder = 6,
+            PositionX = 600,
+            PositionY = 400,
+            SortOrder = 6,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1216,7 +1282,9 @@ public class WorkflowSeeder
             DisplayName = "Query User Info",
             StepType = StepType.Query,
             ConfigurationJson = """{"query_type": "ad_user", "store_as": "user_info"}""",
-            PositionX = 100, PositionY = 200, SortOrder = 1,
+            PositionX = 100,
+            PositionY = 200,
+            SortOrder = 1,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1226,7 +1294,9 @@ public class WorkflowSeeder
             DisplayName = "Classify Request",
             StepType = StepType.Classify,
             ConfigurationJson = """{"use_example_set": "software-install-examples", "extract_fields": ["software_name", "computer_name", "confidence"]}""",
-            PositionX = 300, PositionY = 200, SortOrder = 2,
+            PositionX = 300,
+            PositionY = 200,
+            SortOrder = 2,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1236,7 +1306,9 @@ public class WorkflowSeeder
             DisplayName = "Resolve Software",
             StepType = StepType.Classify,
             ConfigurationJson = """{"use_example_set": "approved-software-catalog", "extract_fields": ["matched_software", "install_command", "match_confidence"], "query_prompt": "Match the requested software '{{software_name}}' against the approved catalog. Return the best match or 'no_match' if not found."}""",
-            PositionX = 500, PositionY = 200, SortOrder = 3,
+            PositionX = 500,
+            PositionY = 200,
+            SortOrder = 3,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1246,7 +1318,9 @@ public class WorkflowSeeder
             DisplayName = "Clarify Software",
             StepType = StepType.Clarify,
             ConfigurationJson = """{"question_template": "I'd like to help install software for you. Could you please specify which software you need? Here are some options from our approved catalog:\n\n• Google Chrome\n• Mozilla Firefox\n• Visual Studio Code\n• 7-Zip\n• Notepad++\n• PuTTY\n• Adobe Acrobat Reader\n• VLC Media Player\n\nPlease let me know which one you'd like installed.", "set_ticket_state": "awaiting_info", "store_reply_as": "software_clarification"}""",
-            PositionX = 500, PositionY = 400, SortOrder = 4,
+            PositionX = 500,
+            PositionY = 400,
+            SortOrder = 4,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1256,7 +1330,9 @@ public class WorkflowSeeder
             DisplayName = "Resolve Computer",
             StepType = StepType.Classify,
             ConfigurationJson = """{"query_prompt": "Extract the computer name from the ticket. The user info shows: {{user_info}}. The ticket mentions: {{computer_name}}. If no computer name is provided, return 'unknown'.", "extract_fields": ["resolved_computer", "computer_confidence"]}""",
-            PositionX = 700, PositionY = 200, SortOrder = 5,
+            PositionX = 700,
+            PositionY = 200,
+            SortOrder = 5,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1266,7 +1342,9 @@ public class WorkflowSeeder
             DisplayName = "Clarify Computer",
             StepType = StepType.Clarify,
             ConfigurationJson = """{"question_template": "I can help install {{matched_software}} for you. Could you please provide the name of the computer where you'd like it installed? You can find your computer name by right-clicking 'This PC' and selecting 'Properties'.", "set_ticket_state": "awaiting_info", "store_reply_as": "computer_clarification"}""",
-            PositionX = 700, PositionY = 400, SortOrder = 6,
+            PositionX = 700,
+            PositionY = 400,
+            SortOrder = 6,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1276,7 +1354,9 @@ public class WorkflowSeeder
             DisplayName = "Lookup Computer",
             StepType = StepType.Query,
             ConfigurationJson = """{"query_type": "custom", "endpoint": "ad-computer-lookup", "params": {"computer_name": "{{resolved_computer}}"}, "store_as": "computer_info"}""",
-            PositionX = 900, PositionY = 200, SortOrder = 7,
+            PositionX = 900,
+            PositionY = 200,
+            SortOrder = 7,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1286,7 +1366,9 @@ public class WorkflowSeeder
             DisplayName = "Validate Install",
             StepType = StepType.Validate,
             ConfigurationJson = """{"checks": ["software_in_catalog", "computer_exists", "computer_reachable"]}""",
-            PositionX = 1100, PositionY = 200, SortOrder = 8,
+            PositionX = 1100,
+            PositionY = 200,
+            SortOrder = 8,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1296,7 +1378,9 @@ public class WorkflowSeeder
             DisplayName = "Approve Install",
             StepType = StepType.Approval,
             ConfigurationJson = """{"description_template": "Install {{matched_software}} on {{resolved_computer}} for {{affected_user}}. Command: {{install_command}}", "auto_approve_threshold": 0.95, "timeout_minutes": 60, "timeout_action": "escalate", "context_fields_to_display": ["matched_software", "resolved_computer", "affected_user", "install_command"]}""",
-            PositionX = 1300, PositionY = 200, SortOrder = 9,
+            PositionX = 1300,
+            PositionY = 200,
+            SortOrder = 9,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1306,7 +1390,9 @@ public class WorkflowSeeder
             DisplayName = "Execute Install",
             StepType = StepType.Execute,
             ConfigurationJson = """{"capability": "remote-software-install", "param_mapping": {"computer_name": "resolved_computer", "install_command": "install_command", "software_name": "matched_software", "ticket_number": "ticket_id"}}""",
-            PositionX = 1500, PositionY = 200, SortOrder = 10,
+            PositionX = 1500,
+            PositionY = 200,
+            SortOrder = 10,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1316,7 +1402,9 @@ public class WorkflowSeeder
             DisplayName = "Notify User",
             StepType = StepType.Notify,
             ConfigurationJson = """{"template": "software-install-success", "channel": "ticket-comment"}""",
-            PositionX = 1700, PositionY = 200, SortOrder = 11,
+            PositionX = 1700,
+            PositionY = 200,
+            SortOrder = 11,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1326,7 +1414,9 @@ public class WorkflowSeeder
             DisplayName = "Escalate",
             StepType = StepType.Escalate,
             ConfigurationJson = """{"targetGroup": "Level 2 Support", "preserveWorkNotes": true}""",
-            PositionX = 1100, PositionY = 500, SortOrder = 12,
+            PositionX = 1100,
+            PositionY = 500,
+            SortOrder = 12,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1336,7 +1426,9 @@ public class WorkflowSeeder
             DisplayName = "Completed",
             StepType = StepType.End,
             ConfigurationJson = """{"status": "resolved", "resolution_code": "Automated - Software Install"}""",
-            PositionX = 1900, PositionY = 200, SortOrder = 13,
+            PositionX = 1900,
+            PositionY = 200,
+            SortOrder = 13,
             WorkflowDefinitionId = workflow.Id
         };
 
@@ -1346,7 +1438,9 @@ public class WorkflowSeeder
             DisplayName = "Escalated",
             StepType = StepType.End,
             ConfigurationJson = """{"status": "pending", "resolution_code": "Escalated"}""",
-            PositionX = 1300, PositionY = 500, SortOrder = 14,
+            PositionX = 1300,
+            PositionY = 500,
+            SortOrder = 14,
             WorkflowDefinitionId = workflow.Id
         };
 

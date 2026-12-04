@@ -8,25 +8,25 @@ public class AuditEvent : BaseEntity
     public Guid? AgentId { get; set; }
     public AuditAction Action { get; set; }
     public string? CapabilityId { get; set; }
-    
+
     /// <summary>
     /// The user or service that performed the action
     /// </summary>
     public string? PerformedBy { get; set; }
-    
+
     /// <summary>
     /// Target of the action (username, group name, path, etc.)
     /// </summary>
     public string? TargetResource { get; set; }
-    
+
     /// <summary>
     /// Associated ticket number if applicable
     /// </summary>
     public string? TicketNumber { get; set; }
-    
+
     public bool Success { get; set; }
     public string? ErrorMessage { get; set; }
-    
+
     /// <summary>
     /// Additional details as JSON
     /// </summary>

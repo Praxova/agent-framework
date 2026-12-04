@@ -45,7 +45,7 @@ public class TlsCertificateProbeService : ITlsCertificateProbeService
     {
         X509Certificate2? serverCert = null;
         var chainCerts = new List<TlsCertificateInfo>();
-        bool certTrusted = false;
+        var certTrusted = false;
 
         try
         {

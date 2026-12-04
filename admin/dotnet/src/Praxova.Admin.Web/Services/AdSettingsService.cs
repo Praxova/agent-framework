@@ -173,7 +173,7 @@ public class AdSettingsService : IAdSettingsService
         // Resolve bind credentials
         var (bindDn, bindPassword) = await ResolveBindCredentialsAsync(config);
 
-        bool reachable = false;
+        var reachable = false;
         long latencyMs = 0;
         string? error = null;
 

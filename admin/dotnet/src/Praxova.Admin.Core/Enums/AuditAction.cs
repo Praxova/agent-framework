@@ -5,17 +5,17 @@ public enum AuditAction
     // Password operations
     PasswordReset,
     PasswordResetFailed,
-    
+
     // Group operations
     GroupMemberAdded,
     GroupMemberRemoved,
     GroupOperationFailed,
-    
+
     // File permission operations
     PermissionGranted,
     PermissionRevoked,
     PermissionOperationFailed,
-    
+
     // Admin operations
     ServiceAccountCreated,
     ServiceAccountUpdated,

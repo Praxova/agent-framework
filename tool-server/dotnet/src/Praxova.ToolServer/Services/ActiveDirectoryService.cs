@@ -378,8 +378,8 @@ public class ActiveDirectoryService : IActiveDirectoryService
                     var email = user.EmailAddress ?? "";
 
                     // Get department and title from DirectoryEntry
-                    string department = "";
-                    string title = "";
+                    var department = "";
+                    var title = "";
                     try
                     {
                         if (user.GetUnderlyingObject() is System.DirectoryServices.DirectoryEntry entry)
@@ -487,7 +487,7 @@ public class ActiveDirectoryService : IActiveDirectoryService
                     }
 
                     // Get member count
-                    int memberCount = 0;
+                    var memberCount = 0;
                     try
                     {
                         memberCount = group.Members.Count;
@@ -563,7 +563,7 @@ public class ActiveDirectoryService : IActiveDirectoryService
                     }
 
                     // Get member count
-                    int memberCount = 0;
+                    var memberCount = 0;
                     try
                     {
                         memberCount = group.Members.Count;

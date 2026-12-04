@@ -96,9 +96,9 @@ public class RemoteManagementService : IRemoteManagementService
         var (exitCode, stdout, stderr) = await RunPowerShellAsync(psScript);
 
         // Try to parse the JSON output from the script
-        bool success = exitCode == 0;
-        string? output = stdout;
-        string? errorOutput = stderr;
+        var success = exitCode == 0;
+        var output = stdout;
+        var errorOutput = stderr;
 
         if (!string.IsNullOrEmpty(stdout))
         {

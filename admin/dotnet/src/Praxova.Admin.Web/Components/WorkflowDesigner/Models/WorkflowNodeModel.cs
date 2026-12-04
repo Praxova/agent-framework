@@ -128,7 +128,7 @@ public class WorkflowNodeModel : NodeModel
     public int GetOutputIndex(PortModel port)
     {
         var keys = OutputPorts.Keys.ToList();
-        for (int i = 0; i < keys.Count; i++)
+        for (var i = 0; i < keys.Count; i++)
         {
             if (OutputPorts[keys[i]] == port) return i;
         }

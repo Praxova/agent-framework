@@ -776,14 +776,14 @@ static string GenerateSecurePassword(int length = 16)
     password[3] = special[bytes[3] % special.Length];
 
     // Fill rest randomly from all chars
-    for (int i = 4; i < length; i++)
+    for (var i = 4; i < length; i++)
         password[i] = allChars[bytes[i] % allChars.Length];
 
     // Shuffle using Fisher-Yates
     RandomNumberGenerator.Fill(bytes);
-    for (int i = length - 1; i > 0; i--)
+    for (var i = length - 1; i > 0; i--)
     {
-        int j = bytes[i] % (i + 1);
+        var j = bytes[i] % (i + 1);
         (password[i], password[j]) = (password[j], password[i]);
     }
 

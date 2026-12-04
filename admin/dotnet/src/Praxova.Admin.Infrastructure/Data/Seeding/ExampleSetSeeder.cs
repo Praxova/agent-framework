@@ -38,9 +38,12 @@ public class ExampleSetSeeder
 
         var exampleSet = new ExampleSet
         {
-            Name = setName, DisplayName = "Password Reset Examples",
+            Name = setName,
+            DisplayName = "Password Reset Examples",
             Description = "Examples for classifying password reset and account unlock requests",
-            TicketCategoryId = categories["password-reset"].Id, IsBuiltIn = true, IsActive = true
+            TicketCategoryId = categories["password-reset"].Id,
+            IsBuiltIn = true,
+            IsActive = true
         };
         var examples = new List<Example>
         {
@@ -62,9 +65,12 @@ public class ExampleSetSeeder
 
         var exampleSet = new ExampleSet
         {
-            Name = setName, DisplayName = "Group Access Examples",
+            Name = setName,
+            DisplayName = "Group Access Examples",
             Description = "Examples for classifying AD group membership requests",
-            TicketCategoryId = categories["group-membership"].Id, IsBuiltIn = true, IsActive = true
+            TicketCategoryId = categories["group-membership"].Id,
+            IsBuiltIn = true,
+            IsActive = true
         };
         var examples = new List<Example>
         {
@@ -99,9 +105,12 @@ public class ExampleSetSeeder
 
         var exampleSet = new ExampleSet
         {
-            Name = setName, DisplayName = "IT Dispatch Classification",
+            Name = setName,
+            DisplayName = "IT Dispatch Classification",
             Description = "Multi-type classification examples for the IT dispatcher workflow. Teaches LLM to classify tickets as password-reset, group-membership, file-permissions, or unknown.",
-            TicketCategoryId = categories["unknown"].Id, IsBuiltIn = true, IsActive = true
+            TicketCategoryId = categories["unknown"].Id,
+            IsBuiltIn = true,
+            IsActive = true
         };
         var examples = new List<Example>
         {
@@ -127,9 +136,12 @@ public class ExampleSetSeeder
 
         var exampleSet = new ExampleSet
         {
-            Name = setName, DisplayName = "Software Install Examples",
+            Name = setName,
+            DisplayName = "Software Install Examples",
             Description = "Examples for classifying software installation requests",
-            TicketCategoryId = categories["software-install"].Id, IsBuiltIn = true, IsActive = true
+            TicketCategoryId = categories["software-install"].Id,
+            IsBuiltIn = true,
+            IsActive = true
         };
         var examples = new List<Example>
         {
@@ -153,9 +165,12 @@ public class ExampleSetSeeder
 
         var exampleSet = new ExampleSet
         {
-            Name = setName, DisplayName = "Approved Software Catalog",
+            Name = setName,
+            DisplayName = "Approved Software Catalog",
             Description = "Catalog of approved software available for automated installation. Used by the software install workflow to validate and match software requests.",
-            TicketCategoryId = categories["software-install"].Id, IsBuiltIn = true, IsActive = true
+            TicketCategoryId = categories["software-install"].Id,
+            IsBuiltIn = true,
+            IsActive = true
         };
         var examples = new List<Example>
         {

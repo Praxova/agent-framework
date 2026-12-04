@@ -318,7 +318,7 @@ public static class ExampleSetEndpoints
             if (set is null)
                 return Results.NotFound(new { error = "ExampleSetNotFound" });
 
-            for (int i = 0; i < request.ExampleIds.Count; i++)
+            for (var i = 0; i < request.ExampleIds.Count; i++)
             {
                 var example = set.Examples.FirstOrDefault(e => e.Id == request.ExampleIds[i]);
                 if (example != null)
