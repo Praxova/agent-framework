@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Title: `$ARGUMENTS` (if empty, ask for one).
 
-1. Find the next number: list `docs/adr/` (match `[Aa][Dd][Rr]-0*NN` case-insensitively, take the highest NN, add 1). Today that is **020**. Numbers 007, 008 and 017 were never used; do not reuse them.
+1. Find the next number: list `docs/adr/` (match `[Aa][Dd][Rr]-0*NN` case-insensitively, take the highest NN, add 1). Numbers 007, 008 and 017 were never used; do not reuse them.
 2. Create `docs/adr/ADR-0NN-<kebab-title>.md` (uppercase `ADR`) using the format of ADR-011/013/014/015:
 
 ```

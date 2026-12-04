@@ -10,4 +10,4 @@ The agent is the **least-trusted component**. Source of truth: ADR-014 (PKI/mTLS
 6. **Human approval gates and audit are load-bearing.** Don't auto-approve, skip an `Approval` step, or drop the `ApprovalRequest` record; every capability call and secret access must produce an `AuditEvent` through `AuditChainService` (hash-chained: never edit rows or sequence/hash fields).
 7. **TLS everywhere** (portal 5001, llm 8443, tool server 8443, LDAPS 636). Plain HTTP only for the portal's bootstrap port 5000 and local health checks. Certificates come from the Praxova internal CA.
 8. **Destructive/outward actions need the user:** push, force-push, history rewrite, `tofu apply`, `packer build`, deploys, anything touching the live lab.
-9. Changes to rules 3–7 require an ADR (next: ADR-020) and a `security-reviewer` pass.
+9. Changes to rules 3–7 require an ADR (see `/new-adr` for the number) and a `security-reviewer` pass.

@@ -5,7 +5,7 @@ argument-hint: "<capability-id>"
 ---
 # Add a capability (e.g. `ad-group-add`)
 
-Capability ids are kebab-case names (`ad-password-reset`). **Read the ADRs/rules first** (`.claude/rules/security.md`, ADR-016): the agent reaches the tool server only via mTLS + a portal-issued operation token scoped to `capability + target + tool-server URL`. Adding a capability widens what the agent can do: confirm whether it needs an `Approval` step in the workflow, and consider an ADR (next: ADR-020) for anything destructive.
+Capability ids are kebab-case names (`ad-password-reset`). **Read the ADRs/rules first** (`.claude/rules/security.md`, ADR-016): the agent reaches the tool server only via mTLS + a portal-issued operation token scoped to `capability + target + tool-server URL`. Adding a capability widens what the agent can do: confirm whether it needs an `Approval` step in the workflow, and consider an ADR (see `/new-adr` for the number) for anything destructive.
 
 The wiring has **five places that must agree** (verified against `ad-password-reset`, `ad-group-add`, `ntfs-permission-grant`). Use an existing capability as the template and diff your result against it:
 

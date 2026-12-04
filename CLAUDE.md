@@ -52,7 +52,7 @@ Python tool server 66). Use the `/verify` skill to run everything. `make local-*
 ## Non-negotiable rules
 
 1. **ADR before code** for any architectural change (new component, trust boundary, data model, protocol).
-   Next number is **ADR-020** (`/new-adr <title>`). Existing: 005, 006, 009–016, 018, 019 (007, 008, 017 never existed).
+   Next number = highest in `docs/adr/` + 1, skipping the never-used 007, 008 and 017; use `/new-adr <title>`.
 2. **Never log or print secrets.** In C# wrap them in `SecretString` (`Praxova.Admin.Core/Security`); do not
    `ToString()`/interpolate raw secrets into logs, exceptions or API responses.
 3. **New credentials go through the secrets service** (`CredentialService` / ADR-015 envelope encryption), never
