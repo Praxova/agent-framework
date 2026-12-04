@@ -50,7 +50,7 @@ var fullCaPath = Path.Combine(builder.Environment.ContentRootPath, caRelativePat
 
 if (File.Exists(fullCaPath))
 {
-    praxovaCA = new X509Certificate2(fullCaPath);
+    praxovaCA = X509Certificate2.CreateFromPem(File.ReadAllText(fullCaPath));  // ca.pem: PEM, certificate only (CreateFromPemFile(path) would also look for a key)
     Log.Information("Praxova CA loaded for mTLS — thumbprint: {Thumbprint}",
         Convert.ToHexString(praxovaCA.GetCertHash(HashAlgorithmName.SHA256)));
 }
@@ -79,7 +79,7 @@ if (File.Exists(fullCertPath) && File.Exists(fullKeyPath))
             var pemCert = X509Certificate2.CreateFromPemFile(fullCertPath, fullKeyPath);
             // Re-export as PFX to persist the private key — CreateFromPemFile creates
             // an ephemeral key on Windows that SslStream/Kestrel cannot use for TLS.
-            var cert = new X509Certificate2(pemCert.Export(X509ContentType.Pfx));
+            var cert = X509CertificateLoader.LoadPkcs12(pemCert.Export(X509ContentType.Pfx), null);
 
             listenOptions.UseHttps(httpsOptions =>
             {

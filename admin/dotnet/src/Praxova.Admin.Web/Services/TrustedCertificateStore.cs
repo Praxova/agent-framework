@@ -64,7 +64,7 @@ public class TrustedCertificateStore : ITrustedCertificateStore
         X509Certificate2 cert;
         try
         {
-            cert = new X509Certificate2(
+            cert = X509CertificateLoader.LoadCertificate(
                 Convert.FromBase64String(ExtractBase64FromPem(pem)));
         }
         catch (Exception ex)
@@ -128,7 +128,7 @@ public class TrustedCertificateStore : ITrustedCertificateStore
             try
             {
                 var pem = File.ReadAllText(pemFile);
-                var cert = new X509Certificate2(
+                var cert = X509CertificateLoader.LoadCertificate(
                     Convert.FromBase64String(ExtractBase64FromPem(pem)));
 
                 var friendlyName = thumbprint[..16];

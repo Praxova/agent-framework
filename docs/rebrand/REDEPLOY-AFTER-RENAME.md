@@ -121,3 +121,6 @@ SELECT Id, Name, Provider, ConfigurationJson FROM ServiceAccounts WHERE Provider
 -- then, per row, set Provider='llm-llamacpp' and make ConfigurationJson contain base_url ending in /v1
 ```
 Verify the column names against your DB (`.schema ServiceAccounts`) first. There is no automatic migration, because Ollama rows may point at plain-HTTP servers that cannot simply be re-labelled.
+
+## 8. SYSLIB0057 cleanup (Cleanup D)
+Five obsolete `X509Certificate2` byte/path constructor calls were replaced (portal build 112 → 109 warnings, tool server 193 → 191; `new X509Certificate2(X509Certificate)` is not obsolete and was left alone). DER from a PEM body now uses `X509CertificateLoader.LoadCertificate` (`InternalPkiService`, `TrustedCertificateStore` ×2); the tool-server CA uses `X509Certificate2.CreateFromPem(File.ReadAllText(...))`; the PEM→PFX re-export for Kestrel uses `X509CertificateLoader.LoadPkcs12(bytes, null)` with default key-storage flags (same as before). **Verify on TOOL01 after installing the new MSI** that HTTPS on 8443 starts and an mTLS call succeeds (Windows key-storage behavior cannot be tested on Linux).

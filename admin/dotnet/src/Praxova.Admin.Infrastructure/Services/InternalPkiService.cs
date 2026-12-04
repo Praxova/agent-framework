@@ -177,7 +177,7 @@ public class InternalPkiService : IInternalPkiService
             }
 
             // Reconstruct X509Certificate2 with private key
-            var caCert = new X509Certificate2(
+            var caCert = X509CertificateLoader.LoadCertificate(
                 Convert.FromBase64String(ExtractBase64FromPem(caCertPem)));
 
             var caKey = RSA.Create();
