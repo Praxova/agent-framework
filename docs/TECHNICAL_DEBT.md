@@ -301,3 +301,43 @@ The capability is implemented on the tool server but is not registered in the po
 **Proper Fix:** decide whether the capability is wanted. If yes, wire it with `/add-capability` (portal provider, agent map, tests, docs; consider an `Approval` step). If not, remove the tool-server endpoint and map entry. Not fixed in Cleanup D.
 
 *Added: 2026-12-04*
+
+---
+
+## TD-013: AWS Bedrock LLM provider has no agent driver (LOW — WANTED, DEFERRED)
+
+**Location:** portal `Praxova.Admin.Infrastructure/Providers/BedrockProvider.cs` (`llm-bedrock`, registered but not selectable); no driver in `agent/src/agent/runtime/integrations/driver_factory.py`; not in `contracts/llm-provider-ids.json`.
+**Discovered:** 2026-12 in Cleanup D, which made the provider unselectable because the agent could not build a driver for it.
+
+**Problem:**
+The portal ships a Bedrock provider, but the agent has no Bedrock prompt driver, so a Bedrock LLM account cannot be used. Bedrock support is wanted (AWS-hosted Claude for customers who require it) but deferred.
+
+**Proper Fix:**
+1. Add a Bedrock driver to the runtime `driver_factory.py` (Griptape's Amazon Bedrock prompt driver, or the Anthropic SDK's Bedrock client) and the matching Griptape extra in the agent image.
+2. Decide the credential model with ADR-015 in mind: prefer IAM role / short-lived credentials over stored access keys; stored keys must go through the secrets service.
+3. Add `llm-bedrock` to `contracts/llm-provider-ids.json` so the .NET and Python contract tests enforce it, then make the provider selectable again.
+4. Update the user guide and DEPLOYMENT.md provider lists.
+
+*Added: 2026-12-05*
+
+---
+
+## TD-014: Workflow step settings that are read but never applied (MEDIUM)
+
+**Location:** `agent/src/agent/runtime/executors/` (found as ruff F841 unused locals in Cleanup D; F841 is currently not enforced in `ruff.toml`).
+**Discovered:** 2026-12 in Cleanup D.
+
+**Problem:**
+Several executors read a configuration value and then ignore it, so settings an operator configures in the workflow designer have no effect:
+
+| File | Value | Apparent intent | Impact |
+|---|---|---|---|
+| `approval.py` | `timeout_action` (default `escalate`) | What to do when an approval times out | Configured timeout behaviour is ignored; confirm what actually happens on timeout. |
+| `query.py` | `store_as` (default `query_result`) | Variable name the query result is stored under | Downstream steps that reference a custom name may not find the result. |
+| `validate.py` | `confidence` | Presumably a minimum-confidence check | A confidence gate an operator expects may not be enforced. Review with the approval/auto-approve logic, since this is close to a safety control. |
+| `classify.py` | `package_id` | Package ID derived from training examples | Never populated (a comment says "derive from notes"); software-install examples lack a package ID. |
+| `sub_workflow.py` | `child_result` | Return value of the child workflow | Probably intentional (status is read from shared-context flags, "Approach B"); remove the assignment or use it. |
+
+**Proper Fix:** for each row, either implement the behaviour (with tests that prove the setting changes the outcome) or remove the setting from the executor and the designer so operators can't configure something inert. Start with `approval.py` and `validate.py`, since they sit on the human-oversight path. Once all are resolved, enable F841 in `ruff.toml`. The other F841 hits in tests and scripts (`test_base_tool_mtls.py`, `test_ad_service.py`, `create_test_tickets.py`) are cleanup only.
+
+*Added: 2026-12-05*
