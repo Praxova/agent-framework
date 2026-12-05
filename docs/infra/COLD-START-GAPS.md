@@ -1,0 +1,51 @@
+# Cold-start deployment gaps
+
+<!-- Source: Prompt F cold-start readiness pass (2026-12-05), plus the WS2022 sysprep finding from planning. Work these down in the deployment phase. Delete items as they are fixed. -->
+
+**Goal:** a fresh Claude Code session with no context of this project (isolated config dir, fresh clone, a separate target environment, and only an operator inputs file) deploys the whole framework from the repo docs with no intervention.
+
+## Blockers
+
+1. **WS2022 template is never sysprepped.**
+   - The Packer build sets a temporary `build_ip` (default `10.0.0.250`), and `cleanup.ps1` says "Ready for sysprep", but no sysprep runs.
+   - Clones keep the build IP, while OpenTofu connects to `template_ip` (`10.0.0.90`), so a newcomer stalls at `dc01_setup`.
+   - It also probably gives duplicate machine SIDs across DC01 and TOOL01 clones. Verify on the live lab.
+   - Windows 11 already does this correctly: its sysprep answer file sets `.90`. Mirror that.
+2. **Tool-server portal settings are undocumented:** Portal URL, tool-server ID, API key (ADR-016 says it was removed; reconcile), SelfUrl, and the domain in `appsettings.json`. A newcomer cannot reach `adConnected: true`.
+3. **Tool-server artifact is ambiguous.**
+   - There are three install artifacts (zip, MSI, Setup EXE).
+   - The build process isn't documented: the Windows build host (build01) and WiX.
+   - It's unclear whether `install-service.ps1` ships in the zip.
+4. **No LDAPS certificate step for DC01.** Infra never creates `svc-praxova`, and the docs use three different names for that account.
+
+## Defaults tied to Alton's workstation or lab
+
+5. `/home/alton/...` paths remain in the DEV and WIN runbooks.
+6. `toolserver_msi_path` defaults to a path on Alton's workstation, and the plan fails if it's missing.
+7. Hardcoded values: `extra_hosts: tool01.montanifarms.com` in compose, the SelfUrl default, and the Makefile's `HOST=packer@10.0.0.51`.
+8. ISO filenames have no download source or checksum.
+
+## Ordering and checks
+
+9. After the API key is set, `llm` needs a restart too. DEPLOYMENT.md is fixed; the other docs still say only the agent.
+10. `make pull-model` needs `/opt/praxova` to exist, and only `make deploy` creates it.
+11. The `-target` flow needs placeholder passwords for unrelated ESXi, vCenter and Horizon variables.
+12. Verification is missing for:
+    - the image build;
+    - the model install;
+    - the browser CA trust import;
+    - service-account tests;
+    - the end-to-end ticket, whose success criteria are undefined.
+13. The mTLS agent-certificate bootstrap isn't described.
+14. Three deployment paths (manual, `make deploy`, OpenTofu bootstrap) are never reconciled. The GPU is described as both optional and required.
+15. The Packer and OpenTofu node-name defaults differ (`pve` vs `pia-dev`).
+16. Tool versions disagree across three docs.
+17. It's unverified whether password SSH works on clones, given `harden.sh` and the bootstrap's password connection. Moving to key auth is planned.
+
+## Also open
+
+- `make env-check` doesn't enforce the unseal passphrase (`REQUIRED_ENV_KEYS` is empty).
+- Can `docker compose` read `/etc/praxova/unseal.env` as non-root? The directory is root-only (mode 700).
+- ARCHITECTURE.md says the tool-server host is configured in the portal, but compose and the `appsettings.json` defaults hardcode it.
+- `pyyaml` is an unused dependency.
+- docker-bootstrap model upload: the OpenTofu `file` provisioner can't resume an interrupted copy. Key auth would allow rsync.
