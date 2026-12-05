@@ -69,6 +69,13 @@ entirely within your network and requires no external API calls.
 The LLM server expects a model file in GGUF format. You need to place this
 in the Docker volume before starting the stack.
 
+> **Working from the repository with the Praxova OpenTofu/Make tooling?** The model can be
+> provisioned for you from either a file you already have or a URL:
+> `make pull-model LLM_MODEL_PATH=~/models/model.gguf` (copied from your machine) or
+> `make pull-model LLM_MODEL_URL=https://…/model.gguf` (downloaded on the host); set exactly one.
+> The OpenTofu `docker-bootstrap` takes `llm_model_local_path` or `llm_model_url` (exactly one) and an
+> optional `llm_model_sha256`. The manual steps below do the same thing.
+
 ```bash
 # Create the volume if it does not exist yet
 docker volume create praxova-llm-models

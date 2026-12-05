@@ -45,7 +45,7 @@ Unchanged on purpose: WiX `UpgradeCode` (`84ACB1D3-9291-4DD4-9676-550584B7A4CD`)
 | Agent registrations / ServiceNow settings in the DB | **Yes** | Stored by name in the DB; agent names in compose are unchanged. |
 | Tool server config (`appsettings.json`, `certs/`) | **Yes** | Same install directory; back it up first anyway (see 3.3). |
 | Lab AD test objects named `Lucid*` | No | Re-run `env-setup/dc/Setup-TestEnvironment.ps1` (creates the `Praxova*` objects) and clean the old ones. |
-| Ollama/LLM volumes, model files | **Yes** | Unchanged names. |
+| LLM volumes, model files (`praxova-llm-models`, `praxova-llm-certs`) | **Yes** | Unchanged names. (The old `praxova-ollama-models` volume is unused; remove it when you no longer need a rollback.) |
 
 ## 3. Ordered redeploy
 
@@ -56,6 +56,7 @@ Do the **OpenTofu pre-flight (section 5)** before any `tofu apply`. Steps below 
 1. Back up: `docker run --rm -v praxova-admin-data:/d -v "$PWD":/b alpine tar czf /b/admin-data-pre-rebrand.tgz -C /d .`
 2. Update the repo on the host: `git fetch && git checkout <rebrand commit>` (or copy the new tree), then update `.env`: rename `LUCID_API_KEY` → `PRAXOVA_API_KEY` (same value) and any other `LUCID_*` variable you set.
 3. Build and load images as you normally do (`make` targets; this runbook does not build anything).
+   Then make sure the LLM volume has a GGUF model (section 9): `make pull-model LLM_MODEL_PATH=…` or `LLM_MODEL_URL=…`, or let the OpenTofu bootstrap do it.
 4. Carry the DB over with a **copy** (keeps rollback possible):
    `docker run --rm -v praxova-admin-data:/d alpine sh -c 'cp /d/lucid-admin.db /d/praxova-admin.db'` (also copy `lucid-admin.db-wal`/`-shm` if present, after stopping the portal).
 5. `docker compose down` (the network `lucid-net` is removed; `praxova-net` is created on `up`), then `docker compose up -d`.
@@ -79,7 +80,7 @@ The MSI keeps the same UpgradeCode, product install directory and service name, 
 
 ## 4. Rollback
 - Code: `git checkout pre-rebrand` (local tag, not pushed).
-- Images: previous image tars are in `build/artifacts/` (`praxova-admin-<sha>.tar`, `ollama-latest.tar`, ...); `docker load -i` the previous one.
+- Images: previous image tars are in `build/artifacts/` (`praxova-admin-<sha>.tar`, `praxova-llm-<sha>.tar`; older builds also have `ollama-latest.tar`); `docker load -i` the previous one.
 - DB: the old `lucid-admin.db` is still in the volume (step 3.1.4 copies rather than renames); restore the old `.env` variable names and compose file.
 - Tool server: the old MSI is `build/artifacts/LucidToolServer.Installer.msi`; uninstall the new product and reinstall it.
 
@@ -89,7 +90,7 @@ As of 2026-12-02 `tofu plan` (in `infra/opentofu` and `infra/opentofu/docker-boo
 
 1. **`on_boot` false → true on all 8 VMs, and `started` false → true on client01, client02, horizon_cs01 and tool01.** Applying would enable autostart everywhere and **power on VMs that are currently off**. Either edit the `.tf` (`on_boot = false`, `started = false`) to match reality, or accept the change deliberately.
 2. **docker01 `hostpci`.** The live VM uses a raw PCI device id `0000:09:00`; the `.tf` uses the resource mapping `nvidia`. Before applying, confirm in Proxmox (Datacenter → Resource Mappings → PCI) that a mapping named `nvidia` exists, covers the target node, and points at that same device. If not, docker01 loses its GPU or fails to start. Alternatively change the `.tf` to the raw id.
-3. **`null_resource.docker_bootstrap` in `docker-bootstrap/` is tainted** (an earlier apply failed partway). `tofu apply` would destroy and recreate it, re-running the bootstrap provisioners against docker01 (creating the admin API key, rewriting `PRAXOVA_API_KEY` in `.env`, etc.). Options: (a) re-run intentionally as part of this redeploy, after backing up `.env` and the portal DB; or (b) if the bootstrap is known to be complete, `tofu untaint null_resource.docker_bootstrap` so the plan is clean. Note the bootstrap script now writes `PRAXOVA_API_KEY`.
+3. **`null_resource.docker_bootstrap` in `docker-bootstrap/` is tainted** (an earlier apply failed partway) because the old script ran `docker compose exec ollama ollama pull`, and there is no `ollama` service any more (fixed in section 9; the replacement now needs a model source). `tofu apply` would destroy and recreate it, re-running the bootstrap provisioners against docker01 (creating the admin API key, rewriting `PRAXOVA_API_KEY` in `.env`, etc.). Options: (a) re-run intentionally as part of this redeploy, after backing up `.env` and the portal DB; or (b) if the bootstrap is known to be complete, `tofu untaint null_resource.docker_bootstrap` so the plan is clean. Note the bootstrap script now writes `PRAXOVA_API_KEY`.
 
 After resolving these, `tofu plan` should show no resource changes (output-text diffs are fine).
 
@@ -124,3 +125,18 @@ Verify the column names against your DB (`.schema ServiceAccounts`) first. There
 
 ## 8. SYSLIB0057 cleanup (Cleanup D)
 Five obsolete `X509Certificate2` byte/path constructor calls were replaced (portal build 112 → 109 warnings, tool server 193 → 191; `new X509Certificate2(X509Certificate)` is not obsolete and was left alone). DER from a PEM body now uses `X509CertificateLoader.LoadCertificate` (`InternalPkiService`, `TrustedCertificateStore` ×2); the tool-server CA uses `X509Certificate2.CreateFromPem(File.ReadAllText(...))`; the PEM→PFX re-export for Kestrel uses `X509CertificateLoader.LoadPkcs12(bytes, null)` with default key-storage flags (same as before). **Verify on TOOL01 after installing the new MSI** that HTTPS on 8443 starts and an mTLS call succeeds (Windows key-storage behavior cannot be tested on Linux).
+
+## 9. Ollama sweep (Prompt E): model provisioning and removed code
+
+- **`ollama_model` is gone** from `infra/opentofu/docker-bootstrap` (variables, env, outputs, examples). The bootstrap now provisions the GGUF model into the `praxova-llm-models` volume (`/models/model.gguf`) from **either**:
+  - `llm_model_local_path`: a file on the machine running `tofu` (`~` expanded), copied to docker01 with the ssh `file` provisioner. Recommended when you already have the model or rebuild often;
+  - `llm_model_url`: downloaded on docker01.
+
+  **Exactly one is required** (lifecycle preconditions fail the plan naming both variables; a missing local file fails too). `llm_model_sha256` is optional and verified on docker01 (mismatch fails the bootstrap). Triggers use the source string and sha only, never a hash of the model.
+- A copied file lands in `/var/tmp/praxova-model/` on docker01, then `scripts/provision-model.sh` moves it into the volume (skipped if the volume already has the file with the right sha256/size) and restarts the `llm` container if it installed a new file. The staging directory is deleted afterwards.
+- The upload resource re-runs only when its source, sha or `deployment_tag` changes. After rebuilding docker01 with unchanged variables, change `deployment_tag` or force both resources (`-replace=null_resource.llm_model_upload -replace=null_resource.docker_bootstrap`); otherwise the bootstrap fails at the model step with the file missing.
+- The bootstrap connection is password-based, so the file provisioner is used (not resumable). With key auth, `rsync --partial` would be faster for rebuilds; `make pull-model LLM_MODEL_PATH=…` already uses rsync over your SSH key.
+- **`make pull-model`** accepts exactly one of `LLM_MODEL_URL` / `LLM_MODEL_PATH` (plus optional `LLM_MODEL_SHA256`) and runs the same `scripts/provision-model.sh`.
+- The unused `ollama_ip` variable was removed from the root and `backup/` OpenTofu configs; if your real `terraform.tfvars` sets it, tofu prints an "undeclared variable" warning: delete the line. Likewise delete `ollama_model` from `docker-bootstrap/terraform.tfvars`.
+- Packer `ubuntu-docker-host`: no more `/opt/praxova/{ollama,…}` or `ollama-models` directories, and `rsync` is installed. Existing templates are unaffected.
+- The legacy `agent.pipeline`, `agent.main` and `agent.drivers` were deleted (the deployed agent runs `agent.runtime.cli`), together with `config/agent.yaml.example`, which no code read.

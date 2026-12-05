@@ -685,7 +685,7 @@ not the whole directory.
 Single agent per ServiceNow assignment group. Multiple agents are a v2.0
 deliverable, but in practice one agent on modest hardware handles
 thousands of tickets per day — the bottleneck is LLM throughput, which
-scales by swapping providers (local Ollama → external API) without code
+scales by swapping providers (local llama.cpp → external API) without code
 changes. Tool servers are stateless and horizontally scalable; the
 capability router picks one based on health.
 

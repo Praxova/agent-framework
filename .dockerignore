@@ -14,4 +14,3 @@ node_modules/
 **/obj/
 docker/certs/*.pem
 docker/certs/*.key
-ollama-models/

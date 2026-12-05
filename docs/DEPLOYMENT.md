@@ -31,7 +31,7 @@ For architecture background, see `docs/ARCHITECTURE.md`.
 |-----------|------------|
 | Docker host | Linux (Ubuntu 22.04+ recommended), 4 vCPU, 8 GB RAM, 40 GB disk |
 | Docker | Docker CE 24+ with Compose plugin |
-| GPU (optional) | NVIDIA GPU with 8 GB+ VRAM for local Ollama; required for llama3.1 8B |
+| GPU (optional) | NVIDIA GPU for the local llama.cpp server; VRAM must hold the GGUF model (about 6 GB for a 7–8B Q4 model, 8+ GB with the 8192-token context). Not needed with a cloud LLM provider |
 | Tool server | Windows Server 2022, domain-joined, 2 vCPU, 4 GB RAM |
 | Domain Controller | Windows Server 2016+, AD DS, DNS |
 | ServiceNow | Personal Developer Instance or licensed instance (Rome release or later) |
@@ -107,7 +107,7 @@ Answer these questions before starting the deployment:
 **Network connectivity:**
 - [ ] Can the Docker host reach the tool server (HTTPS, port 8443)?
 - [ ] Can the Docker host reach ServiceNow (HTTPS, port 443)?
-- [ ] Can the Docker host reach Ollama (if running on a separate host)?
+- [ ] If the LLM runs on a separate host, can the agent reach it over HTTPS (llama.cpp on port 8443)?
 - [ ] Can the tool server reach the DC (LDAPS, port 636)?
 - [ ] Is there a firewall between the Docker host and tool server? If so, open port 8443.
 
@@ -121,7 +121,7 @@ Answer these questions before starting the deployment:
 - [ ] Does your ServiceNow account have permission to read/write the `incident` table?
 
 **LLM:**
-- [ ] Local Ollama (GPU required) or cloud provider (OpenAI / Anthropic)?
+- [ ] Local llama.cpp (GPU required, provider `llm-llamacpp`) or cloud provider (OpenAI / Anthropic / Azure OpenAI)?
 - [ ] If local: does the Docker host have a compatible NVIDIA GPU?
 
 ---
@@ -132,7 +132,7 @@ Answer these questions before starting the deployment:
 
 ```bash
 git clone https://github.com/Praxova/agent-framework.git
-cd praxova-agent-framework
+cd agent-framework
 ```
 
 ### 3.2 Create the Environment File
@@ -173,21 +173,27 @@ docker compose build
 Building from source takes 5–10 minutes on first run (downloads base images, compiles .NET).
 Subsequent builds use the Docker layer cache and are much faster.
 
-### 3.4 Pull the LLM Model (local Ollama only)
+### 3.4 Provision the LLM Model (local llama.cpp only)
 
-If using local Ollama, pull the model before starting the stack so the agent doesn't time out
-waiting for the first download:
+The llama.cpp server (`llm` service) loads a GGUF file from `/models/model.gguf` in the
+`praxova-llm-models` volume. Put the model there before starting the stack. Skip this section
+if you use a cloud provider.
 
 ```bash
-# Start Ollama alone first
-docker compose up -d ollama
+# Copy a GGUF you already have (recommended; resumable, skipped if already on the host)
+make pull-model LLM_MODEL_PATH=~/models/model-Q4_K_M.gguf
 
-# Pull the model (this can take several minutes — llama3.1 is ~4.7 GB)
-docker compose exec ollama ollama pull llama3.1
+# ...or have the Docker host download it
+make pull-model LLM_MODEL_URL=https://huggingface.co/<org>/<repo>/resolve/main/<model>.gguf
 
-# Confirm the model is available
-docker compose exec ollama ollama list
+# Optional with either: verify the file
+make pull-model LLM_MODEL_PATH=... LLM_MODEL_SHA256=<64 hex chars>
 ```
+
+Set exactly one of `LLM_MODEL_URL` / `LLM_MODEL_PATH`. Both run `scripts/provision-model.sh` on the
+Docker host, which skips the transfer when the file is already there. If you bootstrap with
+OpenTofu (`infra/opentofu/docker-bootstrap`), set `llm_model_local_path` or `llm_model_url`
+(exactly one; `llm_model_sha256` optional) instead. See `docs/rebrand/REDEPLOY-AFTER-RENAME.md` §7.
 
 ---
 
@@ -219,10 +225,10 @@ Application started. Listening on: http://+:5000, https://+:5001
 
 ```bash
 curl -s http://localhost:5000/api/health/ | jq
-# Expected: { "status": "Healthy", "sealed": false }
+# Expected: { "status": "healthy", ..., "secretsStore": "unsealed" }
 ```
 
-If `"sealed": true` appears, the `PRAXOVA_UNSEAL_PASSPHRASE` environment variable was not set
+If `"secretsStore": "sealed"` appears, the `PRAXOVA_UNSEAL_PASSPHRASE` environment variable was not set
 or was wrong. Check your `.env` file and restart the portal:
 
 ```bash
@@ -302,7 +308,7 @@ Navigate to **Service Accounts → New**.
 
 Navigate to **Agents → New**.
 
-- Name: `helpdesk-agent` (must match `AGENT_NAME` in `.env`)
+- Name: `helpdesk-01` (must match `AGENT_NAME` in `docker-compose.yml`, which is hardcoded to `helpdesk-01`)
 - Display name: `Helpdesk Agent`
 - LLM provider: select the service account from 5.2
 - ServiceNow connection: select the service account from 5.3
@@ -312,7 +318,7 @@ Navigate to **Agents → New**.
 
 Navigate to **API Keys → New**.
 
-- Name: `helpdesk-agent`
+- Name: `helpdesk-01`
 - Role: `Agent`
 
 Copy the plaintext key — it is shown only once. Add it to `.env`:
@@ -343,12 +349,12 @@ Install and start the Windows Service:
 ```powershell
 cd "C:\Program Files\Praxova\ToolServer"
 
-# Install as a Windows Service (runs on port 8080/8443)
+# Install as a Windows Service (HTTP 8080 until certificates are provisioned, then HTTPS 8443)
 .\install-service.ps1
 
 # Or install manually:
 New-Service -Name "PraxovaToolServer" `
-  -BinaryPathName "$dest\PraxovaToolServer.exe" `
+  -BinaryPathName "$dest\Praxova.ToolServer.exe" `
   -DisplayName "Praxova Tool Server" `
   -StartupType Automatic `
   -Description "Praxova Agent Framework — AD and file system operations"
@@ -389,7 +395,7 @@ After successful provisioning:
 
 ```powershell
 Invoke-RestMethod -Uri "https://tool01.yourdomain.com:8443/api/v1/health"
-# Expected: { "status": "Healthy", "adConnected": true }
+# Expected: { "status": "healthy", ... }
 ```
 
 If `adConnected` is `false`, the tool server cannot reach the DC on port 636 — see the
@@ -435,21 +441,21 @@ Expected output:
 ```
 Praxova Agent Framework starting...
   Admin Portal: https://admin-portal:5001
-  Agent Name:   helpdesk-agent
+  Agent Name:   helpdesk-01
 Waiting for Admin Portal at http://admin-portal:5000...
 Admin Portal is healthy.
 Fetching portal CA trust bundle...
   Portal CA trusted (combined bundle at /tmp/combined-ca-bundle.pem)
 Starting agent...
 Loading agent configuration from https://admin-portal:5001/api/agents/...
-Agent 'helpdesk-agent' configuration loaded (LLM: llm-llamacpp, ServiceNow: servicenow-basic)
+Agent 'helpdesk-01' configuration loaded (LLM: llm-llamacpp, ServiceNow: servicenow-basic)
 Running in daemon mode. Polling every 30s.
 ```
 
-> **Note on SSL trust:** The CA trust line may instead say `WARNING: Could not fetch trust
-> bundle`. This is a known issue (portal redirect on the HTTP endpoint) — the shared volume
-> workaround in docker-compose.yml provides trust in that case. The agent will still connect
-> correctly. See `docs/infra/PRAXOVA-DEV-ENVIRONMENT-RUNBOOK.md` Known Issues for details.
+> **Note on SSL trust:** The agent fetches the portal CA over the HTTP bootstrap port (5000;
+> `/api/pki/trust-bundle` is exempt from the HTTPS redirect) and builds a combined bundle. If the
+> line says `WARNING: Could not fetch trust bundle`, the portal is not reachable on port 5000 or is
+> still sealed; check the portal logs. The log also prints Poll Interval, Heartbeat and Log Level lines.
 
 ---
 
@@ -550,16 +556,7 @@ If a sub-workflow fails and the dispatcher has no `outcome == 'failed'` transiti
 may be incorrectly marked resolved. Monitor the Audit Log for unexpected resolutions.
 
 **TD-008 — Ollama traffic is unencrypted (MEDIUM) — resolved: Ollama was replaced by llama.cpp over TLS and `llm-ollama` removed (see `docs/rebrand/REDEPLOY-AFTER-RENAME.md` §7)**  
-Ollama serves plain HTTP only. LLM inference traffic between the agent and Ollama is not
-encrypted. Acceptable when both containers are on the same isolated Docker network (the default),
-but must be addressed before deployment in high-security environments. Options: TLS-terminating
-reverse proxy (Nginx/Caddy sidecar), switch to llama.cpp server (supports TLS natively), or
-use a cloud LLM provider (OpenAI, Anthropic) which uses HTTPS.
-
-**SSL trust bootstrap workaround**  
-The agent's CA trust bootstrap relies on a shared Docker volume as a workaround for a portal
-redirect issue. This is transparent to normal operation but represents infrastructure coupling
-that will be removed in a future release.
+Resolved by switching to the llama.cpp server (native TLS, port 8443). Cloud providers use HTTPS.
 
 ---
 

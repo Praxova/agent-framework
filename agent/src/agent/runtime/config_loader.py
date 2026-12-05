@@ -216,7 +216,7 @@ class ConfigLoader:
             raise ConfigurationError("No LLM provider configured")
 
         if not self._export.llm_provider.credentials:
-            return {}  # Some providers (Ollama) don't need credentials
+            return {}  # Some providers (e.g. local llama.cpp) need no credentials
 
         return await self.resolve_credentials(
             self._export.llm_provider.credentials,

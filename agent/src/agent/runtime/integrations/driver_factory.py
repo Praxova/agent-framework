@@ -50,7 +50,7 @@ def resolve_credential(ref: CredentialReference) -> dict[str, str]:
         raise DriverFactoryError("Vault credential storage not yet implemented")
 
     elif ref.storage == "none":
-        # No credentials needed (e.g., local Ollama)
+        # No credentials needed (e.g., local llama.cpp)
         return {}
 
     else:

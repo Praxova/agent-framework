@@ -1937,8 +1937,8 @@ test-data/
 3. **Existing Setup-TestEnvironment.ps1**: Replace entirely with generator output,
    or keep as a quick-start and use generator for comprehensive data?
 
-4. **LLM for generation**: Claude (higher quality, API cost) or local Ollama (free,
-   lower quality)? Could use Claude for gold datasets and Ollama for bulk.
+4. **LLM for generation**: Claude (higher quality, API cost) or a local llama.cpp model (free,
+   lower quality)? Could use Claude for gold datasets and a local model for bulk.
 
 5. **Version control**: Ground truth datasets in git (small batches) or separate
    storage (large Phase 3+ datasets)?

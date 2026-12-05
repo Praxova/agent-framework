@@ -24,8 +24,8 @@ with supervised human approval gates.
 - ✅ **Secrets Encryption** — Envelope encryption (AES-256-GCM, Argon2id) for all stored
   credentials; database dump alone exposes nothing (ADR-015 Part A)
 - ✅ **Pluggable LLM Providers** — llama.cpp (local, default — ships with native
-  TLS via the Praxova internal CA), Ollama (local), OpenAI, Anthropic, Azure
-  OpenAI, AWS Bedrock — swap without code changes (ADR-006)
+  TLS via the Praxova internal CA), OpenAI, Anthropic, Azure OpenAI — swap
+  without code changes (ADR-006). Ollama and AWS Bedrock are not supported
 - ✅ **Pluggable Triggers** — ServiceNow queue polling and manual trigger for testing (ADR-011)
 - ✅ **Capability Routing** — Agent requests capabilities by name; portal resolves to tool
   server at runtime, decoupling agent logic from infrastructure (ADR-007)

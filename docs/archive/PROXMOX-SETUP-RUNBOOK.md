@@ -1,5 +1,11 @@
 # Proxmox Setup Runbook — Titan XP GPU + LXC Passthrough
 
+> **ARCHIVED (superseded).** This is the February 2026 plan: Linux services in LXC containers with an
+> Ollama LXC. The lab was built differently: Proxmox VMs managed by `infra/opentofu`, with the portal,
+> agent and llama.cpp LLM server as containers on the `docker01` VM (see
+> `docs/infra/PRAXOVA-DEV-ENVIRONMENT-RUNBOOK.md`). Ollama has been replaced by llama.cpp over TLS.
+> Kept for the GPU passthrough notes only; the Ollama steps below are historical.
+
 > **Hardware**: Threadripper 1950X / X399 / 96GB / 1TB NVMe / Titan XP (Pascal GP102)
 > **Target**: Proxmox VE 8.x with NVIDIA GPU accessible in LXC containers
 > **Date**: 2026-02-16

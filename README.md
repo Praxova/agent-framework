@@ -31,7 +31,7 @@ Built on the [Griptape](https://github.com/griptape-ai/griptape) agent framework
                                ▼                         ▼
                         ┌──────────────┐        ┌──────────────────┐
                         │  LLM Backend │        │   Tool Server    │
-                        │  (Ollama or  │        │  (.NET 10, Win,   │
+                        │  (llama.cpp or│        │  (.NET 10, Win,   │
                         │   Cloud API) │        │   domain-joined) │
                         └──────────────┘        └──────────────────┘
 ```
@@ -59,7 +59,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full system design details.
 
 **Flexible LLM support:**
 - Local deployment via llama.cpp server with native TLS — entirely on-premises, no data leaves your network
-- Cloud providers: OpenAI, Anthropic, Azure OpenAI, AWS Bedrock — swap without code changes
+- Cloud providers: OpenAI, Anthropic, Azure OpenAI — swap without code changes
 
 **Composable workflows:**
 - Visual workflow designer in the admin portal
@@ -76,7 +76,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for full system design details.
 - .NET 10 SDK (for tool server development)
 - Access to a ServiceNow instance (or PDI for development)
 - Windows domain-joined machine for the tool server (for AD operations)
-- Ollama (for local LLM) or API keys for a cloud provider
+- An NVIDIA GPU for the local llama.cpp LLM server (GGUF model, served over TLS), or API keys for a cloud provider (OpenAI, Anthropic, Azure OpenAI)
 
 ### Installation
 
@@ -90,7 +90,6 @@ cp .env.example .env
 # Edit .env with your settings
 
 # Copy and configure component settings
-cp config/agent.yaml.example config/agent.yaml
 cp config/servicenow.yaml.example config/servicenow.yaml
 cp config/tools.yaml.example config/tools.yaml
 
@@ -117,9 +116,6 @@ See [tool-server/dotnet/DEPLOYMENT.md](tool-server/dotnet/DEPLOYMENT.md) for ful
 cd agent
 pip install -e ".[dev]"
 
-# Set up ServiceNow PDI
-python env-setup/servicenow/setup_pdi.py
-
 # Set up test Domain Controller (PowerShell, run on DC)
 ./env-setup/dc/Setup-TestEnvironment.ps1
 
@@ -132,9 +128,11 @@ For local infrastructure provisioning (Proxmox/Packer/OpenTofu):
 ```bash
 cd infra/opentofu
 cp terraform.tfvars.example terraform.tfvars
-# Edit terraform.tfvars
-tofu apply
+# Edit terraform.tfvars, then review with `tofu plan`.
 ```
+
+The root config manages the whole lab (docker01, DC01, TOOL01, ESXi/Horizon, clients), so read
+`docs/rebrand/REDEPLOY-AFTER-RENAME.md` §5 (known drift) before any apply.
 
 See [docs/DEV-QUICKREF.md](docs/DEV-QUICKREF.md) for the full development quick reference.
 

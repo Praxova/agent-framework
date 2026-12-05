@@ -42,7 +42,7 @@ The Python agent now retrieves its complete configuration from the Admin Portal 
   },
   "llmProvider": {
     "serviceAccountId": "guid",
-    "serviceAccountName": "ollama-local",
+    "serviceAccountName": "llamacpp-local",
     "providerType": "llm-llamacpp",
     "accountType": "local",
     "config": {

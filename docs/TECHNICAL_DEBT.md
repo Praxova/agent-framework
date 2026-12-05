@@ -187,6 +187,8 @@ Cannot ship MVP. The first thing shown in training videos must be changing the d
 
 ## TD-008: Ollama Does Not Support TLS — LLM Inference Traffic Unencrypted (MEDIUM)
 
+**Status: RESOLVED.** Option 2 below was implemented: the stack uses the llama.cpp server over TLS (port 8443, Praxova internal CA) and `llm-ollama` was removed. The entry is kept as history.
+
 **Location:** Docker Compose `ollama` service, Admin Portal LLM service account configuration
 **Discovered:** 2026-02-15 during SSL migration for demo prep
 **Workaround:** Running Ollama on isolated Docker bridge network (`praxova-network`) with no external port exposure in production. Acceptable for demo; not for enterprise deployment.

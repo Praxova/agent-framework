@@ -13,8 +13,8 @@ One line per folder or document. Status is taken from each document's own status
 - [WINDOWS_CONTAINERS_PRIMER.md](WINDOWS_CONTAINERS_PRIMER.md): primer on Windows containers.
 - [MCP-INFRASTRUCTURE-ANALYSIS.md](MCP-INFRASTRUCTURE-ANALYSIS.md): MCP infrastructure research (research complete, 2026-02-16).
 - [TEST-DATA-STRATEGY.md](TEST-DATA-STRATEGY.md): test data strategy (planning, 2026-02-15).
-- [PROXMOX-LAB-LAYOUT.md](PROXMOX-LAB-LAYOUT.md): Proxmox lab layout (planning, 2026-02-15).
-- [PROXMOX-SETUP-RUNBOOK.md](PROXMOX-SETUP-RUNBOOK.md): Proxmox setup runbook (2026-02-16).
+- [archive/PROXMOX-LAB-LAYOUT.md](archive/PROXMOX-LAB-LAYOUT.md): archived Feb 2026 LXC/Ollama lab plan (superseded).
+- [archive/PROXMOX-SETUP-RUNBOOK.md](archive/PROXMOX-SETUP-RUNBOOK.md): archived Proxmox GPU-passthrough setup notes (Ollama LXC era).
 
 ## Architecture Decision Records ([adr/](adr/))
 

@@ -3,7 +3,7 @@
 **Scope:** Ubuntu Docker host (Packer template) → Container build pipeline → Deployed Praxova stack  
 **Last Updated:** 2026-02-21  
 **Infra Path:** `/home/alton/projects/praxova-agent-framework/`  
-**Related:** `infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md` (Windows DC + TOOL01)
+**Related:** `docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md` (Windows DC + TOOL01)
 
 ---
 
@@ -35,9 +35,9 @@
 │                 Ryzen 9 7950X · 128GB RAM · RTX 5080                 │
 │                                                                      │
 │  ┌─────────────────────┐  ┌──────────────────┐  ┌───────────────┐  │
-│  │  praxova-admin-portal│  │praxova-agent-    │  │praxova-ollama │  │
-│  │  ports 5000/5001     │  │helpdesk-01       │  │port 11434     │  │
-│  │  (Blazor + REST API) │  │(Python/Griptape) │  │(LLM server)   │  │
+│  │  praxova-admin-portal│  │praxova-agent-    │  │praxova-llm    │  │
+│  │  ports 5000/5001     │  │helpdesk-01       │  │port 8443 (TLS)│  │
+│  │  (Blazor + REST API) │  │(Python/Griptape) │  │(llama.cpp)    │  │
 │  └─────────────────────┘  └──────────────────┘  └───────────────┘  │
 │                    All on praxova-net (praxova-network)                │
 └──────────────────────────────────────────────────────────────────────┘
@@ -232,18 +232,18 @@ scripts/build-containers.sh
 # Build with explicit tag
 scripts/build-containers.sh v1.2.0
 
-# Skip saving ollama tarball (it's ~3GB and rarely changes)
-scripts/build-containers.sh --skip-ollama
+# Skip building the LLM server image (large CUDA build; rarely changes)
+scripts/build-containers.sh --skip-llm
 ```
 
 **What the script does:**
 1. Builds `praxova-admin:latest` and `praxova-admin:<tag>` from `admin/dotnet/Dockerfile`
 2. Builds `praxova-agent:latest` and `praxova-agent:<tag>` from `agent/Dockerfile`
-3. Pulls `ollama/ollama:latest` (unless skipped or tarball already cached)
+3. Builds `praxova-llm:latest` (llama.cpp server with TLS) from `docker/llama-server/` (unless `--skip-llm`)
 4. Saves all images as tarballs in `build/artifacts/`:
    - `praxova-admin-<tag>.tar`
    - `praxova-agent-<tag>.tar`
-   - `ollama-latest.tar` (cached; only re-saved if missing)
+   - `praxova-llm-<tag>.tar` (skipped if already present)
 5. Prints artifact summary with sizes and SHA256 hashes
 
 **Quick local rebuild (no tarballs):**
@@ -274,7 +274,9 @@ docker restart praxova-agent-helpdesk-01
 # Stop everything
 docker compose down
 
-# Full reset (wipes database, certs, PKI — see Nuke section)
+# Full reset (wipes database, certs, PKI — see Nuke section).
+# WARNING: -v also deletes praxova-llm-models (the multi-GB GGUF) and praxova-llm-certs.
+# To keep the model, remove only the admin volumes instead (see Nuke section).
 docker compose down -v
 ```
 
@@ -296,11 +298,11 @@ Use this to test deployments on the dedicated Ubuntu Docker host with GPU passth
 ```bash
 cd ~/projects/praxova-agent-framework
 
-# Full deploy (all three services)
+# Full deploy (portal, agent, LLM server)
 scripts/deploy-containers.sh packer@10.0.0.51 <TAG>
 
-# Skip ollama if already deployed and model not changed
-scripts/deploy-containers.sh --skip-ollama packer@10.0.0.51 <TAG>
+# Skip the LLM image if already deployed
+scripts/deploy-containers.sh --skip-llm packer@10.0.0.51 <TAG>
 
 # Use a custom .env file
 scripts/deploy-containers.sh packer@10.0.0.51 <TAG> /path/to/other.env
@@ -332,8 +334,9 @@ TAG=$(git describe --tags --always)
 # Step 2: Deploy to VM 110
 scripts/deploy-containers.sh packer@10.0.0.51 ${TAG}
 
-# Step 3: Wait for portal to show healthy, then pull the LLM model
-ssh packer@10.0.0.51 "cd /opt/praxova && docker compose exec ollama ollama pull llama3.1"
+# Step 3: Wait for portal to show healthy, then provision the GGUF model (exactly one of these)
+make pull-model LLM_MODEL_PATH=~/models/model-Q4_K_M.gguf      # copied from this machine
+# make pull-model LLM_MODEL_URL=https://huggingface.co/<org>/<repo>/resolve/main/<model>.gguf   # downloaded on the host
 
 # Step 4: Create API key in portal UI
 # Visit https://10.0.0.51:5001 (skip TLS warning or import CA)
@@ -341,7 +344,7 @@ ssh packer@10.0.0.51 "cd /opt/praxova && docker compose exec ollama ollama pull 
 
 # Step 5: Add API key to .env and redeploy agent
 echo "PRAXOVA_API_KEY=prx_xxxxxxxxxxxxxxxx" >> .env
-scripts/deploy-containers.sh --skip-ollama packer@10.0.0.51 ${TAG}
+scripts/deploy-containers.sh --skip-llm packer@10.0.0.51 ${TAG}
 ```
 
 ---
@@ -376,7 +379,7 @@ SERVICENOW_PASSWORD=<your-sn-password>
 |---------|---------------|-------|-------|-------|
 | Admin Portal | praxova-admin-portal | praxova-admin:latest | 5000 (HTTP), 5001 (HTTPS) | Blazor Server + REST API |
 | Helpdesk Agent | praxova-agent-helpdesk-01 | praxova-agent:latest | — | Python/Griptape, polls portal |
-| Ollama | praxova-ollama | ollama/ollama:latest | 11434 | LLM inference, GPU-enabled |
+| LLM server | praxova-llm | praxova-llm:latest | 8443 (TLS) | llama.cpp server, GPU-enabled, OpenAI-compatible API under `/v1` |
 
 ### Volumes
 
@@ -384,13 +387,14 @@ SERVICENOW_PASSWORD=<your-sn-password>
 |--------|------|---------|
 | admin-data | praxova-admin-data | SQLite DB, certs (incl. CA), seal keys |
 | admin-logs | praxova-admin-logs | Portal log files |
-| ollama-models | praxova-ollama-models | Downloaded LLM model files |
+| llm-models | praxova-llm-models | GGUF model (`/models/model.gguf`) |
+| llm-certs | praxova-llm-certs | LLM server TLS certificate (issued by the portal CA) |
 
 The `admin-data` volume is critical — it contains the auto-generated internal CA certificate. The agent reads the CA from this shared volume as the SSL trust bootstrap workaround (see Known Issues).
 
 ### Network
 
-All three services are on `praxova-network` (bridge driver). The agent reaches the portal at `http://admin-portal:5000` (bootstrap/health) and `https://admin-portal:5001` (runtime). Ollama is at `http://ollama:11434`.
+All services are on `praxova-network` (bridge driver). The agent reaches the portal at `http://admin-portal:5000` (bootstrap/health) and `https://admin-portal:5001` (runtime). The LLM server is at `https://llm:8443/v1`.
 
 ---
 
@@ -424,7 +428,7 @@ nvidia-smi
 
 ### Docker GPU Access
 
-The NVIDIA Container Toolkit is installed in the template. Docker's `daemon.json` is configured to use the NVIDIA runtime. The `docker-compose.yml` requests GPU access for Ollama:
+The NVIDIA Container Toolkit is installed in the template. Docker's `daemon.json` is configured to use the NVIDIA runtime. The `docker-compose.yml` requests GPU access for the `llm` service:
 
 ```yaml
 deploy:
@@ -444,50 +448,13 @@ No additional configuration needed on the VM — it works automatically when the
 
 ### SSL Certificate Trust Bootstrap
 
-**Status:** Partially implemented. Entrypoint logic is correct; portal-side redirect fix pending.
-
-**Intended mechanism:** The agent uses two separate portal URLs:
-- `ADMIN_PORTAL_BOOTSTRAP_URL` — HTTP, used only during startup to fetch the CA and check health
-- `ADMIN_PORTAL_URL` — HTTPS, used for all runtime API calls
-
-At startup, `docker-entrypoint.sh` fetches `${ADMIN_PORTAL_BOOTSTRAP_URL}/api/pki/trust-bundle`
-over plain HTTP, validates the PEM response, combines it with the system CA bundle, then sets
-`SSL_CERT_FILE` and `REQUESTS_CA_BUNDLE` to the combined bundle before launching the agent
-process. This is the correct architecture — no shared volumes, no tight coupling between containers.
-
-**Current gap:** The portal's HTTP→HTTPS redirect middleware fires before the
-`/api/pki/trust-bundle` endpoint can serve its response. The entrypoint receives a 301/307
-redirect, the curl fetch fails, and the script emits a warning and continues. The HTTPS
-runtime calls then fail because the portal's CA is not trusted.
-
-**Active workaround (in docker-compose.yml):**
-
-```yaml
-# Agent service environment — TEMPORARY, remove when portal fix is applied
-SSL_CERT_FILE: /portal-data/certs/ca.pem
-REQUESTS_CA_BUNDLE: /portal-data/certs/ca.pem
-volumes:
-  - admin-data:/portal-data:ro
-```
-
-The shared volume works reliably but is an infrastructure-layer coupling that should not be
-permanent. The correct fix is a one-line change in the portal's ASP.NET middleware pipeline:
-exempt `/api/pki/trust-bundle` from the HTTPS redirect. Once done, remove the three lines
-above from docker-compose.yml.
-
-**Required portal fix:** In `Praxova.Admin.Web/Program.cs`, exclude the trust-bundle endpoint
-from `UseHttpsRedirection()`:
-
-```csharp
-// Before UseHttpsRedirection, exclude the bootstrap endpoint:
-app.UseWhen(
-    ctx => !ctx.Request.Path.StartsWithSegments("/api/pki/trust-bundle"),
-    branch => branch.UseHttpsRedirection()
-);
-```
-
-After applying this fix, the entrypoint fetch will succeed and the shared volume workaround
-can be removed from docker-compose.yml.
+**Status:** Resolved. The agent uses two portal URLs: `ADMIN_PORTAL_BOOTSTRAP_URL` (HTTP 5000,
+startup only) and `ADMIN_PORTAL_URL` (HTTPS 5001, runtime). At startup `agent/docker-entrypoint.sh`
+fetches `${ADMIN_PORTAL_BOOTSTRAP_URL}/api/pki/trust-bundle`, validates the PEM, combines it with the
+system CA bundle and sets `SSL_CERT_FILE` / `REQUESTS_CA_BUNDLE` to the combined bundle. The portal
+exempts that endpoint from the HTTPS redirect (`Program.cs`), and there is no shared-volume workaround
+in `docker-compose.yml` any more. If the fetch fails the entrypoint warns and the HTTPS calls then
+fail; check that the portal is healthy and unsealed on port 5000.
 
 ### Docker Group on Template Clones
 
@@ -511,21 +478,22 @@ curl -s http://localhost:5000/api/health/ | jq          # HTTP (workstation)
 curl -sk https://localhost:5001/api/health/ | jq        # HTTPS (workstation)
 curl -s http://10.0.0.51:5000/api/health/ | jq         # HTTP (VM 110)
 
-# ── Ollama ─────────────────────────────────────────────────────
-curl -s http://localhost:11434/api/tags | jq '.models[].name'
+# ── LLM server (llama.cpp, TLS) ────────────────────────────────
+curl -sk https://localhost:8443/health
+curl -sk https://localhost:8443/v1/models | jq '.data[].id'
 
 # ── Container status ───────────────────────────────────────────
 docker compose ps
 docker compose logs -f admin-portal
 docker compose logs -f agent-helpdesk-01
-docker compose logs -f ollama
+docker compose logs -f llm
 
-# ── GPU from inside container (workstation - local ollama) ──────
-docker compose exec ollama nvidia-smi
+# ── GPU from inside container (workstation) ─────────────────────
+docker compose exec llm nvidia-smi
 
 # ── GPU from VM 110 ────────────────────────────────────────────
 ssh packer@10.0.0.51 "nvidia-smi"
-ssh packer@10.0.0.51 "cd /opt/praxova && docker compose exec ollama nvidia-smi"
+ssh packer@10.0.0.51 "cd /opt/praxova && docker compose exec llm nvidia-smi"
 ```
 
 ---
@@ -556,7 +524,7 @@ After a full reset you must:
 - Re-generate the agent API key and update `.env`
 - Re-provision tool server TLS cert (old CA is gone)
 
-Ollama models are in a separate volume (`praxova-ollama-models`) and are NOT affected by the reset.
+The model is in a separate volume (`praxova-llm-models`) and is NOT affected by the reset.
 
 ### Nuke the Docker Host VM (VM 110)
 
@@ -618,7 +586,7 @@ packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .
 
 | File | Purpose |
 |------|---------|
-| `docker-compose.yml` | Production stack (three services, named volumes, GPU config) |
+| `docker-compose.yml` | Production stack (portal, agent, LLM server; `cert` profile adds cert-agent-01 and cert-tool-server; named volumes, GPU config) |
 | `docker-compose.override.yml` | Dev overrides (source mounts, DEBUG logging) — auto-applied locally |
 
 ### Build Artifacts (`build/artifacts/`)
@@ -627,7 +595,7 @@ packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .
 |------|---------|-------|
 | `praxova-admin-<tag>.tar` | Admin portal image tarball | ~500MB, rebuilt each release |
 | `praxova-agent-<tag>.tar` | Agent image tarball | ~300MB, rebuilt each release |
-| `ollama-latest.tar` | Ollama image tarball | ~3GB, cached (rebuilt only if missing) |
+| `praxova-llm-<tag>.tar` | LLM server image tarball | multi-GB (CUDA), skipped if already present |
 
 ---
 
@@ -672,16 +640,16 @@ packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .
 - The packer user isn't in the docker group. Fix: `sudo usermod -aG docker packer`, then log out and back in.
 
 **Agent shows SSL certificate errors**
-- The shared volume workaround depends on the admin-data volume being mounted and the portal having generated its CA. Check that the portal is healthy before the agent starts.
-- Verify the CA file exists: `docker compose exec agent-helpdesk-01 ls /portal-data/certs/`
-- If the file is missing, the portal hasn't initialized PKI yet. Wait for it to be healthy and restart the agent.
+- The agent fetches the CA from `http://admin-portal:5000/api/pki/trust-bundle` at startup. Check that the portal is healthy and unsealed, then restart the agent: `docker compose restart agent-helpdesk-01`.
+- Check the agent log for `Portal CA trusted` (see `docker compose logs agent-helpdesk-01`).
 
 **`deploy-containers.sh` fails health check**
 - Check portal logs: `ssh packer@10.0.0.51 "cd /opt/praxova && docker compose logs --tail=50 admin-portal"`
 - Check that the `.env` file was transferred and has correct permissions (`chmod 600`).
 - Increase the health check wait time in the script if the host is slow to initialize.
 
-**Ollama container exits immediately**
+**LLM container exits immediately or is unhealthy**
+- No model yet: `/models/model.gguf` must exist (see `make pull-model`).
 - The GPU is not attached to the VM. Verify with `nvidia-smi` inside the VM (not inside the container). If that fails too, check vfio-pci binding on Proxmox host.
 - If `nvidia-smi` works in the VM but fails inside the container, verify `daemon.json` has the NVIDIA runtime configured: `cat /etc/docker/daemon.json`
 
@@ -693,16 +661,13 @@ packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .
 ## Design Decisions
 
 **Why tarballs instead of a registry?**
-The pipeline saves images as `.tar` files and transfers them via rsync instead of pushing to a container registry. For a single-developer lab environment this eliminates the need to manage a registry service. rsync provides progress reporting and resume capability for the large Ollama image. The tradeoff is that the `build/artifacts/` directory grows if old tags aren't cleaned up.
+The pipeline saves images as `.tar` files and transfers them via rsync instead of pushing to a container registry. For a single-developer lab environment this eliminates the need to manage a registry service. rsync provides progress reporting and resume capability for the large LLM server image. The tradeoff is that the `build/artifacts/` directory grows if old tags aren't cleaned up.
 
 **Why rsync instead of `docker save | ssh | docker load`?**
-The Ollama image is ~3GB. rsync's `--append` and block-level delta detection means interrupted transfers resume from where they left off. Piping through SSH has no resume capability and would restart from zero on any interruption.
+The LLM server image is several GB. rsync's `--append` and block-level delta detection means interrupted transfers resume from where they left off. Piping through SSH has no resume capability and would restart from zero on any interruption.
 
-**Why a shared volume for SSL trust instead of the HTTP bootstrap endpoint?**
-The portal's HTTP→HTTPS redirect fires before the `/api/pki/trust-bundle` endpoint can serve
-its response. The shared volume is a reliable workaround until the portal exempts that endpoint
-from redirect middleware. See Known Issues section for the required portal fix and the exact
-workaround lines in docker-compose.yml to remove once it's resolved.
+**Why fetch the CA over HTTP at startup instead of a shared volume?**
+The CA is public material and the trust bundle is validated as PEM before use. Fetching it from the portal's HTTP bootstrap port keeps containers decoupled (no shared volumes) and works for agents on other hosts.
 
 **Why build on the workstation, not on the Docker host VM?**
 The workstation has significantly more CPU/RAM, faster storage, and the full development toolchain. The VM exists purely as a test target for validating GPU passthrough and deployment scripts. Building on the workstation keeps build times fast and avoids network dependency during development.

@@ -4,6 +4,16 @@
 **Last Updated:** 2026-02-21  
 **Infra Path:** `/home/alton/projects/praxova-agent-framework/infra/`
 
+
+> **Caution (read before any apply or destroy):** the root `infra/opentofu` config now manages the
+> whole lab (docker01 with the GPU, DC01, TOOL01, client VMs, ESXi/Horizon), not only DC01/TOOL01.
+> A bare `tofu destroy` or `tofu apply -auto-approve` as shown below affects every VM, and the plan
+> has known pre-existing drift (`docs/rebrand/REDEPLOY-AFTER-RENAME.md` §5). Use `tofu plan` first
+> and `-target=` for single VMs. Several variables (passwords, SSH keys) have no default, so the
+> "other variables have sensible defaults" statement below is out of date.
+> Template build IP: the Windows template builds at `10.0.0.250` (`variables.pkr.hcl`); `10.0.0.90`
+> is the temporary static IP of freshly cloned VMs (OpenTofu `template_ip`).
+
 ---
 
 ## Architecture Overview
@@ -400,11 +410,9 @@ Total time: ~15-20 minutes.
 | File | Purpose |
 |------|---------|
 | `windows-server-2022.pkr.hcl` | Main Packer template (uses pre-built ISO, includes Windows Update) |
-| `ws2022-template.pkr.hcl` | Alternate template (inline `cd_files` for autounattend) |
 | `variables.pkr.hcl` | Variable declarations with defaults |
 | `credentials.auto.pkrvars.hcl` | Secrets — auto-loaded, gitignored |
-| `ws2022.pkrvars.hcl` | Additional variable overrides |
-| `autounattend.xml` | Windows unattended install answer file |
+| `autounattend.pkrtpl.xml` | Windows unattended install answer file |
 | `sysprep-unattend.xml` | Sysprep generalization answer file (sets static IP + WinRM for post-clone boot) |
 | `build-answer-iso.sh` | Builds and uploads the autounattend ISO to Proxmox |
 | `scripts/install-virtio.ps1` | Installs VirtIO drivers + QEMU Guest Agent (uses guest-tools installer) |
@@ -436,7 +444,7 @@ Total time: ~15-20 minutes.
 | Build IP | 10.0.0.90 | — | Temporary IP for clones during setup |
 | DC01 | 10.0.0.200 | 200 | Domain Controller (AD DS + DNS) |
 | TOOL01 | 10.0.0.201 | 201 | Domain member server |
-| Ollama | 10.0.0.100 | TBD | LLM service (container) |
+| LLM server (llama.cpp) | docker01, 10.0.0.51 | — | LLM service (container `praxova-llm`, TLS 8443) |
 | Admin Portal | 10.0.0.101 | TBD | Web admin UI (container) |
 | Praxova agent | 10.0.0.102 | TBD | Helpdesk agent (container) |
 
