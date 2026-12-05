@@ -47,10 +47,23 @@ variable "agent_display_name" {
   default     = "Helpdesk Agent"
 }
 
-variable "ollama_model" {
-  description = "Ollama model to pre-pull during bootstrap"
+# ── LLM model (exactly one of url / local path) ─────────────────
+variable "llm_model_url" {
+  description = "GGUF model URL; docker01 downloads it into the LLM volume. Set this OR llm_model_local_path."
   type        = string
-  default     = "llama3.1"
+  default     = null
+}
+
+variable "llm_model_local_path" {
+  description = "GGUF model file on the machine running tofu (\"~\" is expanded); copied to docker01. Set this OR llm_model_url."
+  type        = string
+  default     = null
+}
+
+variable "llm_model_sha256" {
+  description = "Optional sha256 of the GGUF; verified on docker01 after transfer/download (mismatch fails)."
+  type        = string
+  default     = null
 }
 
 # ── Stack Paths ─────────────────────────────────────────────────

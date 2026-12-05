@@ -8,7 +8,7 @@
 #
 # Sequence:
 #   1. Wait for portal health
-#   2. Pull Ollama model
+#   2. Provision GGUF model (URL download or uploaded file)
 #   3. Authenticate → JWT
 #   4. Ensure agent entity exists (create if 404)
 #   5. Create API key for agent
@@ -45,7 +45,7 @@ require_cmd docker
 log "═══════════════════════════════════════════════════════════════"
 log "  Praxova Bootstrap"
 log "  Agent : ${AGENT_NAME}"
-log "  Model : ${OLLAMA_MODEL}"
+log "  Model : ${MODEL_STAGED:-$MODEL_URL}"
 log "  Stack : ${STACK_DIR}"
 log "═══════════════════════════════════════════════════════════════"
 
@@ -66,16 +66,26 @@ for i in $(seq 1 $ATTEMPTS); do
   sleep 10
 done
 
-# ── Step 2: Pull Ollama model ────────────────────────────────────
-log "Pulling Ollama model: ${OLLAMA_MODEL}"
-log "  (First pull downloads several GB — this may take a while)"
-cd "${STACK_DIR}"
-if docker compose exec -T ollama ollama list 2>/dev/null | grep -q "^${OLLAMA_MODEL}"; then
-  log "  Model already present, skipping pull"
+# ── Step 2: Provision GGUF model ─────────────────────────────────
+# Shared with `make pull-model`; idempotent (skips if the right file is there).
+log "Provisioning LLM model into the praxova-llm-models volume"
+PROVISION="/tmp/praxova-provision-model.sh"
+[[ -f "$PROVISION" ]] || { log "ERROR: missing $PROVISION"; exit 1; }
+PROVISION_OUT=$(MODEL_URL="${MODEL_URL:-}" MODEL_STAGED="${MODEL_STAGED:-}" \
+  MODEL_SHA256="${MODEL_SHA256:-}" STACK_DIR="${STACK_DIR}" bash "$PROVISION" | tee /dev/stderr) || {
+  log "ERROR: model provisioning failed"
+  exit 1
+}
+if grep -q "^RESULT=installed" <<<"$PROVISION_OUT"; then
+  log "  Model installed; restarting LLM server to load it"
+  (cd "${STACK_DIR}" && docker compose restart llm)
 else
-  docker compose exec -T ollama ollama pull "${OLLAMA_MODEL}"
-  log "  Model pull complete"
+  log "  Model already present"
 fi
+if [[ -n "${MODEL_STAGED:-}" ]]; then
+  rm -rf "$(dirname "$MODEL_STAGED")"
+fi
+cd "${STACK_DIR}"
 
 # ── Step 3: Authenticate → JWT ───────────────────────────────────
 log "Authenticating to portal as '${PORTAL_ADMIN_USER}'..."
@@ -210,7 +220,7 @@ fi
 # ── Step 9: Cleanup ──────────────────────────────────────────────
 log "Cleaning up sensitive bootstrap config..."
 rm -f /tmp/praxova-bootstrap.env
-rm -f /tmp/praxova-bootstrap.sh
+rm -f /tmp/praxova-bootstrap.sh /tmp/praxova-provision-model.sh
 
 log "═══════════════════════════════════════════════════════════════"
 log "  Bootstrap complete!"

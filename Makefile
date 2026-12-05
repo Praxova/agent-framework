@@ -33,8 +33,10 @@ ENV_EXAMPLE   := $(PROJECT_DIR)/.env.example
 # ── Required .env keys (checked before every deploy) ─────────────────────────
 REQUIRED_ENV_KEYS :=
 
-# ── LLM model URL (GGUF download URL, required for make pull-model) ─────────
+# ── LLM model source for make pull-model: exactly one of URL or local path ──
 LLM_MODEL_URL ?=
+LLM_MODEL_PATH ?=
+LLM_MODEL_SHA256 ?=
 
 # ── Colour helpers ────────────────────────────────────────────────────────────
 RESET  := \033[0m
@@ -64,7 +66,7 @@ help:
 	@printf "  $(GREEN)make ship$(RESET)                Build + deploy, skip LLM server (daily workflow)\n"
 	@printf "  $(GREEN)make full$(RESET)                Full from-scratch sequence\n"
 	@printf "\n$(BOLD)MODEL$(RESET)\n"
-	@printf "  $(GREEN)make pull-model$(RESET)          Download GGUF model into LLM server volume on remote\n"
+	@printf "  $(GREEN)make pull-model$(RESET)          Put a GGUF model in the LLM volume (LLM_MODEL_URL=... or LLM_MODEL_PATH=...)\n"
 	@printf "\n$(BOLD)INFRA CHECKS$(RESET)\n"
 	@printf "  $(GREEN)make verify-gpu$(RESET)          Check nvidia-smi + CUDA container on remote\n"
 	@printf "  $(GREEN)make ping$(RESET)                SSH connectivity check\n"
@@ -94,7 +96,7 @@ help:
 	@printf "  TAG=$(TAG)\n"
 	@printf "  HOST=$(HOST)\n"
 	@printf "  ENV_FILE=$(ENV_FILE)\n"
-	@printf "  LLM_MODEL_URL=$(LLM_MODEL_URL)\n"
+	@printf "  LLM_MODEL_URL=$(LLM_MODEL_URL)   LLM_MODEL_PATH=$(LLM_MODEL_PATH)   LLM_MODEL_SHA256=$(LLM_MODEL_SHA256)\n"
 
 # =============================================================================
 # Environment management
@@ -217,14 +219,29 @@ full: build _pre-deploy
 # =============================================================================
 .PHONY: pull-model
 pull-model:
-	@if [ -z "$(LLM_MODEL_URL)" ]; then \
-		printf "$(RED)ERROR: LLM_MODEL_URL is required.$(RESET)\n"; \
+	@if [ -n "$(LLM_MODEL_URL)" ] && [ -n "$(LLM_MODEL_PATH)" ]; then \
+		printf "$(RED)ERROR: set exactly one of LLM_MODEL_URL or LLM_MODEL_PATH, not both.$(RESET)\n"; exit 1; \
+	fi
+	@if [ -z "$(LLM_MODEL_URL)" ] && [ -z "$(LLM_MODEL_PATH)" ]; then \
+		printf "$(RED)ERROR: set LLM_MODEL_URL or LLM_MODEL_PATH.$(RESET)\n"; \
 		printf "Usage: make pull-model LLM_MODEL_URL=https://huggingface.co/.../model-Q4_K_M.gguf\n"; \
+		printf "   or: make pull-model LLM_MODEL_PATH=~/models/model-Q4_K_M.gguf   (copied from this machine)\n"; \
+		printf "Optional: LLM_MODEL_SHA256=<hex> verifies the file.\n"; \
 		exit 1; \
 	fi
-	@printf "\n$(BOLD)$(CYAN)-- Downloading GGUF model to LLM server volume on $(HOST) --$(RESET)\n"
-	ssh $(HOST) "cd /opt/praxova && docker compose run --rm --entrypoint '' llm curl -L -o /models/model.gguf '$(LLM_MODEL_URL)'"
-	@printf "$(GREEN)OK: Model download complete. Restart LLM server: make status$(RESET)\n"
+	@if [ -n "$(LLM_MODEL_PATH)" ] && [ ! -f "$(LLM_MODEL_PATH)" ]; then \
+		printf "$(RED)ERROR: LLM_MODEL_PATH not found: $(LLM_MODEL_PATH)$(RESET)\n"; exit 1; \
+	fi
+	@printf "\n$(BOLD)$(CYAN)-- Provisioning GGUF model into the LLM server volume on $(HOST) --$(RESET)\n"
+	@if [ -n "$(LLM_MODEL_PATH)" ]; then \
+		ssh $(HOST) "mkdir -p /var/tmp/praxova-model" && \
+		rsync --partial --progress -e ssh "$(LLM_MODEL_PATH)" $(HOST):/var/tmp/praxova-model/model.gguf && \
+		ssh $(HOST) "MODEL_STAGED=/var/tmp/praxova-model/model.gguf MODEL_SHA256='$(LLM_MODEL_SHA256)' STACK_DIR=/opt/praxova bash -s" < $(SCRIPTS_DIR)/provision-model.sh && \
+		ssh $(HOST) "rm -rf /var/tmp/praxova-model"; \
+	else \
+		ssh $(HOST) "MODEL_URL='$(LLM_MODEL_URL)' MODEL_SHA256='$(LLM_MODEL_SHA256)' STACK_DIR=/opt/praxova bash -s" < $(SCRIPTS_DIR)/provision-model.sh; \
+	fi
+	@printf "$(GREEN)OK: Model provisioned. Restart the LLM server: ssh $(HOST) 'cd /opt/praxova && docker compose restart llm'$(RESET)\n"
 
 # =============================================================================
 # Infra / status checks

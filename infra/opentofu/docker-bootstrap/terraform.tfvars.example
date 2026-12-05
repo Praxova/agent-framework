@@ -21,8 +21,14 @@ portal_admin_password = "<PORTAL_ADMIN_PASSWORD>"
 # agent_name = "test-agent"
 # Display name for the agent in the portal UI
 # agent_display_name = "Helpdesk Agent"
-# Ollama model to pre-pull during bootstrap
-# ollama_model = "llama3.1"
+# GGUF model for the llama.cpp LLM server. EXACTLY ONE of llm_model_local_path /
+# llm_model_url is required.
+#   Option 1 (recommended if you already have the file or rebuild often): copied from this machine
+# llm_model_local_path = "~/models/model-Q4_K_M.gguf"
+#   Option 2: downloaded on the Docker host
+# llm_model_url = "https://huggingface.co/<org>/<repo>/resolve/main/<model>.gguf"
+# Optional: verify the file on the Docker host (mismatch fails the bootstrap)
+# llm_model_sha256 = "<64 hex chars>"
 # Directory on the remote host where the Docker stack lives
 # remote_stack_dir = "/opt/praxova"
 # HTTP URL for the portal, as seen from inside the Docker host

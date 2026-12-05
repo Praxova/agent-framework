@@ -106,8 +106,6 @@ dsrm_password = "<DSRM_PASSWORD>"
 # ad_domain = "montanifarms.com"
 # Active Directory NetBIOS name
 # ad_netbios = "MONTANIFARMS"
-# Ollama LLM server IP
-# ollama_ip = "10.0.0.100"
 # Admin Portal IP
 # admin_portal_ip = "10.0.0.101"
 # Praxova agent IP

@@ -31,7 +31,8 @@ apt-get install -y \
   docker-ce-cli \
   containerd.io \
   docker-buildx-plugin \
-  docker-compose-plugin
+  docker-compose-plugin \
+  rsync
 
 # --- Enable Docker to start on boot ---
 systemctl enable docker
@@ -46,7 +47,8 @@ docker compose version
 
 # --- Create /opt/praxova directory structure for app deployment ---
 # Tofu will populate these with docker-compose.yml and .env files
-mkdir -p /opt/praxova/{ollama,admin-portal,agent-framework}
-mkdir -p /opt/praxova/data/{ollama-models,portal-data,agent-data}
+# Models, certs and portal data live in named Docker volumes (praxova-llm-models,
+# praxova-admin-data, ...) defined in docker-compose.yml; these are only the deploy dirs.
+mkdir -p /opt/praxova
 
 echo "=== Docker CE installation complete ==="

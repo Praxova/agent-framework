@@ -128,12 +128,6 @@ variable "ad_netbios" {
 # Variables — LXC Container IPs (for future use)
 # ============================================================================
 
-variable "ollama_ip" {
-  description = "Ollama LLM server IP"
-  type        = string
-  default     = "10.0.0.100"
-}
-
 variable "admin_portal_ip" {
   description = "Admin Portal IP"
   type        = string

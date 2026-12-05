@@ -17,7 +17,7 @@ terraform {
 #   - Containers deployed via scripts/deploy-containers.sh
 #
 # This config handles everything after that:
-#   - Ollama model pull
+#   - GGUF model provisioning (llama.cpp LLM volume)
 #   - Agent entity creation in the portal
 #   - API key generation and injection into .env
 #   - Agent container restart

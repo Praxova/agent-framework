@@ -8,7 +8,7 @@ output "bootstrap_summary" {
       Docker Host : ${var.docker_host_user}@${var.docker_host_ip}
       Stack Dir   : ${var.remote_stack_dir}
       Agent       : ${var.agent_name}
-      Ollama Model: ${var.ollama_model}
+      LLM Model   : ${local.model_source}
       Deploy Tag  : ${var.deployment_tag}
 
       The PRAXOVA_API_KEY has been written to ${var.remote_stack_dir}/.env

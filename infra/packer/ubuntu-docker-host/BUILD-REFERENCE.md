@@ -281,7 +281,7 @@ provisioner "shell" {
 | SSH password | packer | Plain text for Packer, hashed in user-data |
 | Disk | 60G raw on local-lvm | LVM layout, full disk |
 | CPU | 4 cores, host type | host passthrough for NVIDIA |
-| RAM | 16384 MB (16 GB) | Sized for Ollama workloads |
+| RAM | 16384 MB (16 GB) | Sized for the llama.cpp LLM server + portal/agent containers |
 | Machine | q35 + SeaBIOS | PCIe support for GPU passthrough |
 | ISO | ubuntu-24.04.4-live-server-amd64.iso | On local:iso storage |
 | Boot wait | 10s | Time before boot command starts |
