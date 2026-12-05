@@ -27,7 +27,7 @@ curl -s http://localhost:5000/api/health/ | jq
 # Expected: { "status": "Healthy", "sealed": false }
 
 # LLM Server (local LLM only — skip if using a cloud provider)
-curl -sk https://localhost:8443/health | jq
+docker compose exec -T llm curl -sk https://localhost:8443/health | jq
 # Expected: { "status": "ok" }
 ```
 

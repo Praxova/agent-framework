@@ -444,9 +444,7 @@ Total time: ~15-20 minutes.
 | Build IP | 10.0.0.90 | — | Temporary IP for clones during setup |
 | DC01 | 10.0.0.200 | 200 | Domain Controller (AD DS + DNS) |
 | TOOL01 | 10.0.0.201 | 201 | Domain member server |
-| LLM server (llama.cpp) | docker01, 10.0.0.51 | — | LLM service (container `praxova-llm`, TLS 8443) |
-| Admin Portal | 10.0.0.101 | TBD | Web admin UI (container) |
-| Praxova agent | 10.0.0.102 | TBD | Helpdesk agent (container) |
+| docker01 (`docker01_ip`) | 10.0.0.51 | 110 | Docker host: portal, agent and llama.cpp LLM server run here as containers (portal on 5000/5001) |
 
 ---
 

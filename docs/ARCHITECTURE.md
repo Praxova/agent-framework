@@ -24,9 +24,9 @@ resolutions against target systems via authenticated tool servers.
 │                                                                                                       │
 │  ┌─────────────────────┐  HTTPS  ┌─────────────────────┐  HTTPS ┌──────────────────────────────┐    │
 │  │  admin-portal       │◄───────►│  agent              │◄──────►│  llm                         │    │
-│  │  Blazor Server      │         │  Python / Griptape  │        │  llama.cpp + Llama 3.1 GGUF  │    │
+│  │  Blazor Server      │         │  Python / Griptape  │        │  llama.cpp + GGUF model       │    │
 │  │  .NET 10             │         │                     │        │  Port 8443 (HTTPS)           │    │
-│  │  Port 443 (ext)     │         │  Polls ServiceNow   │        │                              │    │
+│  │  Ports 5000/5001    │         │  Polls ServiceNow   │        │                              │    │
 │  │  Internal CA cert   │         │  Runs workflows     │        │  Native TLS (Praxova CA)     │    │
 │  └──────────┬──────────┘         └──────────┬──────────┘        │  Pluggable: external LLM     │    │
 │             │                               │                   │  providers via portal config │    │
@@ -57,7 +57,9 @@ resolutions against target systems via authenticated tool servers.
 ```
 
 **Topology notes:**
-- Containers reference each other by container name (`admin-portal`, `agent`, `llm`)
+- Compose services (`docker-compose.yml`): `admin-portal` (publishes 5000 HTTP bootstrap/health and 5001 HTTPS), `agent-helpdesk-01` (no published ports) and `llm` (port 8443 inside `praxova-network` only, not published). The `cert` profile adds `cert-agent-01` and `cert-tool-server` (8444).
+- Containers reference each other by service name (`admin-portal`, `llm`). Operators reach the portal at `https://<docker-host-ip>:5001` (`docker01_ip` in the reference lab, `10.0.0.51`)
+- There are no separate portal, agent or LLM hosts: all three run on the one Docker host
 - Tool server hostname and port are configured in the admin portal, not hardcoded
 - The tool server is a Windows Service on a domain-joined VM, not containerized
 - The agent never communicates with Active Directory directly

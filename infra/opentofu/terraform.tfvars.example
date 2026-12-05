@@ -106,10 +106,6 @@ dsrm_password = "<DSRM_PASSWORD>"
 # ad_domain = "montanifarms.com"
 # Active Directory NetBIOS name
 # ad_netbios = "MONTANIFARMS"
-# Admin Portal IP
-# admin_portal_ip = "10.0.0.101"
-# Praxova agent IP
-# it_agent_ip = "10.0.0.102"
 # Secondary/fallback DNS server handed to cloned VMs
 # fallback_dns = "8.8.8.8"
 

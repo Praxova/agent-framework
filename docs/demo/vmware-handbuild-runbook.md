@@ -790,7 +790,7 @@ agent log shows no LLM response.
 
 ```bash
 # 1. Is the LLM container healthy?
-curl -sk https://localhost:8443/health
+docker compose exec -T llm curl -sk https://localhost:8443/health
 # Expect 200 with model loaded.
 
 # 2. If 503: model is still loading. Wait or check llm logs:

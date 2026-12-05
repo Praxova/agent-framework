@@ -496,8 +496,8 @@ curl -sk https://localhost:5001/api/health/ | jq        # HTTPS (workstation)
 curl -s http://10.0.0.51:5000/api/health/ | jq         # HTTP (VM 110)
 
 # ── LLM server (llama.cpp, TLS) ────────────────────────────────
-curl -sk https://localhost:8443/health
-curl -sk https://localhost:8443/v1/models | jq '.data[].id'
+docker compose exec -T llm curl -sk https://localhost:8443/health
+docker compose exec -T llm curl -sk https://localhost:8443/v1/models | jq '.data[].id'
 
 # ── Container status ───────────────────────────────────────────
 docker compose ps

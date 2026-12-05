@@ -139,7 +139,7 @@ docker compose logs llm
 # Look for: llama server listening at https://0.0.0.0:8443
 
 # Health check
-curl -sk https://localhost:8443/health
+docker compose exec -T llm curl -sk https://localhost:8443/health
 # Expected: { "status": "ok" }
 ```
 

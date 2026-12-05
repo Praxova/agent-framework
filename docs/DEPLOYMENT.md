@@ -25,6 +25,18 @@ For architecture background, see `docs/ARCHITECTURE.md`.
 
 ## 1. Prerequisites
 
+### Topology (what runs where)
+
+| Where | What | Reached at |
+|---|---|---|
+| Docker host (Linux VM; reference lab `docker01`, `10.0.0.51`, variable `docker01_ip`) | `admin-portal`, `agent-helpdesk-01`, `llm` containers (docker compose project) | Portal: `https://<docker-host-ip>:5001` (browser, tool server, agent trust bootstrap on `http://<docker-host-ip>:5000`) |
+| Same Docker host | `llm` (llama.cpp) | `https://llm:8443/v1` **inside** the compose network only; no published port |
+| Windows tool server host (reference lab `tool01`, `10.0.0.201`) | Praxova Tool Server service | `https://<tool-server-host>:8443` (set in the portal) |
+| Domain controller (reference lab `dc01`, `10.0.0.200`) | AD DS, LDAPS 636 | from the tool server |
+
+There are no separate portal, agent or LLM machines. Every address above is a reference-lab example;
+the real values are the OpenTofu variables (`docker01_ip`, `tool01_ip`, `dc01_ip`) or whatever hosts you use.
+
 ### Infrastructure Requirements
 
 | Component | Requirement |

@@ -124,22 +124,6 @@ variable "ad_netbios" {
   default     = "MONTANIFARMS"
 }
 
-# ============================================================================
-# Variables — LXC Container IPs (for future use)
-# ============================================================================
-
-variable "admin_portal_ip" {
-  description = "Admin Portal IP"
-  type        = string
-  default     = "10.0.0.101"
-}
-
-variable "it_agent_ip" {
-  description = "Praxova agent IP"
-  type        = string
-  default     = "10.0.0.102"
-}
-
 variable "fallback_dns" {
   description = "Secondary/fallback DNS server handed to cloned VMs"
   type        = string

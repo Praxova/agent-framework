@@ -241,7 +241,7 @@ sudo cp llama-3.1-8b-instruct.Q4_K_M.gguf \
 docker compose logs -f llm
 
 # Health check (uses self-signed cert from portal CA)
-curl -sk https://localhost:8443/health
+docker compose exec -T llm curl -sk https://localhost:8443/health
 ```
 
 > The LLM server image includes a full CUDA build of llama.cpp. First build takes
@@ -273,7 +273,7 @@ curl -s http://tool01:8080/api/v1/health | jq            # HTTP
 curl -sk https://tool01:8443/api/v1/health | jq          # HTTPS (after cert provisioning)
 
 # ── LLM Server ────────────────────────────────────────────
-curl -sk https://localhost:8443/health | jq
+docker compose exec -T llm curl -sk https://localhost:8443/health | jq
 
 # ── ServiceNow ───────────────────────────────────────────
 curl -s -u admin:$SERVICENOW_PASSWORD \
