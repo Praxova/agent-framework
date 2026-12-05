@@ -5,14 +5,11 @@
 **Infra Path:** `/home/alton/projects/praxova-agent-framework/infra/`
 
 
-> **Caution (read before any apply or destroy):** the root `infra/opentofu` config now manages the
-> whole lab (docker01 with the GPU, DC01, TOOL01, client VMs, ESXi/Horizon), not only DC01/TOOL01.
-> A bare `tofu destroy` or `tofu apply -auto-approve` as shown below affects every VM, and the plan
-> has known pre-existing drift (`docs/rebrand/REDEPLOY-AFTER-RENAME.md` §5). Use `tofu plan` first
-> and `-target=` for single VMs. Several variables (passwords, SSH keys) have no default, so the
-> "other variables have sensible defaults" statement below is out of date.
-> Template build IP: the Windows template builds at `10.0.0.250` (`variables.pkr.hcl`); `10.0.0.90`
-> is the temporary static IP of freshly cloned VMs (OpenTofu `template_ip`).
+> **Caution (read before any apply or destroy):** the root `infra/opentofu` state holds the whole lab
+> (docker01 with the GPU, DC01, TOOL01, clients, ESXi/Horizon), not only DC01/TOOL01. A bare
+> `tofu destroy` or an unscoped apply affects every VM. Section 2 explains the state layout and how to
+> rebuild one VM safely (`-replace`). There is known pre-existing plan drift
+> (`docs/rebrand/REDEPLOY-AFTER-RENAME.md` section 5); read it before any apply.
 
 ---
 
@@ -34,7 +31,7 @@
 └─────────────────────────────────────────────────────────────┘
 ```
 
-**Pipeline flow:** Windows ISO → Packer template (VM 9000) → OpenTofu clones → DC01 promotes → TOOL01 joins domain
+**Pipeline flow:** Windows ISO → Packer template (VM 9000) → OpenTofu clones → DC01 promotes → TOOL01 joins domain (docker01, the nested ESXi/Horizon VMs and the clients are in the same OpenTofu state; see Section 2.1)
 
 **Critical constraint:** All clones boot with the sysprep answer file's static IP of `10.0.0.90`. Only one Windows clone can be built at a time until it gets renamed and re-IP'd. OpenTofu handles this sequencing automatically (dc01 completes before tool01 starts).
 
@@ -53,7 +50,7 @@
   - `SERVER_EVAL_x64FRE_en-us.iso` — Windows Server 2022 evaluation
   - `virtio-win-0.1.285.iso` — VirtIO drivers
   - `ws2022-autounattend.iso` — Built by `build-answer-iso.sh` (see below)
-- API token: `tofu@pve!automation` with VM creation/clone permissions
+- API tokens for Packer and OpenTofu (privileges listed in `infra/README.md`)
 - Sufficient storage on `local-lvm` for 60G disk templates + clones
 
 ---
@@ -64,89 +61,67 @@ Use this when you have no template (VM 9000) and need to build everything from t
 
 ### 1.1 — Build the Autounattend ISO
 
-The autounattend ISO contains the Windows unattended install answer file and helper scripts. Packer's `cd_content` approach was unreliable with Windows PE, so we pre-build an ISO and upload it to Proxmox.
+Packer's `cd_content` is unreliable with Windows PE, so the answer file is rendered into an ISO that is
+uploaded to Proxmox. The script needs the build-time Administrator password in the environment (no default):
 
 ```bash
-cd /home/alton/projects/praxova-agent-framework/infra/packer/windows-server-2022
-
-# Review/edit build-time variables if needed
-# Defaults: BUILD_IP=10.0.0.250, WINRM_PASSWORD=<WINRM_PASSWORD>
+cd infra/packer/windows-server-2022
+export WINRM_PASSWORD='<BUILD_ADMIN_PASSWORD>'   # must equal winrm_password in credentials.auto.pkrvars.hcl (next step)
 ./build-answer-iso.sh
 ```
 
-This script:
-1. Renders `autounattend.xml` with build-time variables (IP, password)
-2. Bundles it with `enable-winrm.ps1` and `install-virtio-guest-agent.ps1`
-3. Creates `ws2022-autounattend.iso` with Joliet/Rock Ridge (OEMDRV volume label)
-4. Uploads to Proxmox at `local:iso/ws2022-autounattend.iso` via SCP
+Optional environment: `BUILD_IP` (default `10.0.0.250`), `BUILD_GATEWAY` (`10.0.0.1`), `BUILD_NETMASK`
+(`255.255.255.0`), `PROXMOX_HOST` (default `root@10.0.0.2`, reference lab; SSH access required),
+`PROXMOX_ISO_DIR` (default `/var/lib/vz/template/iso`). `genisoimage` must be installed.
+
+The script renders `autounattend.pkrtpl.xml` (awk substitution of the password and network values),
+adds `scripts/enable-winrm.ps1` and `scripts/install-virtio-guest-agent.ps1`, builds
+`ws2022-autounattend.iso` and uploads it to the Proxmox ISO storage. Check: `ssh root@<proxmox-host>
+ls /var/lib/vz/template/iso/ws2022-autounattend.iso` (or the ISO is listed in the Proxmox UI).
 
 ### 1.2 — Set Up Packer Credentials
 
 ```bash
-cd /home/alton/projects/praxova-agent-framework/infra/packer/windows-server-2022
-
-# If credentials.auto.pkrvars.hcl doesn't exist, create from example:
-cp credentials.auto.pkrvars.hcl.example credentials.auto.pkrvars.hcl
-# Edit with your Proxmox API token and desired WinRM password
+cd infra/packer/windows-server-2022
+cp credentials.auto.pkrvars.hcl.example credentials.auto.pkrvars.hcl   # gitignored; loaded automatically
+# edit the copy
 ```
 
-**File: `credentials.auto.pkrvars.hcl`**
-```hcl
-proxmox_url      = "https://10.0.0.2:8006/api2/json"
-proxmox_username = "tofu@pve!automation"
-proxmox_token    = "<your-token-uuid>"
-proxmox_node     = "pia-dev"
-winrm_password   = "<WINRM_PASSWORD>"
-```
+| Variable | Meaning | Reference lab example |
+|---|---|---|
+| `proxmox_url` | API URL | `https://10.0.0.2:8006/api2/json` |
+| `proxmox_username` | API token ID | `packer@pve!packer-token` |
+| `proxmox_token` | API token secret | (secret) |
+| `proxmox_node` | Node name | `pia-dev` (default in the Packer file is `pve`; set yours) |
+| `winrm_password` | Build-time Administrator password; same as `WINRM_PASSWORD` above | (secret) |
 
-The `.auto.pkrvars.hcl` extension means Packer loads it automatically — no `-var-file` flag needed.
+Template defaults (`variables.pkr.hcl`): `vm_id` 9000, `template_name` `ws2022-core-template`,
+4 cores, 8192 MB, 60G disk on `local-lvm`, bridge `vmbr0`, `windows_iso`
+`local:iso/SERVER_EVAL_x64FRE_en-us.iso`, `virtio_iso` `local:iso/virtio-win-0.1.285.iso`,
+`answer_iso` `local:iso/ws2022-autounattend.iso`, `build_ip` `10.0.0.250`.
 
 ### 1.3 — Initialize and Build the Packer Template
 
 ```bash
-cd /home/alton/projects/praxova-agent-framework/infra/packer/windows-server-2022
-
-# Download required plugins
+cd infra/packer/windows-server-2022
 packer init .
-
-# Validate the template
 packer validate .
-
-# Build (takes 30-60 minutes depending on Windows Update)
-packer build .
-
-# For verbose debugging:
-PACKER_LOG=1 packer build . 2>&1 | tee packer-build.log
+# Check: "The configuration is valid."
+packer build .        # 30-60 minutes; needs the user's go-ahead in agent sessions
+# Check: VM 9000 is a template in Proxmox
 ```
 
-**What happens during the build:**
+What the build does (from `windows-server-2022.pkr.hcl` and `autounattend.pkrtpl.xml`):
 
-1. **VM Creation** — Packer creates VM 9000 on Proxmox with:
-   - SeaBIOS, host CPU, 4 cores, 8GB RAM
-   - 60G IDE disk on `local-lvm` (IDE because VirtIO needs drivers first)
-   - e1000 NIC (native Windows driver — no VirtIO network driver needed at boot)
-   - Three ISOs mounted: Windows Server ISO, VirtIO drivers ISO, autounattend ISO
+1. Creates VM `vm_id` 9000: SeaBIOS, host CPU, IDE disk (VirtIO drivers are not available at boot), `e1000` NIC, and three ISOs (Windows Server, VirtIO, the answer ISO).
+2. Unattended install (image index 1 of the evaluation ISO, which is the Server Core image) with a static `build_ip` set at first logon; WinRM enabled (HTTP 5985, Basic, lab use only).
+3. Provisioners over WinRM: `install-virtio-guest-agent.ps1`, two Windows Update passes with restarts, then `cleanup.ps1`.
+4. Converts the VM to a template.
 
-2. **Unattended Install** — `autounattend.xml` handles:
-   - Disk partitioning (350MB system reserved + rest for Windows)
-   - Image index 2 (Standard with Desktop Experience)
-   - Admin password set, auto-logon enabled
-   - Static IP `10.0.0.90` configured via FirstLogonCommands
-   - Network set to Private profile
-   - Firewall disabled
-   - WinRM enabled (Basic auth, unencrypted for lab use)
-
-3. **Packer Provisioners** — After WinRM connects:
-   - Validation script confirms OS and WinRM status
-   - `install-virtio.ps1` installs VirtIO drivers + QEMU Guest Agent from the mounted ISO
-   - (Optional) Windows Update runs two passes with reboots between
-   - `cleanup.ps1` clears temp files, update cache, event logs
-   - `sysprep-unattend.xml` is copied to the VM
-   - Sysprep runs (`/generalize /oobe /shutdown`)
-
-4. **Template Conversion** — Packer converts the stopped VM to a Proxmox template
-
-**Result:** Template VM 9000 (`ws2022-template`) ready for cloning.
+**Known gap:** `cleanup.ps1` prints "Ready for sysprep", but no tracked file in this directory
+runs sysprep or configures the static `10.0.0.90` that OpenTofu expects from fresh clones
+(`template_ip`); the Windows 11 template has `sysprep.ps1` and `sysprep-unattend.pkrtpl.xml`. Until
+this is reconciled, check what IP a fresh clone actually boots with before relying on this flow.
 
 ### 1.4 — Set Up OpenTofu Credentials
 
@@ -158,29 +133,54 @@ cp terraform.tfvars.example terraform.tfvars
 # Edit with your values
 ```
 
-**File: `terraform.tfvars`**
-```hcl
-proxmox_url       = "https://10.0.0.2:8006"
-proxmox_api_token = "tofu@pve!automation=<your-token-uuid>"
-proxmox_node      = "pia-dev"
+```bash
+cd infra/opentofu
+cp terraform.tfvars.example terraform.tfvars    # gitignored; holds secrets
+# edit the copy
 ```
 
-Other variables (IPs, domain name, passwords) have sensible defaults in `variables.tf`. Override them here if needed.
+These variables have **no default** and must be set (`tofu plan` fails without them):
+
+| Variable | What it is |
+|---|---|
+| `proxmox_api_token` | OpenTofu's Proxmox API token (`<user>@<realm>!<token-name>=<secret>`) |
+| `windows_admin_password` | Administrator password baked into the Windows template (same as `winrm_password` used for Packer) |
+| `dsrm_password` | AD Directory Services Restore Mode password |
+| `docker_host_password` | SSH password of the `packer` user on docker01 |
+| `docker_ssh_public_key` | Your workstation's public key (`cat ~/.ssh/id_ed25519.pub`), installed on docker01 |
+| `esxi_root_password`, `vcsa_root_password`, `vcsa_sso_password`, `horizon_cs_recovery_password` | Needed only because the nested ESXi/vCenter/Horizon resources live in the same configuration; set placeholders if you do not use them, **but do not apply those resources** (use `-target`, below) |
+
+Everything else (`proxmox_url`, `proxmox_node`, IPs, domain `ad_domain`/`ad_netbios`, DNS, template VM IDs `template_vm_id` = 9000 and `docker_template_vm_id` = 9010) has a reference-lab default in `variables.tf`; override in `terraform.tfvars`. `proxmox_node` defaults to `pia-dev` (reference lab); set yours.
+
+The tool server MSI deployment (`tool01_deploy_toolserver`) requires the file at `toolserver_msi_path`
+(default is a path on the maintainer's workstation; the variable validation fails the plan if the file
+is missing). Either build the MSI and set `toolserver_msi_path`, or set `toolserver_deploy_enabled = false`.
+
+Check: `tofu init && tofu validate` prints `Success!`, and `tofu plan` runs to the end.
 
 ### 1.5 — Deploy the Domain with OpenTofu
 
+The root configuration in `infra/opentofu` holds **every** lab VM in one state: `dc01`, `tool01`,
+`client01`, `client02`, `docker01`, `esxi01` (+ vCenter), `horizon_cs01`, `horizon_tool01`. A plain
+`tofu apply` would try to build all of them. For the Windows domain, build in stages with `-target`
+(OpenTofu then builds only the named resource and what it depends on):
+
 ```bash
-cd /home/alton/projects/praxova-agent-framework/infra/opentofu
-
-# Initialize providers
+cd infra/opentofu
 tofu init
+tofu plan -target=null_resource.dc01_verify          # review: only dc01 resources are listed
+tofu apply -target=null_resource.dc01_verify         # ~10 min
+# Check: ends with the dc01 verification output (hostname DC01, IP 10.0.0.200, domain montanifarms.com)
 
-# Review the plan
-tofu plan
-
-# Deploy everything (takes ~15-20 minutes)
-tofu apply -auto-approve
+tofu plan  -target=null_resource.tool01_verify
+tofu apply -target=null_resource.tool01_verify       # ~8 min, only starts after dc01_verify
+# Check: tool01 verified as domain member
 ```
+
+(`tofu apply` asks for confirmation; type `yes` after reading the plan. OpenTofu prints a warning
+that `-target` is for exceptional use; that is expected here.) The tool server MSI
+(`tool01_deploy_toolserver`) and the other VMs are separate steps; see the Docker host runbook for
+docker01 and Section 2 below.
 
 **What happens during deployment:**
 
@@ -281,125 +281,138 @@ Resolve-DnsName montanifarms.com
 
 ---
 
-## Section 2: Build from Existing Templates (Most Common)
+## Section 2: Day-to-day operations (existing templates)
 
-Use this when VM 9000 already exists and you just need to (re)deploy the domain environment. This is the day-to-day workflow.
+### 2.1 — How the OpenTofu layout is organised
 
-### 2.1 — Deploy or Redeploy VMs
+| State (directory) | Resources | Notes |
+|---|---|---|
+| `infra/opentofu` (root) | `dc01` (VM 200), `tool01` (201), `tool01_deploy_toolserver` (MSI), `client01` (210), `client02` (211), `docker01` (110, GPU), `esxi01`, vCenter (`vcsa`), `horizon_cs01`, `horizon_tool01` | One local state file `terraform.tfstate` (not in git, not backed up, **sensitive**). Every VM above is in it. |
+| `infra/opentofu/docker-bootstrap` | `null_resource.docker_bootstrap`, `null_resource.llm_model_upload` | Separate local state; no cloud provider. Provisions the model and the agent on an existing docker01. |
 
-```bash
-cd /home/alton/projects/praxova-agent-framework/infra/opentofu
+Dependency order inside the root state (`depends_on`): `dc01` -> `tool01` -> `tool01_deploy_toolserver`
+and `client01` -> `client02` -> `horizon_cs01`. `esxi01` -> `vcsa`. `docker01` and `horizon_tool01` do not
+depend on the domain.
+Each Windows VM is a chain of resources: VM -> `time_sleep.*_boot_wait` -> `null_resource.*_setup` ->
+`time_sleep.*_join_wait` (or `promote_wait`) -> `null_resource.*_verify`.
 
-# If first time or after provider changes:
-tofu init
+Back up the state before anything destructive:
+`cp terraform.tfstate "terraform.tfstate.$(date +%Y%m%d-%H%M%S).bak"` (in each directory you touch).
+Never delete state to "reset": the VMs would be orphaned in Proxmox. List what a state holds with `tofu state list`.
 
-# Deploy everything
-tofu apply -auto-approve
-```
+### 2.2 — Why a bare `tofu destroy` is dangerous
 
-That's it. OpenTofu handles the entire clone → configure → promote → join sequence.
+`tofu destroy` (and `tofu apply -destroy`) with no `-target` destroys **everything in that state**: the
+domain controller `dc01` and with it the whole `montanifarms.com` domain, every domain member,
+docker01 (and its GPU attachment, portal database and volumes), ESXi and the Horizon VMs. The
+older version of this runbook suggested `tofu destroy -auto-approve && tofu apply -auto-approve`;
+do not do that. Never use `-auto-approve` on a destroy.
 
-### 2.2 — Redeploy Just TOOL01
+Allowed pattern: `tofu plan` first and read it; then `tofu apply -replace=<address>` for one VM.
 
-If DC01 is healthy but you need a fresh tool server:
-
-```bash
-cd /home/alton/projects/praxova-agent-framework/infra/opentofu
-
-# Destroy only tool01 resources
-tofu destroy -target=null_resource.tool01_verify -auto-approve
-tofu destroy -target=time_sleep.tool01_join_wait -auto-approve
-tofu destroy -target=null_resource.tool01_setup -auto-approve
-tofu destroy -target=time_sleep.tool01_boot_wait -auto-approve
-tofu destroy -target=proxmox_virtual_environment_vm.tool01 -auto-approve
-
-# Redeploy
-tofu apply -auto-approve
-```
-
-**Important:** Delete the old VM from Proxmox if the destroy didn't clean it up, and make sure nothing else is using `10.0.0.90` before the new clone boots.
-
-### 2.3 — Rebuild the Packer Template (Update Base Image)
-
-When you need to update the template (new Windows patches, driver updates, etc.):
+### 2.3 — Rebuild one VM safely
 
 ```bash
-# Delete the old template from Proxmox first
-# (Packer won't overwrite an existing VM with the same ID)
-# Either via Proxmox UI or:
-# ssh root@10.0.0.2 "qm destroy 9000"
+cd infra/opentofu
+cp terraform.tfstate "terraform.tfstate.$(date +%Y%m%d-%H%M%S).bak"
 
-cd /home/alton/projects/praxova-agent-framework/infra/packer/windows-server-2022
-packer build .
+# 1. Plan the replacement and read it
+tofu plan -replace=proxmox_virtual_environment_vm.tool01 \
+          -replace=time_sleep.tool01_boot_wait -replace=time_sleep.tool01_join_wait
 ```
 
-After the new template is built, redeploy VMs per Section 2.1.
+**Expected plan:** each `-replace` address is shown as `-/+ ... (replace requested)`, the
+`null_resource.tool01_setup`, `tool01_verify` and (if enabled) `tool01_deploy_toolserver` resources are
+replaced because their trigger `mac_addr` changes with the new VM, and the summary reads
+`Plan: N to add, 0 to change, N to destroy`. **If any other VM, or `dc01`, appears, stop.**
+
+```bash
+# 2. Apply the same addresses (answer yes only after checking the plan)
+tofu apply -replace=proxmox_virtual_environment_vm.tool01 \
+           -replace=time_sleep.tool01_boot_wait -replace=time_sleep.tool01_join_wait
+```
+
+Why the extra `time_sleep` addresses: a `time_sleep` that is not replaced does not wait again, so the
+setup step would start before the new VM has finished its first boot.
+
+Per VM, the addresses to replace together:
+
+| VM | Addresses |
+|---|---|
+| `tool01` | `proxmox_virtual_environment_vm.tool01`, `time_sleep.tool01_boot_wait`, `time_sleep.tool01_join_wait` (setup/verify/deploy re-run through their `mac_addr` trigger) |
+| `dc01` | `proxmox_virtual_environment_vm.dc01`, `time_sleep.dc01_boot_wait`, `null_resource.dc01_setup`, `time_sleep.dc01_promote_wait`, `null_resource.dc01_verify` (their triggers only use `vm_id`, which stays 200, so they must be named explicitly). **A new DC is a new domain**: every member (tool01, client01, ...) must then be rebuilt, in order. |
+| `docker01` | `proxmox_virtual_environment_vm.docker01`, `time_sleep.docker01_boot_wait` (`docker01_ssh_ready` re-runs through its `mac_addr` trigger). Then redeploy the stack (`make deploy-only`) and re-run the bootstrap (below). |
+
+`-target=<address>` is the alternative when you want to build only part of a chain; `-replace` is preferred
+because it keeps the rest of the graph consistent. Free the build IP first: only one Windows clone can
+use `10.0.0.90` (`template_ip`) at a time, so never run two member rebuilds in parallel.
+
+**The `docker-bootstrap` gotcha:** it has its own state, so rebuilding docker01 in the root state does not
+re-run it. After a docker01 rebuild, in `infra/opentofu/docker-bootstrap` either change `deployment_tag`
+or force both resources:
+
+```bash
+cd infra/opentofu/docker-bootstrap
+tofu plan  -replace=null_resource.llm_model_upload -replace=null_resource.docker_bootstrap
+tofu apply -replace=null_resource.llm_model_upload -replace=null_resource.docker_bootstrap
+```
+
+(If you set `llm_model_url` instead of `llm_model_local_path`, there is no `llm_model_upload`; replace only
+`docker_bootstrap`.) Otherwise the model upload does not re-run and the bootstrap fails at the model step
+with the file missing. Check: `ssh packer@<docker01-ip> "docker compose -f /opt/praxova/docker-compose.yml exec -T llm ls -lh /models"`.
+
+### 2.4 — Snapshots
+
+OpenTofu does not manage snapshots, and replacing a VM deletes its snapshots. For a VM you do not want
+to rebuild (for example a CA host), take Proxmox snapshots by hand before risky work:
+`qm snapshot <vmid> <name> --description "<text>"`, restore with `qm rollback <vmid> <name>`. The
+pattern in use is `pre-adcs-clean` (bare domain-joined server) and `post-adcs-baseline` (AD CS installed),
+described in `docs/infra/AD-CS-INTEGRATION-LAB-RUNBOOK.md` for the planned `pki01` host (not in OpenTofu).
+Before experiments on `dc01`, `qm snapshot 200 pre-change` is cheaper than rebuilding the domain.
+
+### 2.5 — Rebuild the Packer template (update the base image)
+
+Windows patches, driver updates:
+
+```bash
+# The template ID is 9000 (variable vm_id); Packer will not overwrite an existing VM with that ID.
+# Destroying the template needs your go-ahead; it does not touch the VMs cloned from it:
+ssh root@<proxmox-host> "qm destroy 9000"
+
+cd infra/packer/windows-server-2022
+export WINRM_PASSWORD='<BUILD_ADMIN_PASSWORD>'    # same value as winrm_password in credentials.auto.pkrvars.hcl
+./build-answer-iso.sh                              # renders autounattend.pkrtpl.xml into ws2022-autounattend.iso and uploads it
+packer init . && packer validate . && packer build .
+```
+
+Existing clones are unaffected; new clones use the new template.
 
 ---
 
-## Section 3: Nuke and Rebuild
+## Section 3: Full rebuild
 
-Use this when you want to tear everything down and start completely fresh.
+Use this for a from-scratch lab. It is destructive; read Section 2.2 first, back up state, and only
+run it with an explicit decision to lose every VM in the state.
 
-### 3.1 — Destroy All OpenTofu-Managed Resources
+**Order of operations:**
 
-```bash
-cd /home/alton/projects/praxova-agent-framework/infra/opentofu
+1. **Templates** (Packer): Windows Server 2022 (VM 9000) with `./build-answer-iso.sh` then `packer build` (Section 1); Ubuntu Docker host (VM 9010, dev-environment runbook Section 1); Windows 11 if you use `client01/02`.
+2. **DC01** first: `tofu apply -target=null_resource.dc01_verify`. Everything else depends on the domain.
+3. **TOOL01**: `tofu apply -target=null_resource.tool01_verify`, then the tool server MSI (`tool01_deploy_toolserver`, or `make build-toolserver-msi` on the Windows build host and install it), then TLS certificates (`scripts/provision-toolserver-certs.ps1`, `docs/DEPLOYMENT.md` Section 6.2).
+4. **docker01**: `tofu apply -target=null_resource.docker01_ssh_ready`, then `make deploy` (images) from the repo root, then `docker-bootstrap` (`tofu apply` in `infra/opentofu/docker-bootstrap`: model, agent, API key). Then `docs/DEPLOYMENT.md` Section 5 onwards.
+5. **Optional**: `client01`, `client02`, `esxi01`/vCenter, Horizon VMs.
 
-# Destroy all VMs (dc01, tool01, and all associated resources)
-tofu destroy -auto-approve
-```
-
-This removes VM 200 (dc01) and VM 201 (tool01) from Proxmox. The template (VM 9000) is NOT affected since it's managed by Packer, not Tofu.
-
-### 3.2 — Destroy the Packer Template (Optional)
-
-Only do this if the template itself is bad and needs a full rebuild from ISO.
+**Delete everything in the root state** (only for a deliberate full teardown; the templates 9000/9010 are not
+in OpenTofu state and survive):
 
 ```bash
-# Remove the template from Proxmox
-ssh root@10.0.0.2 "qm destroy 9000"
+cd infra/opentofu
+tofu plan -destroy            # read the whole list; it will name every VM
+tofu destroy                  # asks for confirmation; do not use -auto-approve
 ```
 
-### 3.3 — Clean Local State (If Needed)
-
-```bash
-# OpenTofu state reset (only if state is corrupted)
-cd /home/alton/projects/praxova-agent-framework/infra/opentofu
-rm -f terraform.tfstate terraform.tfstate.backup
-
-# Packer doesn't have persistent state — it's stateless by design
-```
-
-### 3.4 — Full Rebuild
-
-```bash
-# Step 1: Rebuild autounattend ISO (if answer file changed)
-cd /home/alton/projects/praxova-agent-framework/infra/packer/windows-server-2022
-./build-answer-iso.sh
-
-# Step 2: Build new Packer template
-packer init .
-packer build .
-
-# Step 3: Deploy domain environment
-cd /home/alton/projects/praxova-agent-framework/infra/opentofu
-tofu init
-tofu apply -auto-approve
-```
-
-Total time from zero: ~45-75 minutes (mostly Windows install + updates + DC promotion).
-
-### 3.5 — Quick Nuke & Rebuild (Template Preserved)
-
-The most common "nuke" scenario — destroy all VMs but keep the template:
-
-```bash
-cd /home/alton/projects/praxova-agent-framework/infra/opentofu
-tofu destroy -auto-approve && tofu apply -auto-approve
-```
-
-Total time: ~15-20 minutes.
+Total time from zero: about 45-75 minutes for the domain (Windows install, updates, DC promotion), plus
+the container build and model transfer for docker01.
 
 ---
 
@@ -413,10 +426,9 @@ Total time: ~15-20 minutes.
 | `variables.pkr.hcl` | Variable declarations with defaults |
 | `credentials.auto.pkrvars.hcl` | Secrets — auto-loaded, gitignored |
 | `autounattend.pkrtpl.xml` | Windows unattended install answer file |
-| `sysprep-unattend.xml` | Sysprep generalization answer file (sets static IP + WinRM for post-clone boot) |
 | `build-answer-iso.sh` | Builds and uploads the autounattend ISO to Proxmox |
-| `scripts/install-virtio.ps1` | Installs VirtIO drivers + QEMU Guest Agent (uses guest-tools installer) |
-| `scripts/install-virtio-guest-agent.ps1` | Alternate VirtIO install (uses pnputil for individual drivers) |
+| `scripts/install-virtio-guest-agent.ps1` | VirtIO guest agent install (used by the Packer build and the answer ISO) |
+| `scripts/install-virtio.ps1` | Alternate VirtIO driver + guest tools installer (not referenced by the template) |
 | `scripts/enable-winrm.ps1` | WinRM configuration (used in autounattend ISO) |
 | `scripts/cleanup.ps1` | Pre-sysprep cleanup (temp files, logs, disk optimization) |
 
@@ -428,7 +440,11 @@ Total time: ~15-20 minutes.
 | `variables.tf` | All variable declarations (Proxmox, network, credentials, domain) |
 | `terraform.tfvars` | Secret values — gitignored |
 | `dc01.tf` | Domain Controller: clone → setup → verify |
-| `tool01.tf` | Tool Server: clone → setup → verify (depends on dc01) |
+| `tool01.tf`, `tool01-deploy.tf` | Tool Server VM (depends on dc01) and the MSI deployment |
+| `client01.tf`, `client02.tf` | Windows 11 clients (after tool01 / client01) |
+| `docker01.tf`, `docker-variables.tf` | Ubuntu Docker host (GPU), independent of the domain |
+| `esxi01.tf`, `vcsa.tf`, `horizon-*.tf` | Nested ESXi/vCenter/Horizon lab |
+| `docker-bootstrap/` | Separate state: model, agent registration, API key on docker01 |
 | `outputs.tf` | Environment summary output |
 | `scripts/setup-dc.ps1` | Three-phase DC promotion (install role → rename/re-IP → promote → cleanup) |
 | `scripts/setup-member.ps1` | Three-phase domain join (rename/re-IP → DNS wait → join) |

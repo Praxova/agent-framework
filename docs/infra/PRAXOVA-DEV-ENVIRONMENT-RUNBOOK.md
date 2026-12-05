@@ -61,7 +61,7 @@ each step).
 
 **On Proxmox VE (reference lab: node `pia-dev`; the node name is `proxmox_node` in both Packer and OpenTofu, and their defaults differ (`pve` vs `pia-dev`), so always set it explicitly):**
 - ISOs in the ISO storage (`iso_storage_pool`, default `local`): `ubuntu-24.04.4-live-server-amd64.iso` (variable `iso_file`; Ubuntu 24.04 LTS live server). For Windows templates also see the Windows runbook.
-- A Proxmox API token for Packer (variables `proxmox_token_id` / `proxmox_token_secret`) and one for OpenTofu, with permission to create, clone and configure VMs and to allocate disk on the target storages (`vm_storage`, default `local-lvm`; `bridge`, default `vmbr0`).
+- A Proxmox API token for Packer (variables `proxmox_token_id` / `proxmox_token_secret`) and one for OpenTofu, with permission to create, clone and configure VMs and to allocate disk on the target storages (`vm_storage`, default `local-lvm`; `bridge`, default `vmbr0`). The exact privilege list is in `infra/README.md` (Proxmox API token).
 - The GPU prepared for passthrough and a PCI **resource mapping named `nvidia`** (Section 8).
 - Check: Proxmox web UI > Datacenter > Storage lists the ISO; `ssh root@<proxmox-host> "qm list"` works.
 
