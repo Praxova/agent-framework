@@ -165,7 +165,7 @@ SERVICENOW_PASSWORD=your_servicenow_password
 # stored credentials cannot be decrypted (see the recovery key in docs/security/unseal-configuration.md).
 PRAXOVA_UNSEAL_PASSPHRASE=<output of: openssl rand -base64 32>
 
-# Agent API key — leave empty for now; you will fill this in during Step 5
+# Agent API key — leave empty for now; you will fill this in at section 5.6 (then restart in Step 5)
 PRAXOVA_API_KEY=
 ```
 
@@ -232,11 +232,11 @@ On first start, look for these initialization messages (order may vary):
 ```
 Secrets store initialized and unsealed via PRAXOVA_UNSEAL_PASSPHRASE
 Generated new JWT signing key and stored encrypted in database
-Internal PKI initialized — Praxova root CA generated
-Admin portal TLS certificate issued from internal CA
+Internal PKI initialized — CA generated and stored encrypted
+Admin portal TLS certificate issued
 Default admin user created — password change required on first login
-Database migration complete
-Application started. Listening on: http://+:5000, https://+:5001
+Now listening on: http://[::]:5000
+Now listening on: https://[::]:5001
 ```
 
 **Verify the portal is healthy:**
@@ -442,10 +442,10 @@ Then navigate to **Capability Mappings** and create mappings:
 
 ## 7. Step 5 — Connect the Agent
 
-Restart the agent to pick up the API key added in Step 3.6:
+Restart the agent (and the `llm` container, which also receives `PRAXOVA_API_KEY`) to pick up the API key created in section 5.6:
 
 ```bash
-docker compose restart agent-helpdesk-01
+docker compose restart agent-helpdesk-01 llm
 ```
 
 Watch the agent startup:
@@ -464,10 +464,9 @@ Waiting for Admin Portal at http://admin-portal:5000...
 Admin Portal is healthy.
 Fetching portal CA trust bundle...
   Portal CA trusted (combined bundle at /tmp/combined-ca-bundle.pem)
-Starting agent...
-Loading agent configuration from https://admin-portal:5001/api/agents/...
-Agent 'helpdesk-01' configuration loaded (LLM: llm-llamacpp, ServiceNow: servicenow-basic)
-Running in daemon mode. Polling every 30s.
+Starting helpdesk agent...
+Loading agent configuration from https://admin-portal:5001/...
+Agent 'helpdesk-01' starting main loop...
 ```
 
 > **Note on SSL trust:** The agent fetches the portal CA over the HTTP bootstrap port (5000;
@@ -485,10 +484,11 @@ The default dispatcher workflow and sub-workflows are seeded automatically on fi
 Verify they loaded in the portal under **Workflows**.
 
 You should see:
-- `it-helpdesk-dispatcher` — main dispatcher
-- `password-reset-sub` — password reset sub-workflow
+- `it-dispatch` — main dispatcher
+- `pw-reset-sub` — password reset sub-workflow
 - `group-membership-sub` — group membership sub-workflow
 - `file-permissions-sub` — file permissions sub-workflow
+- `software-install-sub` — software install sub-workflow
 
 ### 8.2 Create a Test Ticket in ServiceNow
 
@@ -535,7 +535,7 @@ docker compose build  # if building from source
 docker compose up -d
 
 # Verify
-docker compose logs -f admin-portal   # watch for "Migration complete"
+docker compose logs -f admin-portal   # watch for "Now listening on"
 curl -s http://localhost:5000/api/health/ | jq
 ```
 

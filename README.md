@@ -100,7 +100,7 @@ The tool server runs as a Windows Service on a domain-joined machine. Install us
 
 ```powershell
 # On the domain-joined tool server machine
-.\scripts\provision-toolserver-certs.ps1
+.\scripts\provision-toolserver-certs.ps1 -PortalUrl https://<docker-host-ip>:5001 -ToolServerHost <tool-server-fqdn>
 ```
 
 See [tool-server/dotnet/DEPLOYMENT.md](tool-server/dotnet/DEPLOYMENT.md) for full deployment instructions.
@@ -143,7 +143,6 @@ agent-framework/
 ├── tool-server/        # Tool implementations (.NET and Python)
 ├── env-setup/          # Dev environment setup scripts
 ├── infra/              # Proxmox/Packer/OpenTofu IaC
-├── config/             # Configuration examples
 ├── docs/               # Architecture docs, ADRs, runbooks
 └── scripts/            # Build, deploy, and cert provisioning scripts
 ```

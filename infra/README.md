@@ -13,7 +13,7 @@ values in the gitignored files described below.
 ### Prerequisites
 
 - Proxmox VE 8.x with API access, a storage pool for VM disks and one for ISOs
-- [OpenTofu](https://opentofu.org) >= 1.6 (tested with 1.13) and [Packer](https://www.packer.io) >= 1.10 (tested with 1.16)
+- [OpenTofu](https://opentofu.org) >= 1.11 (tested with 1.13) and [Packer](https://www.packer.io) >= 1.10 (tested with 1.16)
 - `genisoimage` and SSH/SCP access to the Proxmox host (answer-file ISOs for the Windows and ESXi templates)
 - Install media uploaded to Proxmox: Windows Server 2022 / Windows 11 ISOs, the VirtIO driver ISO, Ubuntu 24.04 live-server ISO
 
@@ -48,7 +48,7 @@ The value must equal the password in `credentials.auto.pkrvars.hcl`.
 ### Build order
 
 1. **Packer templates** (`packer init . && packer validate . && packer build .` in each template dir you need).
-2. **OpenTofu** lab: `cd opentofu && tofu init && tofu plan && tofu apply`.
+2. **OpenTofu** lab: `cd opentofu && tofu init && tofu plan`, then apply in stages with `-target` (the root state holds every VM; see `docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md` Sections 1.5 and 2).
 3. **docker-bootstrap**: `cd opentofu/docker-bootstrap && tofu init && tofu apply` once the docker host is up.
 
 ### State and secrets
@@ -65,7 +65,7 @@ gitleaks runs in pre-commit and CI). Back state up out-of-band. `.terraform.lock
 ```
 infra/
 ├── README.md                          ← You are here
-├── PRAXOVA-WINDOWS-INFRA-RUNBOOK.md   ← WS2022 template + DC/Member runbook
+├── PRAXOVA-WINDOWS-INFRA-RUNBOOK.md   ← stub pointing at docs/infra/
 ├── packer/
 │   ├── windows-server-2022/           ← AD DC and Tool Server base image (Proxmox)
 │   ├── windows-11/                    ← Windows 11 base image (Proxmox)
@@ -73,9 +73,8 @@ infra/
 │   ├── ubuntu-docker-host/            ← Docker host base image
 │   └── esxi-8/                        ← Nested ESXi 8 (for vSphere lab inside Proxmox)
 └── opentofu/
-    ├── main.tf, variables.tf, ...     ← Top-level module: DC01 + TOOL01 + docker01 + Horizon CS
+    ├── main.tf, variables.tf, ...     ← Top-level module: DC01, TOOL01, docker01, clients, ESXi/vCenter, Horizon
     ├── docker-bootstrap/              ← Sub-module: bootstrap a fresh docker host
-    ├── backup/                        ← Backups of working configs
     ├── vcsa/                          ← vCenter deploy spec
     └── scripts/                       ← PowerShell + bash provisioners
 ```
@@ -86,13 +85,13 @@ infra/
 
 | Path | Doc | What it builds |
 |---|---|---|
-| `packer/windows-server-2022/` | [`../PRAXOVA-WINDOWS-INFRA-RUNBOOK.md`](PRAXOVA-WINDOWS-INFRA-RUNBOOK.md) | WS2022 base image + DC/member deploy via OpenTofu |
+| `packer/windows-server-2022/` | [`docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md`](../docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md) | WS2022 base image + DC/member deploy via OpenTofu |
 | `packer/w11_vsphere/` | [`packer/w11_vsphere/README.md`](packer/w11_vsphere/README.md) | Windows 11 VDI gold image for Horizon (vSphere builder) |
 | `packer/ubuntu-docker-host/` | [`packer/ubuntu-docker-host/BUILD-REFERENCE.md`](packer/ubuntu-docker-host/BUILD-REFERENCE.md) | Ubuntu image with Docker, NVIDIA tooling, hardening |
 | `packer/windows-11/` | _(no runbook yet)_ | Windows 11 base image (Proxmox) |
 | `packer/esxi-8/` | _(no runbook yet)_ | Nested ESXi 8 |
-| `opentofu/` | [`PRAXOVA-WINDOWS-INFRA-RUNBOOK.md` §1.4–§3.5](PRAXOVA-WINDOWS-INFRA-RUNBOOK.md) | DC01, TOOL01, docker01, Horizon CS, vCenter |
-| `opentofu/docker-bootstrap/` | _(no runbook yet)_ | Standalone bootstrap of a Docker host |
+| `opentofu/` | [`docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md` §1.4–§3](../docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md) | DC01, TOOL01, docker01, Horizon CS, vCenter |
+| `opentofu/docker-bootstrap/` | [`docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md` §2.3](../docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md) | Standalone bootstrap of a Docker host |
 
 ---
 
@@ -103,7 +102,7 @@ infra/
 | Proxmox | 10.0.0.2 | — | Hypervisor |
 | Gateway | 10.0.0.1 | — | Network gateway |
 | Build IP | 10.0.0.90 | — | Temporary IP for Windows clones during setup |
-| docker01 | 10.0.0.51 | 51 | Ubuntu Docker host — runs the Praxova stack |
+| docker01 | 10.0.0.51 | 110 | Ubuntu Docker host — runs the Praxova stack |
 | DC01 | 10.0.0.200 | 200 | Domain Controller (AD DS + DNS) for `montanifarms.com` |
 | TOOL01 | 10.0.0.201 | 201 | Domain member — Windows tool server (AD operations) |
 
@@ -132,8 +131,10 @@ cd opentofu
 cp terraform.tfvars.example terraform.tfvars
 # fill in Proxmox/vCenter creds
 tofu init
-tofu apply -auto-approve
+tofu plan
+# Apply in stages with -target and never with -auto-approve: see docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md
 ```
 
 For the Windows Server 2022 + AD lab, see the dedicated runbook:
-[`PRAXOVA-WINDOWS-INFRA-RUNBOOK.md`](PRAXOVA-WINDOWS-INFRA-RUNBOOK.md).
+[`docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md`](../docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md), and for the Docker host
+[`docs/infra/PRAXOVA-DEV-ENVIRONMENT-RUNBOOK.md`](../docs/infra/PRAXOVA-DEV-ENVIRONMENT-RUNBOOK.md).

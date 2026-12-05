@@ -22,7 +22,7 @@ A cloud-init-ready Ubuntu 24.04 LTS Proxmox template with:
 ```
 ubuntu-docker-host/
 ├── ubuntu-docker-host.pkr.hcl        # Main Packer template
-├── ubuntu-docker-host.pkrvars.hcl     # Variable values (contains secrets — DO NOT commit)
+├── ubuntu-docker-host.pkrvars.hcl     # Non-secret variable values (tracked); secrets live in the credentials file
 ├── http/
 │   ├── user-data                      # Ubuntu autoinstall config (cloud-init format)
 │   └── meta-data                      # Empty file (required by cloud-init)

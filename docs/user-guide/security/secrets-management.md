@@ -141,7 +141,7 @@ The recovery key is shown once: in the portal startup log immediately after firs
 initialization, and on the portal dashboard during the initial setup flow.
 
 ```bash
-docker compose logs admin-portal | grep "recovery key"
+docker compose logs admin-portal | grep -i "recovery key"
 ```
 
 If you missed it, the recovery key is not retrievable from the portal UI after
@@ -188,17 +188,15 @@ Secrets store unsealed via PRAXOVA_RECOVERY_KEY — change the passphrase as soo
 Once unsealed, immediately set a new passphrase and remove the recovery key from
 the environment:
 
-1. Log into the portal
-2. Navigate to **Settings → Security**
-3. Use **Change Unseal Passphrase** to set a new passphrase
-4. Update `/etc/praxova/unseal.env` with the new passphrase
-5. Remove `PRAXOVA_RECOVERY_KEY` from the environment
+1. Remove `PRAXOVA_RECOVERY_KEY` from the environment once the portal is unsealed.
+2. Changing the unseal passphrase is **not implemented yet** (there is no UI or API for it). Until it is,
+   keep using the existing passphrase: set `PRAXOVA_UNSEAL_PASSPHRASE` back to it in `/etc/praxova/unseal.env`.
 
 ### Regenerating the Recovery Key
 
 If you suspect the recovery key has been exposed, regenerate it from the portal:
 
-Navigate to **Settings → Security → Recovery Key → Regenerate**.
+Call the admin-only API `POST /api/v1/system/regenerate-recovery-key` with an admin token (there is no UI action for it yet).
 
 This immediately invalidates the old recovery key and generates a new one.
 The portal must be unsealed to perform this action.
@@ -271,6 +269,6 @@ system and updating it in the portal is a manual step.
 
 1. Run `sudo ./scripts/setup-unseal.sh` and set a strong randomly-generated passphrase
 2. Copy the recovery key from the portal startup log and store it separately from the passphrase
-3. Verify the portal health endpoint returns `"sealed": false` after a fresh restart
+3. Verify the portal health endpoint reports `"secretsStore": "unsealed"` after a fresh restart
 4. Confirm `/etc/praxova/unseal.env` has permissions `600` and is owned by `root:root`
 5. Remove `PRAXOVA_UNSEAL_PASSPHRASE` from your `.env` file if it was set there during initial setup

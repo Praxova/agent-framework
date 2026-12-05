@@ -113,7 +113,7 @@ packer build .        # 30-60 minutes; needs the user's go-ahead in agent sessio
 
 What the build does (from `windows-server-2022.pkr.hcl` and `autounattend.pkrtpl.xml`):
 
-1. Creates VM `vm_id` 9000: SeaBIOS, host CPU, IDE disk (VirtIO drivers are not available at boot), `e1000` NIC, and three ISOs (Windows Server, VirtIO, the answer ISO).
+1. Creates VM `vm_id` 9000: SeaBIOS, host CPU, a SCSI disk on a `virtio-scsi-single` controller (the VirtIO driver ISO is mounted for setup), `e1000` NIC, and three ISOs (Windows Server, VirtIO, the answer ISO).
 2. Unattended install (image index 1 of the evaluation ISO, which is the Server Core image) with a static `build_ip` set at first logon; WinRM enabled (HTTP 5985, Basic, lab use only).
 3. Provisioners over WinRM: `install-virtio-guest-agent.ps1`, two Windows Update passes with restarts, then `cleanup.ps1`.
 4. Converts the VM to a template.

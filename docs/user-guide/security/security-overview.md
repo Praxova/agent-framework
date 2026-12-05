@@ -86,7 +86,9 @@ uses TLS. Praxova generates its own internal certificate authority at install ti
 and issues certificates to each component from that CA. You do not need to purchase
 certificates or engage an external certificate authority for internal communication.
 
-This means network traffic between components cannot be read or tampered with
+Browser, agent-to-portal and portal-to-LLM traffic uses HTTPS from that CA; the agent-to-tool-server link
+adds mutual TLS (a client certificate). The portal's plain-HTTP port 5000 serves only the health check and
+the public CA trust bundle. This means network traffic between components cannot be read or tampered with
 by someone with access to your network. It also means that a component presenting
 a certificate not issued by the Praxova CA will be rejected.
 
@@ -136,7 +138,7 @@ If the passphrase is missing, wrong, or the environment variable is not set,
 the portal starts in a sealed state. The UI is accessible and you can log in,
 but the portal cannot decrypt any stored credentials. Agent operations that
 require credentials — which is most of them — will fail. The portal health
-endpoint reports `"sealed": true`.
+endpoint reports `"status": "degraded"` and `"secretsStore": "sealed"`.
 
 This design means that if the server running the portal is stolen, or if the
 database is extracted, the credentials inside are not readable without the

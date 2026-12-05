@@ -5,8 +5,8 @@
 The Praxova admin portal stores sensitive credentials (ServiceNow passwords, AD
 bind passwords, API keys) using envelope encryption. Each secret is encrypted with
 its own data encryption key (DEK), and each DEK is encrypted by a key encryption
-key (KEK). The KEK is derived from the **unseal passphrase** using Argon2id — it
-is never stored on disk.
+key (KEK). A random KEK is generated once; it is stored only encrypted by a master key that is derived from the
+**unseal passphrase** with Argon2id. The master key is never stored on disk.
 
 `PRAXOVA_UNSEAL_PASSPHRASE` is **required**. Generate it with `openssl rand -base64 32`, keep a copy in a
 password manager, and never commit it. When the portal starts, it reads the variable from the environment,

@@ -17,7 +17,7 @@ Clone the Praxova repository onto your Docker host:
 
 ```bash
 git clone https://github.com/Praxova/agent-framework.git
-cd praxova-agent-framework
+cd agent-framework
 ```
 
 ---
@@ -130,7 +130,7 @@ Internal PKI initialized — Praxova root CA generated
 Admin portal TLS certificate issued from internal CA
 Default admin user created — password change required on first login
 Database migration complete
-Application started. Listening on: http://+:5000, https://+:5001
+Now listening on: http://[::]:5000 and https://[::]:5001
 ```
 
 Press `Ctrl+C` to stop following logs — the containers keep running.
@@ -299,7 +299,7 @@ Navigate to **Agents → New**.
 
 | Field | Value |
 |-------|-------|
-| Name | `helpdesk-agent` |
+| Name | `helpdesk-01` |
 | Display name | `Helpdesk Agent` |
 | LLM provider | select the account from step 7.2 |
 | ServiceNow connection | select the account from step 7.3 |
@@ -313,7 +313,7 @@ Navigate to **API Keys → New**.
 
 | Field | Value |
 |-------|-------|
-| Name | `helpdesk-agent` |
+| Name | `helpdesk-01` |
 | Role | `Agent` |
 
 The portal shows the key once. Copy it immediately and add it to your `.env` file:

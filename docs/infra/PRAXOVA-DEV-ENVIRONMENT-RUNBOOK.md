@@ -181,28 +181,17 @@ ssh packer@10.0.0.51
 
 Two known issues with the template that require a one-time fix on each clone until the template is rebuilt:
 
-**Fix 1: Docker group membership**
-
-The `packer` user needs to be in the `docker` group (or you need to create a dedicated deploy user). Until the template is updated:
-
-```bash
-ssh packer@10.0.0.51
-sudo usermod -aG docker packer
-# Log out and back in for group to take effect
-```
-
-**Fix 2: Sudoers cleanup**
-
-If the packer-provisioned sudoers file was cleaned up during `cleanup.sh`, verify sudo still works:
+**Check: docker group and sudo.** `setup-docker.sh` adds `packer` to the `docker` group and `cleanup.sh`
+keeps the user and sudoers, so clones normally work as is. Verify after the first login:
 
 ```bash
-sudo docker ps   # Should not prompt for password
+ssh packer@<docker01-ip>
+docker ps          # expected: an empty table, no "permission denied"
+sudo -n true && echo sudo-ok   # expected: sudo-ok
 ```
 
-If it fails, re-add the sudoers entry:
-```bash
-echo 'packer ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/packer
-```
+If `docker ps` is denied, fix it once: `sudo usermod -aG docker packer`, then log out and back in.
+If `sudo -n` prompts, restore it: `echo 'packer ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/packer`.
 
 ### 2.3 — Verify GPU Passthrough
 
@@ -391,7 +380,7 @@ PRAXOVA_UNSEAL_PASSPHRASE=<output of: openssl rand -base64 32>
 | llm-models | praxova-llm-models | GGUF model (`/models/model.gguf`) |
 | llm-certs | praxova-llm-certs | LLM server TLS certificate (issued by the portal CA) |
 
-The `admin-data` volume is critical — it contains the auto-generated internal CA certificate. The agent reads the CA from this shared volume as the SSL trust bootstrap workaround (see Known Issues).
+The `admin-data` volume is critical — it contains the auto-generated internal CA certificate. The agent does not mount this volume; it fetches the CA from the portal over HTTP port 5000 at startup (see Known Issues).
 
 ### Network
 
@@ -475,15 +464,7 @@ fail; check that the portal is healthy and unsealed on port 5000.
 
 ### Docker Group on Template Clones
 
-**Status:** Must be fixed manually on each clone until template is rebuilt.
-
-The cleanup script in the Packer build removes the docker group membership from the `packer` user. After cloning, run:
-
-```bash
-sudo usermod -aG docker packer
-```
-
-Then log out and back in for the group to take effect.
+Not a known issue: the template keeps the `packer` user in the `docker` group. See the check in Section 2.2.
 
 ---
 
@@ -592,7 +573,7 @@ packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .
 | File | Purpose |
 |------|---------|
 | `ubuntu-docker-host.pkr.hcl` | Main Packer template (proxmox-iso builder, cloud-init, SSH) |
-| `ubuntu-docker-host.pkrvars.hcl` | Secrets — Proxmox API token, auto-loaded, gitignored |
+| `ubuntu-docker-host.pkrvars.hcl` | Non-secret settings (tracked); pass with `-var-file`. Secrets are in the auto-loaded, gitignored credentials file |
 | `http/user-data` | Cloud-init autoinstall config (Ubuntu unattended install) |
 | `http/meta-data` | Cloud-init meta-data (empty, required by autoinstall) |
 | `scripts/setup-docker.sh` | Installs Docker CE + Compose plugin |
