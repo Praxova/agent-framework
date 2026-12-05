@@ -325,6 +325,6 @@ Write-Host "Test User Password: (the value you supplied via -TestPassword)" -For
 Write-Host ""
 Write-Host "Next steps:" -ForegroundColor Cyan
 Write-Host "  1. Delegate password reset permissions to $svcAccountName" -ForegroundColor Gray
-Write-Host "  2. Configure tools.yaml with service account credentials" -ForegroundColor Gray
+Write-Host "  2. Register the service account in the admin portal (Service Accounts)" -ForegroundColor Gray
 Write-Host "  3. Test connectivity from agent machine" -ForegroundColor Gray
 Write-Host ""

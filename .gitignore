@@ -146,9 +146,6 @@ Thumbs.db
 # Project-specific
 
 # Configuration files (contain secrets)
-config/agent.yaml
-config/servicenow.yaml
-config/tools.yaml
 
 
 # Local development

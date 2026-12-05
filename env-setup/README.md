@@ -55,7 +55,7 @@ python setup_pdi.py
 PDI instances are **deleted after 10 days of inactivity**. To prevent this:
 
 1. Log in to the developer portal occasionally
-2. Or enable `keep_alive` in servicenow.yaml
+2. Or make a periodic API call against the instance (for example the agent's own ServiceNow polling)
 
 After a PDI is deleted, you'll need to:
 1. Request a new PDI

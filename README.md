@@ -87,11 +87,8 @@ cd agent-framework
 
 # Copy and configure environment
 cp .env.example .env
-# Edit .env with your settings
-
-# Copy and configure component settings
-cp config/servicenow.yaml.example config/servicenow.yaml
-cp config/tools.yaml.example config/tools.yaml
+# Edit .env: set PRAXOVA_UNSEAL_PASSPHRASE (required; `openssl rand -base64 32`) and SERVICENOW_PASSWORD.
+# ServiceNow, LLM and AD settings are configured in the portal, not in YAML files.
 
 # Start the stack
 docker compose up -d
