@@ -24,8 +24,5 @@ ignore = [
 known-first-party = ["agent", "connectors", "test_data_generator"]
 
 [lint.per-file-ignores]
-# The legacy pipeline (agent.main / agent.pipeline) still references the classifier module that was
-# removed in 862d41a, so these names are undefined; the live path is agent.runtime. Tracked as dead code.
-"agent/src/agent/pipeline/**" = ["F821", "F841", "F401"]
 "agent/scripts/**" = ["F821", "F401", "E402"]
 "test_data_generator/__main__.py" = ["E402"]  # sys.path setup precedes the imports

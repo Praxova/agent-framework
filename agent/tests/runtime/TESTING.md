@@ -10,11 +10,11 @@ pytest tests/runtime/ -v
 ```
 
 ### Integration Tests
-Tests that require running services (Admin Portal, Ollama).
+Tests that require running services (Admin Portal, llama.cpp LLM server).
 ```bash
 # Set environment
 export ADMIN_PORTAL_URL=http://localhost:5000
-export OLLAMA_URL=http://localhost:11434
+export LLM_URL=https://localhost:8443   # llama.cpp server (TLS); tests skip if unreachable
 
 # Run integration tests
 pytest tests/runtime/ -v -m integration

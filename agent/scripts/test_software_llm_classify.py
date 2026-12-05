@@ -5,11 +5,10 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 
-from griptape.drivers.prompt.ollama import OllamaPromptDriver
-
 from agent.runtime.config_loader import ConfigLoader
 from agent.runtime.execution_context import ExecutionContext
 from agent.runtime.executors.classify import ClassifyExecutor
+from agent.runtime.integrations.driver_factory import create_prompt_driver
 
 
 async def test_dispatcher_classification():
@@ -24,11 +23,8 @@ async def test_dispatcher_classification():
     export = await loader.load()
 
     # Create LLM driver
-    llm_config = export.llm_provider.config if export.llm_provider else {}
-    driver = OllamaPromptDriver(
-        model=llm_config.get("model", "llama3.1"),
-        host=llm_config.get("endpoint", "http://localhost:11434"),
-    )
+    # Uses the provider configured in the portal (llm-llamacpp by default)
+    driver = create_prompt_driver(export.llm_provider)
 
     # Create execution context with test ticket
     context = ExecutionContext(
@@ -93,11 +89,8 @@ async def test_catalog_matching():
     export = await loader.load()
 
     # Create LLM driver
-    llm_config = export.llm_provider.config if export.llm_provider else {}
-    driver = OllamaPromptDriver(
-        model=llm_config.get("model", "llama3.1"),
-        host=llm_config.get("endpoint", "http://localhost:11434"),
-    )
+    # Uses the provider configured in the portal (llm-llamacpp by default)
+    driver = create_prompt_driver(export.llm_provider)
 
     # Context with software_name already extracted from prior classification
     context = ExecutionContext(

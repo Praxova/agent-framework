@@ -3,7 +3,7 @@ Integration tests for live services.
 
 These tests require real services to be running:
 - Admin Portal at ADMIN_PORTAL_URL
-- Ollama at OLLAMA_URL (optional, will skip if not available)
+- llama.cpp LLM server at LLM_URL (TLS, OpenAI-compatible; optional, skipped if unavailable)
 - ServiceNow PDI (optional, marked for manual run)
 
 Run with: pytest tests/runtime/test_live_integration.py -v -m integration
@@ -19,9 +19,9 @@ pytestmark = pytest.mark.integration
 
 
 def is_service_available(url: str, timeout: float = 2.0) -> bool:
-    """Check if a service is reachable."""
+    """Check if a service is reachable (certificate not verified: availability probe only)."""
     try:
-        response = httpx.get(url, timeout=timeout)
+        response = httpx.get(url, timeout=timeout, verify=False)
         return response.status_code < 500
     except Exception:
         return False
@@ -37,11 +37,11 @@ def admin_portal_url():
 
 
 @pytest.fixture(scope="module")
-def ollama_url():
-    """Get Ollama URL from environment."""
-    url = os.environ.get("OLLAMA_URL", "http://localhost:11434")
-    if not is_service_available(url):
-        pytest.skip(f"Ollama not available at {url}")
+def llm_url():
+    """Base URL of the llama.cpp server (OpenAI-compatible API under /v1)."""
+    url = os.environ.get("LLM_URL", "https://localhost:8443")
+    if not is_service_available(f"{url}/health"):
+        pytest.skip(f"llama.cpp LLM server not available at {url}")
     return url
 
 
@@ -88,38 +88,32 @@ class TestAdminPortalIntegration:
             pytest.skip(f"Could not load agent config: {e}")
 
 
-class TestOllamaIntegration:
-    """Test integration with Ollama."""
+class TestLlamaCppIntegration:
+    """Test integration with the llama.cpp server."""
 
     @pytest.mark.asyncio
-    async def test_ollama_health(self, ollama_url):
-        """Test Ollama is responding."""
-        async with httpx.AsyncClient() as client:
-            response = await client.get(f"{ollama_url}/api/tags", timeout=5.0)
+    async def test_llm_health(self, llm_url):
+        """Test the LLM server is responding."""
+        async with httpx.AsyncClient(verify=False) as client:
+            response = await client.get(f"{llm_url}/v1/models", timeout=5.0)
 
         assert response.status_code == 200
         data = response.json()
-        print(f"\nAvailable models: {[m['name'] for m in data.get('models', [])]}")
+        print(f"\nAvailable models: {[m.get('id') for m in data.get('data', [])]}")
 
     @pytest.mark.asyncio
-    async def test_driver_factory_creates_ollama_driver(self, ollama_url):
-        """Test creating real Ollama driver."""
+    async def test_driver_factory_creates_llamacpp_driver(self, llm_url):
+        """Test creating a real llama.cpp (OpenAI-compatible) driver."""
         from agent.runtime.integrations.driver_factory import create_prompt_driver
-        from agent.runtime.models import CredentialReference, ProviderExportInfo
+        from agent.runtime.models import ProviderExportInfo
 
         provider = ProviderExportInfo(
-            name="test-ollama",
-            provider_type="llm-ollama",
-            provider_config={
-                "model": "llama3.1",
-                "endpoint": ollama_url,
-            },
-            credentials=CredentialReference(storage="none"),
+            provider_type="llm-llamacpp",
+            config={"model": "model", "base_url": f"{llm_url}/v1"},
         )
 
         driver = create_prompt_driver(provider)
         assert driver is not None
-        print("\nCreated Ollama driver for model: llama3.1")
 
 
 class TestCapabilityRoutingIntegration:
@@ -204,11 +198,11 @@ class TestEndToEndLive:
     """
 
     @pytest.mark.asyncio
-    async def test_dry_run_workflow(self, admin_portal_url, ollama_url):
+    async def test_dry_run_workflow(self, admin_portal_url, llm_url):
         """
         Test workflow execution with real LLM but mock actions.
 
-        This runs classification with real Ollama but doesn't
+        This runs classification with the real llama.cpp server but doesn't
         actually execute Tool Server calls.
         """
         from agent.runtime.config_loader import ConfigLoader
@@ -227,8 +221,8 @@ class TestEndToEndLive:
 
         # Create real LLM driver
         if export.llm_provider:
-            # Override endpoint to use local Ollama
-            export.llm_provider.provider_config["endpoint"] = ollama_url
+            # Override endpoint to use the local llama.cpp server
+            export.llm_provider.config["base_url"] = f"{llm_url}/v1"
             driver = create_prompt_driver(export.llm_provider)
         else:
             pytest.skip("No LLM provider configured")

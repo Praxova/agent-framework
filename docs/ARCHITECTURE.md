@@ -321,8 +321,8 @@ complete audit trail.
 
 > **LLM provider ids are a contract.** The portal can emit exactly the `llm-*` ids listed in
 > `contracts/llm-provider-ids.json` (`llm-llamacpp`, `llm-openai`, `llm-anthropic`, `llm-azure-openai`),
-> and the agent's driver factory (`agent/src/agent/runtime/integrations/driver_factory.py`; the legacy
-> pipeline adapter `agent/src/agent/drivers/factory.py` delegates to it) accepts exactly those. A .NET test
+> and the agent's driver factory (`agent/src/agent/runtime/integrations/driver_factory.py`) accepts
+> exactly those. A .NET test
 > (`ProviderContractTests`) and a pytest (`test_llm_provider_contract.py`) fail if either side drifts.
 > `llm-ollama` (no TLS) and `llm-bedrock` (no agent driver) were removed from the selectable set; the
 > early `llm-local` alias is gone. The default stack serves llama.cpp over TLS
@@ -544,14 +544,15 @@ The agent runtime. Stateless between restarts — all state is in the portal dat
 **Key modules:**
 ```
 agent/src/agent/
-├── classifier/         TicketClassifier — LLM prompt + response parsing
-├── pipeline/
-│   ├── executor.py     TicketExecutor — main loop
-│   ├── engine.py       WorkflowEngine — step executor registry, transition logic
-│   └── executors/      One class per StepType (ToolCallExecutor, ApprovalExecutor, etc.)
-├── tools/              Griptape BaseTool subclasses wrapping tool server HTTP calls
-├── routing/            CapabilityRouter — portal query + result caching
-└── drivers/            create_prompt_driver() factory — supports all LLM providers
+├── runtime/
+│   ├── cli.py, runner.py     entry point (`praxova-agent`, `python -m agent.runtime.cli`)
+│   ├── workflow_engine.py    step transitions, conditions
+│   ├── executors/            one class per step type (classify, execute, approval, ...)
+│   ├── triggers/             pluggable ticket triggers
+│   └── integrations/         driver_factory.py (LLM drivers), ServiceNow, tool-server clients
+├── routing/                  CapabilityRouter (portal query + cache)
+├── tools/                    Griptape BaseTool subclasses wrapping tool server HTTP calls
+└── cert_agent/               certificate discovery/renewal agent
 ```
 
 **Griptape 1.x import paths (use these, not the old 0.x paths; `pyproject.toml` requires `>=1.8.0`):**
@@ -682,7 +683,7 @@ The classification improvement workflow:
 
 ### Adding a New LLM Provider
 1. Add provider type to `ServiceAccount` enum
-2. Add case to `create_prompt_driver()` factory in `agent/src/agent/drivers/factory.py`
+2. Add the id to `contracts/llm-provider-ids.json` and a case to `create_prompt_driver()` in `agent/src/agent/runtime/integrations/driver_factory.py`
 3. Add Griptape driver extra: `griptape[drivers-prompt-<provider>]`
 4. Create ServiceAccount in portal with new provider type
 
