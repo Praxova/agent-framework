@@ -50,7 +50,7 @@ variable "proxmox_token_secret" {
 variable "proxmox_node" {
   type        = string
   default     = "pve"
-  description = "Proxmox node name that builds the template"
+  description = "Proxmox node name that builds the template (set explicitly; the reference lab node is pia-dev)"
 }
 
 variable "proxmox_skip_tls" {

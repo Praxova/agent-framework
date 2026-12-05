@@ -10,11 +10,10 @@
 #
 # Dependencies: None (docker01 stands alone — it does NOT require DC01)
 #
-# Rebuild just this VM:
-#   tofu destroy -target=null_resource.docker01_deploy -auto-approve
-#   tofu destroy -target=time_sleep.docker01_boot_wait -auto-approve
-#   tofu destroy -target=proxmox_virtual_environment_vm.docker01 -auto-approve
-#   tofu apply -auto-approve
+# Rebuild just this VM (review `tofu plan` first; never a bare `tofu destroy`, which hits every VM in
+# this state, including the domain controller). See docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md:
+#   tofu plan  -replace=proxmox_virtual_environment_vm.docker01
+#   tofu apply -replace=proxmox_virtual_environment_vm.docker01
 # ============================================================================
 
 # --- Clone from Packer Ubuntu template ---
@@ -72,9 +71,10 @@ resource "proxmox_virtual_environment_vm" "docker01" {
   }
 
   # --- NVIDIA GPU Passthrough ---
-  # Titan Xp at 0000:42:00.0 — requires IOMMU enabled on Proxmox host.
-  # Both functions of the GPU (video + HDMI audio) must be passed through
-  # together because they share an IOMMU group.
+  # Uses the Proxmox PCI resource mapping "nvidia" (Datacenter > Resource Mappings > PCI),
+  # which must exist and point at your GPU. Find it with `lspci -nn | grep -i nvidia` on the node
+  # (reference lab: 0000:09:00). Include the GPU's audio function if it shares the IOMMU group.
+  # See docs/infra/PRAXOVA-DEV-ENVIRONMENT-RUNBOOK.md Section 8.
   # Host prerequisites:
   #   /etc/default/grub: GRUB_CMDLINE_LINUX_DEFAULT="quiet amd_iommu=on iommu=pt"
   #   /etc/modules: vfio vfio_iommu_type1 vfio_pci vfio_virqfd
@@ -169,10 +169,10 @@ resource "null_resource" "docker01_ssh_ready" {
 #
 # After 'tofu apply' completes (SSH key is in authorized_keys):
 #
-#   cd /home/alton/projects/praxova-agent-framework
+#   cd <repo root>
 #   make deploy-only          # deploy existing tarballs (build first if needed)
 #   make deploy               # build + deploy in one shot
 #   make ship                 # build (skip LLM) + deploy (skip LLM) — daily workflow
 #
-# To also re-run the bootstrap (model pull, agent registration, API key):
+# To also re-run the bootstrap (GGUF model provisioning, agent registration, API key):
 #   cd infra/opentofu/docker-bootstrap && tofu apply

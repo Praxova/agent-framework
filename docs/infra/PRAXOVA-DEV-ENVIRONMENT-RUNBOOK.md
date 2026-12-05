@@ -44,130 +44,131 @@
 ```
 
 **Pipeline summary:**  
-Ubuntu ISO → Packer template (VM 9010) → Clone to VM 110 (test-docker-host) → GPU passthrough attached → `build-containers.sh` builds and saves image tarballs → `deploy-containers.sh` rsync + loads images → `docker compose up -d`
+Ubuntu ISO → Packer template (VM 9010) → Clone to VM 110 (docker01) → GPU passthrough attached → `build-containers.sh` builds and saves image tarballs → `deploy-containers.sh` rsync + loads images → `docker compose up -d`
 
 ---
 
 ## Prerequisites
 
-**On your Linux workstation:**
-- Packer ≥ 1.9 with `proxmox` plugin
-- Docker CE + Docker Compose plugin
-- `rsync`, `ssh` with key-based auth to target VMs
-- SSH key access to Proxmox host (`root@10.0.0.2`)
-- Git (for tag-based image versioning)
+Values marked "reference lab" are examples from the maintainer's lab (`10.0.0.0/24`, Proxmox at
+`10.0.0.2`, node `pia-dev`); every one of them is a variable you can change (see the variable named in
+each step).
 
-**On Proxmox (pia-dev):**
-- ISOs uploaded to `local:iso/`:
-  - `ubuntu-24.04-live-server-amd64.iso` — Ubuntu 24.04 LTS
-  - (optional) `virtio-win-0.1.285.iso` — for Windows VMs
-- API token: `tofu@pve!automation` with VM creation/clone/configure permissions
-- GPU passthrough configured (see GPU Passthrough section)
-- Sufficient storage on `local-lvm`
+**On the workstation that runs Packer/OpenTofu/Make (Linux):**
+- Packer >= 1.9 (the `proxmox` plugin is installed by `packer init`), OpenTofu >= 1.11, Docker CE + Compose plugin, `rsync`, `ssh`, `git`.
+- An SSH key pair (`~/.ssh/id_ed25519`). OpenTofu installs your public key on docker01 (`docker_ssh_public_key`); `make deploy*` and `make pull-model` use it.
+- Check: `packer version && tofu version && docker compose version && rsync --version | head -1`
+
+**On Proxmox VE (reference lab: node `pia-dev`; the node name is `proxmox_node` in both Packer and OpenTofu, and their defaults differ (`pve` vs `pia-dev`), so always set it explicitly):**
+- ISOs in the ISO storage (`iso_storage_pool`, default `local`): `ubuntu-24.04.4-live-server-amd64.iso` (variable `iso_file`; Ubuntu 24.04 LTS live server). For Windows templates also see the Windows runbook.
+- A Proxmox API token for Packer (variables `proxmox_token_id` / `proxmox_token_secret`) and one for OpenTofu, with permission to create, clone and configure VMs and to allocate disk on the target storages (`vm_storage`, default `local-lvm`; `bridge`, default `vmbr0`).
+- The GPU prepared for passthrough and a PCI **resource mapping named `nvidia`** (Section 8).
+- Check: Proxmox web UI > Datacenter > Storage lists the ISO; `ssh root@<proxmox-host> "qm list"` works.
 
 ---
 
 ## Section 1: Build the Ubuntu Docker Host Template
 
-Use this when VM 9010 does not exist and you need to build the base template from scratch.
+Use this when the template (VM ID 9010) does not exist. The template is the base image for docker01
+(`infra/opentofu/docker01.tf` clones it).
 
 ### 1.1 — Set Up Packer Credentials
 
 ```bash
-cd ~/projects/praxova-agent-framework/infra/packer/ubuntu-docker-host
-
-# Create credentials file from example if it doesn't exist
-cp ubuntu-docker-host.pkrvars.hcl.example ubuntu-docker-host.pkrvars.hcl
-# Edit with your Proxmox API token
+cd infra/packer/ubuntu-docker-host
+cp credentials.auto.pkrvars.hcl.example credentials.auto.pkrvars.hcl   # gitignored; Packer auto-loads *.auto.pkrvars.hcl
+# edit the copy: set the real values
 ```
 
-**File: `ubuntu-docker-host.pkrvars.hcl`**
-```hcl
-proxmox_url      = "https://10.0.0.2:8006/api2/json"
-proxmox_username = "tofu@pve!automation"
-proxmox_token    = "<your-token-uuid>"
-proxmox_node     = "pia-dev"
-```
+| Variable | Meaning | Reference lab example |
+|---|---|---|
+| `proxmox_url` | Proxmox API URL | `https://10.0.0.2:8006/api2/json` |
+| `proxmox_token_id` | API token ID | `packer@pve!packer-token` |
+| `proxmox_token_secret` | API token secret (never commit) | (secret) |
+| `proxmox_node` | Node that builds the template (must be your real node name) | `pia-dev` |
+| `ssh_password` (optional) | Build-time password of the throwaway `packer` user; must match the hash in `http/user-data` | `packer` (default) |
+
+Non-secret settings are in the tracked `ubuntu-docker-host.pkrvars.hcl` and the variable defaults in
+`ubuntu-docker-host.pkr.hcl`: `vm_id` 9010, `vm_name` `ubuntu-docker-template`, `iso_file`,
+`vm_storage` `local-lvm`, `disk_size` 60G, `cores` 4, `memory` 16384, `bridge` `vmbr0`,
+`iso_storage_pool` `local`, `build_ip` `10.0.0.50`, `proxmox_skip_tls` true.
+
+**Build network:** the VM is built with the static IP **`10.0.0.50/24`** (gateway `10.0.0.1`), set in
+`http/user-data` and the `build_ip` variable. The two must agree. If your network differs, edit both.
+The workstation must be able to reach that address.
 
 ### 1.2 — Initialize and Build
 
 ```bash
-cd ~/projects/praxova-agent-framework/infra/packer/ubuntu-docker-host
-
-# Make provisioner scripts executable (do this once)
-chmod +x scripts/*.sh
-
-# Download required plugins
+cd infra/packer/ubuntu-docker-host
 packer init .
-
-# Validate syntax
 packer validate -var-file="ubuntu-docker-host.pkrvars.hcl" .
+# Check: prints "The configuration is valid."
 
-# Build (takes 10-20 minutes)
-packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .
-
-# Verbose debug logging
-PACKER_LOG=1 packer build -var-file="ubuntu-docker-host.pkrvars.hcl" . 2>&1 | tee packer-build.log
+packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .      # 10-20 minutes; needs the user's go-ahead in agent sessions
+# Check: ends with "Build 'ubuntu-docker-host.proxmox-iso.ubuntu-docker' finished" and VM 9010 appears as a template in Proxmox
 ```
 
-**What happens during the build:**
+What the build does (from `ubuntu-docker-host.pkr.hcl`):
 
-1. **VM Creation** — Packer creates VM 9010 on Proxmox with:
-   - SeaBIOS, 2 cores, 4GB RAM, 40GB disk
-   - Cloud-init drive (for IP injection on clones)
-   - Ubuntu 24.04 LTS ISO mounted
-   - Packer HTTP server serves `http/user-data` for autoinstall
+1. Creates VM `vm_id` (9010): SeaBIOS, q35, `cores` 4, `memory` 16384 MB, `disk_size` 60G on `vm_storage`, a cloud-init drive, the Ubuntu ISO and a `cidata` CD with `http/user-data` + `http/meta-data` (autoinstall).
+2. Autoinstall: LVM layout, user `packer`, SSH with password auth, static IP `10.0.0.50`.
+3. Provisioners over SSH: apt upgrade + guest agent, `setup-docker.sh` (Docker CE, Compose plugin, `rsync`, `/opt/praxova`), `setup-nvidia.sh` (`nvidia-driver-550`, NVIDIA Container Toolkit, Docker NVIDIA runtime), `harden.sh` (writes `PasswordAuthentication no` to `sshd_config`, installs unattended-upgrades and ufw without enabling it), `cleanup.sh` (cloud-init reset, machine-id, SSH host keys).
+4. Converts the VM to a template.
 
-2. **Unattended OS Install** — `http/user-data` (cloud-init autoinstall) handles:
-   - Disk layout and partitioning
-   - Base packages
-   - `packer` user account with sudo (build-time only)
-   - SSH enabled, password auth enabled for Packer to connect
-   - Static IP `10.0.0.90` during build
+There is no GPU in the VM during the build; the driver compiles anyway and loads when passthrough is attached to a clone.
 
-3. **Packer Provisioners** — After SSH connects:
-   - `setup-docker.sh` — installs Docker CE + Compose plugin, adds packer user to docker group
-   - `setup-nvidia.sh` — installs `nvidia-driver-550`, NVIDIA Container Toolkit, configures Docker daemon for NVIDIA runtime
-   - `harden.sh` — SSH hardening, disables password auth for post-clone security
-   - `cleanup.sh` — removes temp files, apt cache, cloud-init state
-
-4. **Template Conversion** — Packer converts the stopped VM to a Proxmox template (VM 9010)
-
-**Result:** Template VM 9010 (`ubuntu-docker-host`) ready for cloning.
-
-**Build time notes:** NVIDIA driver install (DKMS kernel module compilation) takes the longest. There is no GPU in the VM during build — this is expected and harmless. Modules load on first boot when GPU passthrough is attached.
+**SSH login on clones:** `harden.sh` writes `PasswordAuthentication no`, but the autoinstall's
+`allow-pw: true` drop-in can override it, and OpenTofu (`docker01.tf`, `docker-bootstrap`) logs in
+to docker01 with a **password**. Check on a clone which one applies:
+`ssh -o PubkeyAuthentication=no packer@<docker01-ip> true` (succeeds = password login is enabled).
+Moving the bootstrap to key login is planned.
 
 ### 1.3 — Key Template Attributes
 
-- **VM ID:** 9010
-- **Template name:** `ubuntu-docker-host`
-- **OS:** Ubuntu 24.04 LTS
-- **Pre-installed:** Docker CE, Docker Compose plugin, NVIDIA driver 550, NVIDIA Container Toolkit
-- **Cloud-init drive:** Yes (`cloud_init = true`) — required for IP injection on clones
-- **SSH:** Key-based only post-clone (password auth disabled by harden.sh)
+- **VM ID:** 9010 (`vm_id`; OpenTofu variable `docker_template_vm_id` must match)
+- **Template name:** `ubuntu-docker-template` (`vm_name`)
+- **OS:** Ubuntu 24.04 LTS; 4 cores, 16 GB RAM, 60 GB disk
+- **Pre-installed:** Docker CE, Compose plugin, NVIDIA driver 550, NVIDIA Container Toolkit, `rsync`, `qemu-guest-agent`
+- **Cloud-init drive:** yes (`cloud_init = true`), used by OpenTofu to set IP and hostname on clones
+
+### 1.4 — Other Packer templates (answer-ISO flow)
+
+| Directory | Template | Needs |
+|---|---|---|
+| `windows-server-2022/` | Windows Server 2022 Core (VM 9000, `ws2022-core-template`) | `./build-answer-iso.sh` with env `WINRM_PASSWORD` (must equal `winrm_password` in `credentials.auto.pkrvars.hcl`) |
+| `windows-11/` | Windows 11 | `./build-answer-iso.sh` with `WINRM_PASSWORD` |
+| `esxi-8/` | ESXi 8 | `./build-ks-iso.sh` with env `ROOT_PASSWORD` (= `root_password` in its credentials file) |
+| `w11_vsphere/` | Windows 11 VDI (vSphere) | `templatefile()` into `floppy_content`, no ISO step |
+
+The answer ISO (`ws2022-autounattend.iso`, `win11-autounattend.iso`, `esxi-ks.iso`) is rendered from
+the `*.pkrtpl.xml` / `ks.cfg.tpl` template with `awk` and uploaded to the Proxmox ISO storage over SSH
+(`PROXMOX_HOST`, default `root@10.0.0.2`; `PROXMOX_ISO_DIR`; `BUILD_IP`, default `10.0.0.250`), because
+Windows PE cannot reliably read `cd_content`. Run it **before** `packer build`. Details:
+`docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md`.
 
 ---
 
 ## Section 2: Clone and Configure the Docker Host VM
 
-Use this when VM 9010 exists and you need a running Docker host for testing.
+Use this when the template exists and you need a running Docker host. **Normal path:** `infra/opentofu/docker01.tf` clones the template (VM 110), sets the IP and attaches the GPU for you. The manual `qm` flow below is an alternative for a one-off host; do not run both for the same VM ID.
 
 ### 2.1 — Clone from Template
 
 ```bash
 # On Proxmox host — clone template to new VM
-ssh root@10.0.0.2
+ssh root@<proxmox-host>        # reference lab: root@10.0.0.2
 
-# Clone VM 9010 → VM 110 (test-docker-host)
-qm clone 9010 110 --name test-docker-host --full
+# Clone VM 9010 → VM 110 (reference-lab name: docker01)
+qm clone 9010 110 --name docker01 --full
 
 # Inject IP configuration via cloud-init
 qm set 110 --ipconfig0 ip=10.0.0.51/24,gw=10.0.0.1
 qm set 110 --nameserver 8.8.8.8
 qm set 110 --searchdomain local
 
-# Attach GPU via vfio-pci (Titan Xp in IOMMU group 30)
-qm set 110 -hostpci0 42:00,pcie=1,x-vga=0
+# Attach the GPU through the PCI resource mapping named "nvidia" (see Section 8)
+qm set 110 -hostpci0 mapping=nvidia,pcie=1,x-vga=0
 
 # Start the VM
 qm start 110
@@ -215,7 +216,7 @@ nvidia-smi
 docker run --rm --gpus all nvidia/cuda:12.4.0-base-ubuntu22.04 nvidia-smi
 ```
 
-Expected output: Titan Xp with 12GB VRAM, CUDA 13.0, Driver 580+.
+Expected output: your GPU listed by `nvidia-smi` (reference lab: Titan Xp, 12 GB) and the same table from the CUDA container; the driver branch is 550 from the template.
 
 ---
 
@@ -400,29 +401,45 @@ All services are on `praxova-network` (bridge driver). The agent reaches the por
 
 ## Section 8: GPU Configuration
 
-### Proxmox Host Setup (one-time)
+docker01 gets its GPU through a **Proxmox PCI resource mapping named `nvidia`**
+(`infra/opentofu/docker01.tf`: `hostpci { mapping = "nvidia" }`), not a raw PCI id.
 
-The Titan Xp lives in IOMMU group 30 at PCI `42:00`. Device IDs: `10de:1b02` (GPU), `10de:10ef` (audio).
+### One-time Proxmox host setup
 
-On the Proxmox host (`/etc/modprobe.d/vfio.conf`):
-```
-options vfio-pci ids=10de:1b02,10de:10ef
-```
+1. Enable IOMMU in `/etc/default/grub` (AMD example; use `intel_iommu=on` on Intel), then apply:
+   `GRUB_CMDLINE_LINUX_DEFAULT="quiet amd_iommu=on iommu=pt"`, then `update-grub && update-initramfs -u`.
+2. Load the VFIO modules in `/etc/modules`: `vfio vfio_iommu_type1 vfio_pci vfio_virqfd`.
+3. Bind the GPU (and its audio function) to `vfio-pci` in `/etc/modprobe.d/vfio.conf`:
+   `options vfio-pci ids=<vendor:device>,<vendor:device>`, and blacklist `nouveau`/`nvidia` on the host.
+4. Reboot the Proxmox host.
 
-GRUB kernel parameters in `/etc/default/grub`:
-```
-GRUB_CMDLINE_LINUX_DEFAULT="quiet amd_iommu=on iommu=pt"
-```
-
-`nvidia` and `nouveau` are blacklisted on the host so the GPU is owned by `vfio-pci`.
-
-### Attaching GPU to a VM
+### Find your device and create the mapping
 
 ```bash
-# One-time attach (survives reboots)
-qm set <vmid> -hostpci0 42:00,pcie=1,x-vga=0
+# On the Proxmox node: find the GPU (and its audio function) and its vendor:device ids
+lspci -nn | grep -i nvidia
+# Example output: 09:00.0 VGA compatible controller [0300]: NVIDIA ... [10de:1b02]
+#                 09:00.1 Audio device [0403]: NVIDIA ... [10de:10ef]
+```
 
-# Verify from inside the VM
+Then in the Proxmox UI: **Datacenter > Resource Mappings > PCI Devices > Add**, name it `nvidia`,
+select the node and the GPU device (include the audio function if it shares the IOMMU group), and save.
+Check: `pvesh get /cluster/mapping/pci` lists a mapping with `id: nvidia` for your node.
+
+**Reference lab:** the GPU is a Titan Xp at `0000:09:00` (ids `10de:1b02`, `10de:10ef`).
+An older revision of this runbook said `42:00`; that was a different slot and is not current.
+
+**Known drift:** the live docker01 VM currently uses the raw id `0000:09:00` instead of the mapping,
+so `tofu plan` shows a `hostpci` change. Create the mapping (above) and confirm it points at the
+same device before applying anything; see `docs/rebrand/REDEPLOY-AFTER-RENAME.md` section 5.
+
+### Attaching the GPU to a VM
+
+OpenTofu does it (`hostpci0`, `pcie = true`, `xvga = false`). By hand:
+
+```bash
+qm set <vmid> -hostpci0 mapping=nvidia,pcie=1,x-vga=0
+# Check inside the VM:
 nvidia-smi
 ```
 
@@ -534,11 +551,12 @@ qm stop 110
 qm destroy 110
 
 # Re-clone from template (see Section 2)
-qm clone 9010 110 --name test-docker-host --full
+qm clone 9010 110 --name docker01 --full
 qm set 110 --ipconfig0 ip=10.0.0.51/24,gw=10.0.0.1
 qm set 110 --nameserver 8.8.8.8
-qm set 110 -hostpci0 42:00,pcie=1,x-vga=0
+qm set 110 -hostpci0 mapping=nvidia,pcie=1,x-vga=0
 qm start 110
+# Normal path: let OpenTofu do this (infra/opentofu/docker01.tf, `-replace=proxmox_virtual_environment_vm.docker01`)
 ```
 
 ### Rebuild the Ubuntu Template (VM 9010)
@@ -605,10 +623,13 @@ packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .
 |------|----|------|
 | Proxmox | 10.0.0.2 | Hypervisor |
 | Gateway | 10.0.0.1 | Network gateway |
-| Dev workstation | 10.0.0.10 | Docker host (local dev), builds containers |
+| Dev workstation | 10.0.0.10 | Runs Packer/OpenTofu/Make; local compose stack |
 | DC01 | 10.0.0.200 | Domain Controller (AD DS + DNS) |
-| TOOL01 | 10.0.0.201 | Domain member server |
-| Ubuntu Docker Host | 10.0.0.51 | VM 110, test-docker-host, GPU passthrough |
+| TOOL01 | 10.0.0.201 | Domain member server (Windows tool server) |
+| docker01 | 10.0.0.51 | VM 110, GPU passthrough; runs the portal, agent and LLM containers (`docker01_ip`) |
+| Ubuntu template build | 10.0.0.50 | Temporary, Packer build only (`build_ip`) |
+
+All of these are reference-lab values; each is a variable (`docker01_ip`, `network_*`, `build_ip`, ...).
 
 ---
 
@@ -616,8 +637,9 @@ packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .
 
 | Context | Username | Password | Notes |
 |---------|----------|----------|-------|
-| Proxmox API | `tofu@pve!automation` | Token UUID in pkrvars | Used by Packer |
-| Ubuntu VM SSH | `packer` | `packer` (password) or SSH key | Password auth disabled post-clone |
+| Proxmox API (Packer) | `proxmox_token_id` | `proxmox_token_secret` in `credentials.auto.pkrvars.hcl` | Ignored by git |
+| Proxmox API (OpenTofu) | see `infra/opentofu/terraform.tfvars.example` | in your `terraform.tfvars` | Ignored by git |
+| Ubuntu VM SSH | `packer` | build default `packer`; on docker01 `docker_host_password` | See the SSH login note in Section 1.2 |
 | Portal default | `admin` | `admin` | Must change on first login |
 | ServiceNow PDI | `admin` | In `.env` | dev341394.service-now.com |
 
