@@ -343,3 +343,24 @@ Several executors read a configuration value and then ignore it, so settings an 
 **Proper Fix:** for each row, either implement the behaviour (with tests that prove the setting changes the outcome) or remove the setting from the executor and the designer so operators can't configure something inert. Start with `approval.py` and `validate.py`, since they sit on the human-oversight path. Once all are resolved, enable F841 in `ruff.toml`. The other F841 hits in tests and scripts (`test_base_tool_mtls.py`, `test_ad_service.py`, `create_test_tickets.py`) are cleanup only.
 
 *Added: 2026-12-05*
+
+---
+
+## TD-015: Unseal passphrase has no external secret-manager source (MEDIUM)
+
+**Location:** `admin/dotnet/src/Praxova.Admin.Web/Program.cs` (startup unseal), `scripts/setup-unseal.sh`, `docs/security/unseal-configuration.md`
+**Discovered:** 2026-12 in Docs F.
+
+**Problem:**
+`PRAXOVA_UNSEAL_PASSPHRASE` is required, but the only sources are an env file (`.env`) or `/etc/praxova/unseal.env`.
+There is no way to fetch it at startup from a secret manager, so automated deployments (OpenTofu, CI) have to write it to disk,
+and rotating it means editing files on the host. `security-overview.md` previously implied external vault backends exist;
+they do not (only database, none and environment credential providers are implemented).
+
+**Proper Fix:**
+Add pluggable unseal-passphrase sources: OpenTofu/Terraform-injected, HashiCorp Vault / OpenBao, CyberArk (and cloud KMS
+auto-unseal as ADR-015 describes). This is an architectural change (new trust boundary): write an ADR first (next number
+via `/new-adr`, when it is actually designed). Related, separate item: external vault backends for *credential storage* (ADR-015 Part B).
+
+*Added: 2026-12-05*
+

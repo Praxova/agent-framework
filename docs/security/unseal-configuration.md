@@ -8,10 +8,12 @@ its own data encryption key (DEK), and each DEK is encrypted by a key encryption
 key (KEK). The KEK is derived from the **unseal passphrase** using Argon2id — it
 is never stored on disk.
 
-When the portal starts, it reads `PRAXOVA_UNSEAL_PASSPHRASE` from the environment,
+`PRAXOVA_UNSEAL_PASSPHRASE` is **required**. Generate it with `openssl rand -base64 32`, keep a copy in a
+password manager, and never commit it. When the portal starts, it reads the variable from the environment,
 derives the KEK in memory, and uses it to decrypt DEKs on demand. If the passphrase
 is missing or wrong, the portal starts but cannot decrypt any stored credentials —
-the secrets store remains **sealed**.
+the secrets store remains **sealed**: the startup log carries a `Fatal` message, `/api/health/` reports
+`degraded` with `secretsStore: sealed`, and the UI shows a SEALED banner.
 
 This design means that even if an attacker obtains the database file, they cannot
 read credentials without the passphrase. The passphrase is the root of trust for
@@ -55,7 +57,7 @@ The `required: false` means Docker Compose won't fail if the file doesn't exist
 For local development, set the passphrase in `.env`:
 
 ```
-PRAXOVA_UNSEAL_PASSPHRASE=dev-passphrase-change-in-production
+PRAXOVA_UNSEAL_PASSPHRASE=<output of: openssl rand -base64 32>
 ```
 
 This is fine for development — the `.env` file is gitignored and only contains

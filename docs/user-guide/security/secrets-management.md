@@ -47,10 +47,12 @@ file requires the passphrase to be useful.
 
 ## Development Setup
 
-For local development and testing, set the passphrase in your `.env` file:
+The unseal passphrase is **required**: without it the portal starts sealed and no stored credential
+is usable. For local development and testing, set it in your `.env` file (generate a value with
+`openssl rand -base64 32`):
 
 ```
-PRAXOVA_UNSEAL_PASSPHRASE=dev-passphrase-change-in-production
+PRAXOVA_UNSEAL_PASSPHRASE=<output of: openssl rand -base64 32>
 ```
 
 This is acceptable for development — `.env` is gitignored and the data is not
@@ -241,11 +243,11 @@ put production data into the system.**
 Check whether the portal is currently unsealed:
 
 ```bash
-curl -s http://localhost:5000/api/health/ | jq .sealed
+curl -s http://localhost:5000/api/health/ | jq .secretsStore
 ```
 
-`false` — unsealed, operating normally.
-`true` — sealed, credential operations unavailable.
+`"unsealed"` — operating normally.
+`"sealed"` — sealed, credential operations unavailable (`status` is `degraded`).
 
 The portal UI also displays a **SEALED** banner in the header when the secrets
 store is locked.

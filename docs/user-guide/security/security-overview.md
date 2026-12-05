@@ -61,17 +61,19 @@ purpose-built secrets managers.
 > **A note on scope:** The internal encrypted store is designed for lab
 > environments, small deployments, and evaluations — not as a long-term
 > production secrets management strategy. For production deployments in
-> regulated or high-security environments, Praxova supports external vault
-> backends (HashiCorp Vault, Azure Key Vault, AWS Secrets Manager) as
-> credential storage targets.
+> regulated or high-security environments, support for external secret
+> backends (HashiCorp Vault, Azure Key Vault, AWS Secrets Manager) is
+> **planned but not implemented yet**; today credentials are stored in the
+> internal encrypted store (or read from environment variables). See the
+> project roadmap.
 >
 > That said: the internal store exists for a reason. The alternative — asking
 > every deployer to configure an external vault before they can get Praxova
 > running — results in people skipping that step and storing credentials as
 > plaintext in `.env` files instead. The internal store makes the secure path
 > the path of least resistance. Credentials are encrypted by default, on the
-> first run, with no extra steps required. You can graduate to an external vault
-> when your environment calls for it. You should not need to find that out the
+> first run, with no extra steps required. When external vault support
+> ships you will be able to graduate to it. You should not need to find that out the
 > hard way first.
 
 → [Secrets Management](secrets-management.md)

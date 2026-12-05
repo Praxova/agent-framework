@@ -159,15 +159,21 @@ Edit `.env` with your values. Minimum required:
 # ServiceNow credentials
 SERVICENOW_PASSWORD=your_servicenow_password
 
-# Seal passphrase — used to derive the master key for secrets encryption.
-# Pick a strong passphrase and store it securely (password manager, vault).
-# You will need this any time the portal restarts.
-PRAXOVA_UNSEAL_PASSPHRASE=pick-a-strong-passphrase-min-32-chars
+# REQUIRED. Seal passphrase: derives the master key that encrypts every stored credential.
+# Generate one:  openssl rand -base64 32
+# Store a copy in a password manager. The same value is needed on every restart; if it is lost,
+# stored credentials cannot be decrypted (see the recovery key in docs/security/unseal-configuration.md).
+PRAXOVA_UNSEAL_PASSPHRASE=<output of: openssl rand -base64 32>
 
 # Agent API key — leave empty for now; you will fill this in during Step 5
 PRAXOVA_API_KEY=
 ```
 
+> **`PRAXOVA_UNSEAL_PASSPHRASE` is required.** Without it the portal starts **sealed**: the UI loads, but
+> credentials, the JWT signing key and everything that needs them are unavailable, the agent cannot
+> authenticate, and the portal logs a `Fatal` message naming the variable. It lives in `.env` on the Docker host
+> (mode 600; for production in `/etc/praxova/unseal.env`, see `docs/security/unseal-configuration.md`) and never in git.
+>
 > **Keep `.env` out of version control.** It is already in `.gitignore`. Never commit it.
 
 ### 3.3 Pull or Build Container Images

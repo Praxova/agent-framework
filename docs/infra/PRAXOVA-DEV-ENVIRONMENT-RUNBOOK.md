@@ -363,8 +363,8 @@ PRAXOVA_API_KEY=prx_xxxxxxxxxxxxxxxx
 # ServiceNow PDI credentials
 SERVICENOW_PASSWORD=<your-sn-password>
 
-# Seal passphrase (keep dev default for lab use)
-# PRAXOVA_UNSEAL_PASSPHRASE=dev-passphrase-change-in-production
+# Seal passphrase: REQUIRED (portal starts sealed without it). Generate: openssl rand -base64 32
+PRAXOVA_UNSEAL_PASSPHRASE=<output of: openssl rand -base64 32>
 
 # AD bind password (if portal authenticates to AD)
 # PRAXOVA_AD_BIND_PASSWORD=

@@ -220,8 +220,9 @@ $EDITOR .env                # set PRAXOVA_API_KEY and SERVICENOW_PASSWORD
 Agent role) — see Section 4. `SERVICENOW_PASSWORD` is the password for the
 PDI account whose username is configured in the portal UI.
 
-Optional variables (unseal passphrase, recovery key, AD bind password,
-cert tool API key) are documented as comments in `.env.example`.
+`PRAXOVA_UNSEAL_PASSPHRASE` is **required** (generate it with `openssl rand -base64 32`; without it the portal
+starts sealed). Optional variables (recovery key, AD bind password, cert tool API key) are documented as
+comments in `.env.example`.
 
 ---
 

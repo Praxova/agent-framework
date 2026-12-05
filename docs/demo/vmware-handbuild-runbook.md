@@ -265,7 +265,7 @@ Open `.env` in your editor. You're filling in two values for now:
 | `PRAXOVA_API_KEY` | **Leave the placeholder for now** — you'll generate this in Phase 5 and come back to fill it in. |
 | `SERVICENOW_PASSWORD` | The password for the `admin` user on your ServiceNow PDI. |
 
-Everything else can stay as-is. The default unseal passphrase (set by `docker-compose.yml`, not by `.env`) is fine for a demo.
+Also set `PRAXOVA_UNSEAL_PASSPHRASE` (required; there is no default; generate one with `openssl rand -base64 32`). Everything else can stay as-is.
 
 ### B. Build the images on the VM
 
@@ -734,10 +734,10 @@ holds its own AD bind credential (out-of-band, not via the agent). Full
 detail: [`docs/ARCHITECTURE.md`](../ARCHITECTURE.md) Secrets Storage and
 ADR-015.
 
-> **Honest demo-only caveat:** This demo VM uses the dev-default unseal
-> passphrase (set in `docker-compose.yml`) for reproducibility. Production
+> **Honest demo-only caveat:** This demo VM keeps the unseal
+> passphrase in `.env` for simplicity. Production
 > deployments use `scripts/setup-unseal.sh` to put the passphrase in a
-> root-owned file outside the repo, or read it from a secrets manager.
+> root-owned file outside the repo (reading it from a secrets manager is planned, TD-015).
 > See TD-007 in [`ROADMAP.md`](../../ROADMAP.md) for the v1.1 portal
 > hardening track.
 

@@ -471,8 +471,10 @@ using (var scope = app.Services.CreateScope())
         }
         else
         {
-            Log.Warning(
-                "Secrets store requires initialization. Set PRAXOVA_UNSEAL_PASSPHRASE or " +
+            Log.Fatal(
+                "PRAXOVA_UNSEAL_PASSPHRASE is REQUIRED but not set, and the secrets store is not initialized. " +
+                "The portal is running without a secrets store: credentials and JWT signing keys are unavailable. " +
+                "Set PRAXOVA_UNSEAL_PASSPHRASE (in the env file or /etc/praxova/unseal.env) and restart, or " +
                 "use POST /api/v1/system/initialize to set the master passphrase.");
         }
     }
@@ -482,7 +484,8 @@ using (var scope = app.Services.CreateScope())
         if (unsealSuccess)
             Log.Information("Secrets store unsealed via PRAXOVA_UNSEAL_PASSPHRASE");
         else
-            Log.Error("Failed to unseal secrets store — PRAXOVA_UNSEAL_PASSPHRASE is incorrect");
+            Log.Fatal("Failed to unseal secrets store — PRAXOVA_UNSEAL_PASSPHRASE is incorrect. " +
+                      "The portal is running SEALED: credentials and JWT signing keys are unavailable.");
     }
     else if (!string.IsNullOrEmpty(autoRecoveryKey))
     {
@@ -494,7 +497,10 @@ using (var scope = app.Services.CreateScope())
     }
     else
     {
-        Log.Warning("Secrets store is SEALED. Use POST /api/v1/system/unseal to provide the master passphrase.");
+        Log.Fatal(
+            "PRAXOVA_UNSEAL_PASSPHRASE is REQUIRED but not set: the secrets store is SEALED. " +
+            "Credentials and JWT signing keys are unavailable until it is unsealed. Set PRAXOVA_UNSEAL_PASSPHRASE " +
+            "(in the env file or /etc/praxova/unseal.env) and restart, or use POST /api/v1/system/unseal.");
     }
 
     // Initialize crypto services only when unsealed (requires encryption)

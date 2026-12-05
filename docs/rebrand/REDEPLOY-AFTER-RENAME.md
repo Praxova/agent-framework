@@ -60,7 +60,7 @@ Do the **OpenTofu pre-flight (section 5)** before any `tofu apply`. Steps below 
 4. Carry the DB over with a **copy** (keeps rollback possible):
    `docker run --rm -v praxova-admin-data:/d alpine sh -c 'cp /d/lucid-admin.db /d/praxova-admin.db'` (also copy `lucid-admin.db-wal`/`-shm` if present, after stopping the portal).
 5. `docker compose down` (the network `lucid-net` is removed; `praxova-net` is created on `up`), then `docker compose up -d`.
-6. Unseal the portal with the same passphrase (`PRAXOVA_UNSEAL_PASSPHRASE` or the unseal API). Verify: sign in, secrets decrypt (open a service account), `/api/health/` is healthy, agents show as registered.
+6. Unseal the portal with the same passphrase. `PRAXOVA_UNSEAL_PASSPHRASE` is **required** in `.env` (or `/etc/praxova/unseal.env`); without it the portal starts sealed (the unseal API is only a manual fallback). Verify: sign in, secrets decrypt (open a service account), `/api/health/` is healthy, agents show as registered.
 7. Agent and LLM containers pick up `PRAXOVA_API_KEY`; confirm the agent cert bootstrap log line no longer says "Skipping agent client cert bootstrap".
 8. Create the `PraxovaAdmin-*` AD groups (section 2) and test an LDAP login.
 9. After a few days: delete `lucid-admin.db*` from the volume.

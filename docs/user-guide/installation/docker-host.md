@@ -34,15 +34,18 @@ cp .env.example .env
 Open `.env` in a text editor and set the following values:
 
 ```bash
-# The unseal passphrase protects all credentials stored in Praxova.
-# Choose something strong — 32+ characters — and store it in your password manager.
-# You will need this every time the portal restarts.
-PRAXOVA_UNSEAL_PASSPHRASE=your-strong-passphrase-here
+# REQUIRED. The unseal passphrase protects all credentials stored in Praxova.
+# Generate a strong one with:  openssl rand -base64 32
+# Store it in your password manager. You need the same value every time the portal restarts.
+PRAXOVA_UNSEAL_PASSPHRASE=<output of: openssl rand -base64 32>
 
 # Leave this blank for now — you will fill it in during portal configuration.
 PRAXOVA_API_KEY=
 ```
 
+> **The unseal passphrase is required.** If it is missing the portal starts sealed and cannot
+> use any stored credential; the portal log shows a `Fatal` message naming the variable.
+>
 > **Keep your `.env` file private.** It is already excluded from version
 > control by `.gitignore`. Never commit it, email it, or share it. If you
 > are deploying to a production server, see
@@ -155,13 +158,16 @@ Expected response:
 
 ```json
 {
-  "status": "Healthy",
-  "sealed": false
+  "status": "healthy",
+  "timestamp": "...",
+  "version": "...",
+  "database": "connected",
+  "secretsStore": "unsealed"
 }
 ```
 
-**If `sealed` is `true`:** The portal started but could not read the unseal
-passphrase. Check that `PRAXOVA_UNSEAL_PASSPHRASE` is set correctly in `.env`,
+**If `secretsStore` is `sealed` (and `status` is `degraded`):** The portal started but could not unseal: the passphrase
+is missing or wrong. Check that `PRAXOVA_UNSEAL_PASSPHRASE` is set correctly in `.env`,
 then restart:
 
 ```bash

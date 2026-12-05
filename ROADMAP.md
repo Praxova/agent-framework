@@ -116,6 +116,9 @@ Capabilities required for regulated or high-security enterprise deployments.
   - HashiCorp Vault PKI engine
   - Step CA
   - Organizations bring their own CA; Praxova enrolls from it automatically
+- 📋 **External source for the unseal passphrase** (needs its own ADR when designed)
+  - Inject the passphrase from OpenTofu/Terraform, HashiCorp Vault / OpenBao, or CyberArk instead of an env file
+  - Today it comes from `PRAXOVA_UNSEAL_PASSPHRASE` (required) or `/etc/praxova/unseal.env`
 - 📋 **External secrets vault** (ADR-015 Part B)
   - HashiCorp Vault backend for credential storage
   - Azure Key Vault backend

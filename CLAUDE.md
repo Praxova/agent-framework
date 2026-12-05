@@ -75,8 +75,9 @@ Python tool server 66). Use the `/verify` skill to run everything. `make local-*
   is the default; `llm-ollama`/`llm-local`/`llm-bedrock` are gone. The agent runs through `agent/src/agent/runtime/`.
 - **Ports:** portal 5000 (HTTP, bootstrap) and 5001 (HTTPS); LLM 8443; tool server 8443 (on the Windows host,
   `tool01.montanifarms.com`, configurable in the portal); cert tool server 8444. Not 443.
-- **The portal starts sealed.** Set `PRAXOVA_UNSEAL_PASSPHRASE` in `.env` (dev) or POST `/api/v1/system/unseal`;
-  while sealed, credential reads and JWT key access fail. Agent API key is `PRAXOVA_API_KEY` (`prx_...`).
+- **The portal starts sealed unless `PRAXOVA_UNSEAL_PASSPHRASE` is set; the variable is required** (`.env`, or
+  `/etc/praxova/unseal.env` in production; `openssl rand -base64 32`). Manual fallback: POST `/api/v1/system/unseal`.
+  While sealed, credential reads and JWT key access fail (health says `degraded`/`secretsStore: sealed`). Agent API key is `PRAXOVA_API_KEY` (`prx_...`).
 - **TD-011:** portal "Trust This Certificate" for LDAPS does not take effect for the connection test (trust store /
   leaf-vs-CA issue). Tool-server LDAPS and AD login still work. See `docs/TECHNICAL_DEBT.md`.
 - **AD password reset** uses `DirectoryEntry.Invoke("SetPassword")` with explicit credentials; `UserPrincipal.SetPassword()`

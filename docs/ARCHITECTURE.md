@@ -111,8 +111,11 @@ Master Key (MK)
 ```
 
 The admin portal must **unseal** on startup before any credential operations are
-possible. If the portal starts sealed, it serves the UI but rejects all operations
-that require secrets access.
+possible, and `PRAXOVA_UNSEAL_PASSPHRASE` is therefore **required** (`.env` on the Docker host, or
+`/etc/praxova/unseal.env` in production; never in git). If the portal starts without it, it stays
+**sealed**: it serves the UI and reports `degraded` / `secretsStore: sealed` on `/api/health/`, logs a
+`Fatal` message at startup, shows a SEALED banner, and rejects all operations that require secrets
+access (credential reads, JWT key). An operator can still unseal it with `POST /api/v1/system/unseal`.
 
 `SecretString` is a C# type that wraps sensitive values. Its `ToString()` returns
 `[REDACTED]`. Secrets must never appear in logs, stack traces, or audit records.
