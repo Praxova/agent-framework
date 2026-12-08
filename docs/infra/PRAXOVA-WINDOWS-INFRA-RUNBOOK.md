@@ -523,6 +523,11 @@ the container build and model transfer for docker01.
 
 ## Troubleshooting
 
+**Setup: "Windows could not apply the unattend answer file's &lt;DiskConfiguration&gt; setting"**
+- WinPE did not load the VirtIO SCSI driver, so there is no disk 0. Check that the VirtIO ISO is attached (`ide3`) and that `virtio_iso` names an ISO that has `vioscsi\2k22\amd64`.
+- On the stuck VM, press Shift+F10 and run `diskpart`, then `list disk` (is there a disk?) and `list volume` (which letter is the VirtIO CD?). `X:\Windows\Panther\setupact.log` shows which driver paths Setup tried.
+- After changing `autounattend.pkrtpl.xml`, re-run `./build-answer-iso.sh`: the build uses the uploaded ISO, not the file in the repo.
+
 **Packer can't connect via WinRM**
 - Verify nothing else is using the build IP (`10.0.0.250` for WS2022; `10.0.0.90` for Windows 11)
 - Check that the autounattend ISO is current (`build-answer-iso.sh`)
@@ -558,8 +563,8 @@ the container build and model transfer for docker01.
 **Why three-phase scheduled tasks instead of inline WinRM?**
 Windows operations like computer rename and DC promotion require reboots. WinRM connections drop during reboot, and Tofu can't reconnect to a new IP. Scheduled tasks run autonomously across reboots, then Tofu reconnects at the final IP to verify.
 
-**Why IDE disk instead of VirtIO/SCSI?**
-Windows Server 2022 doesn't have native VirtIO storage drivers. The installer can't see VirtIO disks without pre-loading drivers during WinPE. IDE works out of the box. VirtIO drivers are installed post-boot by the provisioner.
+**How does Setup see the VirtIO SCSI disk?**
+Windows Server 2022 has no inbox VirtIO storage driver, so the WS2022 template (like Windows 11) loads `vioscsi` in WinPE: the VirtIO ISO is on `ide3` and `autounattend.pkrtpl.xml` lists `vioscsi\2k22\amd64` on every plausible CD-ROM letter (`C:`–`H:`), because WinPE's letter assignment depends on how the CD-ROMs enumerate. The remaining VirtIO drivers and the QEMU guest agent are installed after boot by `install-virtio-guest-agent.ps1`, which fails the build if it cannot find them (the guest agent is needed for Packer's final shutdown).
 
 **Why e1000 NIC instead of VirtIO?**
 Same reason — Windows has a native e1000 driver. VirtIO network drivers are installed by the provisioner after boot. For a lab environment the performance difference is negligible.

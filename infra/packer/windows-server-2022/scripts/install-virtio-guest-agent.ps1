@@ -5,19 +5,22 @@
 
 Write-Host "Installing VirtIO drivers and QEMU Guest Agent..."
 
-# Find the VirtIO CD drive (look for virtio-win folder structure)
+# Find the VirtIO CD drive (look for virtio-win folder structure) on any drive
+# letter: the letter depends on how the CD-ROMs enumerate.
 $virtioDrive = $null
-foreach ($letter in @("D", "E", "F")) {
-    $testPath = "${letter}:\vioscsi\2k22\amd64"
+foreach ($drive in (Get-PSDrive -PSProvider FileSystem)) {
+    $testPath = "$($drive.Root)vioscsi\2k22\amd64"
     if (Test-Path $testPath) {
-        $virtioDrive = "${letter}:"
+        $virtioDrive = "$($drive.Name):"
         break
     }
 }
 
+# The QEMU guest agent is required: the template has qemu_agent = true, and
+# Packer's final "Stopping VM" step (after sysprep) shuts down through it.
 if (-not $virtioDrive) {
-    Write-Warning "VirtIO ISO drive not found. Skipping driver installation."
-    exit 0
+    Write-Host "ERROR: VirtIO ISO drive not found on any drive letter."
+    exit 1
 }
 
 Write-Host "Found VirtIO ISO at $virtioDrive"
@@ -46,10 +49,15 @@ foreach ($path in $driverPaths) {
 $guestAgentMsi = "$virtioDrive\guest-agent\qemu-ga-x86_64.msi"
 if (Test-Path $guestAgentMsi) {
     Write-Host "Installing QEMU Guest Agent..."
-    Start-Process msiexec.exe -ArgumentList "/i `"$guestAgentMsi`" /qn /norestart" -Wait -NoNewWindow
+    $msi = Start-Process msiexec.exe -ArgumentList "/i `"$guestAgentMsi`" /qn /norestart" -Wait -NoNewWindow -PassThru
+    if ($msi.ExitCode -ne 0 -and $msi.ExitCode -ne 3010) {
+        Write-Host "ERROR: QEMU Guest Agent install failed (msiexec exit code $($msi.ExitCode))."
+        exit 1
+    }
     Write-Host "QEMU Guest Agent installed."
 } else {
-    Write-Warning "QEMU Guest Agent MSI not found at $guestAgentMsi"
+    Write-Host "ERROR: QEMU Guest Agent MSI not found at $guestAgentMsi"
+    exit 1
 }
 
 Write-Host "VirtIO driver installation complete."

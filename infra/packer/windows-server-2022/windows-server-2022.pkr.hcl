@@ -68,10 +68,14 @@ source "proxmox-iso" "ws2022-core" {
     iso_file = var.windows_iso
   }
 
-  # --- VirtIO drivers ISO (sata1 — installed by provisioner after boot) ---
+  # --- VirtIO drivers ISO (ide3, same layout as the working Windows 11 template) ---
+  # WinPE loads vioscsi from it (autounattend DriverPaths) so Setup can see the
+  # SCSI disk; install-virtio-guest-agent.ps1 installs the rest after boot.
+  # It was on sata1, where WinPE did not pick up the driver and Setup failed
+  # with "could not apply the unattend answer file's <DiskConfiguration>".
   additional_iso_files {
-    type     = "sata"
-    index    = 1
+    type     = "ide"
+    index    = 3
     iso_file = var.virtio_iso
     unmount  = true
   }

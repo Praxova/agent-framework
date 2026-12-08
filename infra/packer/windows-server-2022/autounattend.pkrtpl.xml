@@ -20,35 +20,65 @@
     <!-- NOTE: No versionScope attribute here — PnpCustomizationsWinPE does not support it -->
     <component name="Microsoft-Windows-PnpCustomizationsWinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral">
       <DriverPaths>
+        <!-- WinPE drive letters for the three CD-ROMs (answer ISO, Windows ISO, VirtIO ISO)
+             depend on device enumeration, so every plausible letter is listed.
+             Paths that do not exist are skipped. -->
         <!-- VirtIO SCSI driver — needed to see the disk -->
         <PathAndCredentials wcm:action="add" wcm:keyValue="1">
-          <Path>D:\vioscsi\2k22\amd64</Path>
+          <Path>C:\vioscsi\2k22\amd64</Path>
         </PathAndCredentials>
         <PathAndCredentials wcm:action="add" wcm:keyValue="2">
-          <Path>E:\vioscsi\2k22\amd64</Path>
+          <Path>D:\vioscsi\2k22\amd64</Path>
         </PathAndCredentials>
         <PathAndCredentials wcm:action="add" wcm:keyValue="3">
+          <Path>E:\vioscsi\2k22\amd64</Path>
+        </PathAndCredentials>
+        <PathAndCredentials wcm:action="add" wcm:keyValue="4">
           <Path>F:\vioscsi\2k22\amd64</Path>
         </PathAndCredentials>
-        <!-- VirtIO Network driver (for future swap from e1000 to virtio) -->
-        <PathAndCredentials wcm:action="add" wcm:keyValue="4">
-          <Path>D:\NetKVM\2k22\amd64</Path>
-        </PathAndCredentials>
         <PathAndCredentials wcm:action="add" wcm:keyValue="5">
-          <Path>E:\NetKVM\2k22\amd64</Path>
+          <Path>G:\vioscsi\2k22\amd64</Path>
         </PathAndCredentials>
         <PathAndCredentials wcm:action="add" wcm:keyValue="6">
-          <Path>F:\NetKVM\2k22\amd64</Path>
+          <Path>H:\vioscsi\2k22\amd64</Path>
         </PathAndCredentials>
-        <!-- VirtIO Balloon (memory) driver -->
+        <!-- VirtIO Network driver (for future swap from e1000 to virtio) -->
         <PathAndCredentials wcm:action="add" wcm:keyValue="7">
-          <Path>D:\Balloon\2k22\amd64</Path>
+          <Path>C:\NetKVM\2k22\amd64</Path>
         </PathAndCredentials>
         <PathAndCredentials wcm:action="add" wcm:keyValue="8">
-          <Path>E:\Balloon\2k22\amd64</Path>
+          <Path>D:\NetKVM\2k22\amd64</Path>
         </PathAndCredentials>
         <PathAndCredentials wcm:action="add" wcm:keyValue="9">
+          <Path>E:\NetKVM\2k22\amd64</Path>
+        </PathAndCredentials>
+        <PathAndCredentials wcm:action="add" wcm:keyValue="10">
+          <Path>F:\NetKVM\2k22\amd64</Path>
+        </PathAndCredentials>
+        <PathAndCredentials wcm:action="add" wcm:keyValue="11">
+          <Path>G:\NetKVM\2k22\amd64</Path>
+        </PathAndCredentials>
+        <PathAndCredentials wcm:action="add" wcm:keyValue="12">
+          <Path>H:\NetKVM\2k22\amd64</Path>
+        </PathAndCredentials>
+        <!-- VirtIO Balloon (memory) driver -->
+        <PathAndCredentials wcm:action="add" wcm:keyValue="13">
+          <Path>C:\Balloon\2k22\amd64</Path>
+        </PathAndCredentials>
+        <PathAndCredentials wcm:action="add" wcm:keyValue="14">
+          <Path>D:\Balloon\2k22\amd64</Path>
+        </PathAndCredentials>
+        <PathAndCredentials wcm:action="add" wcm:keyValue="15">
+          <Path>E:\Balloon\2k22\amd64</Path>
+        </PathAndCredentials>
+        <PathAndCredentials wcm:action="add" wcm:keyValue="16">
           <Path>F:\Balloon\2k22\amd64</Path>
+        </PathAndCredentials>
+        <PathAndCredentials wcm:action="add" wcm:keyValue="17">
+          <Path>G:\Balloon\2k22\amd64</Path>
+        </PathAndCredentials>
+        <PathAndCredentials wcm:action="add" wcm:keyValue="18">
+          <Path>H:\Balloon\2k22\amd64</Path>
         </PathAndCredentials>
       </DriverPaths>
     </component>
