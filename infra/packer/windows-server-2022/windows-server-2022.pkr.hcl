@@ -1,9 +1,17 @@
 # ============================================================================
 # Packer — Windows Server 2022 Core Template for Proxmox
 # ============================================================================
-# Builds a golden base image: patched, VirtIO drivers, QEMU agent, WinRM ready
+# Builds a golden base image: patched, VirtIO drivers, QEMU agent, WinRM ready,
+# generalized with sysprep (fresh SID per clone; clones boot on
+# clone_bootstrap_ip, not on the build IP).
 # Usage: packer build -var "proxmox_token=YOUR-TOKEN" .
 # ============================================================================
+
+# The password is written into the sysprep answer file; escape XML special characters.
+local "winrm_password_xml" {
+  expression = replace(replace(replace(var.winrm_password, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
+  sensitive  = true
+}
 
 packer {
   required_plugins {
@@ -135,8 +143,26 @@ build {
     restart_timeout = "30m"
   }
 
-  # Step 3: Cleanup and generalize
+  # Step 3: Upload the post-clone answer file, then clean up and sysprep.
+  # The file provisioner renders sysprep-unattend.pkrtpl.xml and uploads it to
+  # C:\Windows\Temp\. sysprep.ps1 moves it to C:\Windows\Panther\unattend.xml
+  # before cleaning Temp, runs sysprep /generalize /oobe /quit and verifies it.
+  # The builder then stops the VM through the Proxmox API and converts it to
+  # template var.vm_id. Every clone boots into OOBE with this answer file and
+  # comes up on clone_bootstrap_ip with WinRM enabled (see variables.pkr.hcl for
+  # the values that must match OpenTofu).
+  provisioner "file" {
+    content = templatefile("${path.root}/sysprep-unattend.pkrtpl.xml", {
+      winrm_password          = local.winrm_password_xml
+      clone_bootstrap_ip      = var.clone_bootstrap_ip
+      clone_bootstrap_prefix  = var.clone_bootstrap_prefix
+      clone_bootstrap_gateway = var.clone_bootstrap_gateway
+      clone_bootstrap_dns     = var.clone_bootstrap_dns
+    })
+    destination = "C:\\Windows\\Temp\\sysprep-unattend.xml"
+  }
+
   provisioner "powershell" {
-    script = "${path.root}/scripts/cleanup.ps1"
+    script = "${path.root}/scripts/sysprep.ps1"
   }
 }

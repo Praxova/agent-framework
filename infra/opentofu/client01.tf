@@ -11,7 +11,10 @@
 #   CLIENT01 (10.0.0.210) — employee desktop submitting help desk tickets
 #   CLIENT02 (10.0.0.211) — manager desktop approving tickets
 #
-# CLIENT02 depends on CLIENT01 completing so only one clone uses .90 at a time.
+# SERIALIZED: every fresh Windows clone (WS2022 and Win11 templates) boots on
+# the same bootstrap IP (var.template_ip = Packer clone_bootstrap_ip), so only
+# one may be on it at a time. CLIENT01 depends on tool01_verify and CLIENT02 on
+# client01_verify. Chain: DC01 -> TOOL01 -> CLIENT01 -> CLIENT02 -> HORIZON-CS01.
 # ============================================================================
 
 # ─── CLIENT01 ────────────────────────────────────────────────────────────────

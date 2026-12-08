@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  sysprep-unattend.pkrtpl.xml: Windows Server 2022 (Core) post-sysprep answer file
+  ===============================================================================
+  Rendered by Packer's templatefile() in the "file" provisioner of
+  windows-server-2022.pkr.hcl, uploaded to C:\Windows\Temp\, then moved to
+  C:\Windows\Panther\unattend.xml by scripts/sysprep.ps1 and passed to
+  sysprep /generalize /oobe.
+
+  Every clone of the template runs the oobeSystem pass below on first boot:
+    1. Sets the Administrator password (Packer winrm_password; must equal
+       OpenTofu windows_admin_password).
+    2. Auto-logs on so FirstLogonCommands run.
+    3. Sets the static bootstrap IP (Packer clone_bootstrap_ip; must equal
+       OpenTofu template_ip) plus prefix, gateway and DNS.
+    4. Enables WinRM so OpenTofu can connect and run setup-dc.ps1 /
+       setup-member.ps1, which move the clone to its final IP.
+
+  The build IP (build_ip, default 10.0.0.250) is a different address, used only
+  while Packer builds the template (autounattend.pkrtpl.xml).
+
+  Template variables: winrm_password, clone_bootstrap_ip,
+  clone_bootstrap_prefix, clone_bootstrap_gateway, clone_bootstrap_dns.
+  Only oobeSystem settings that apply to Windows Server are used here (no
+  consumer OOBE screens such as online accounts or wireless setup).
+-->
+<unattend xmlns="urn:schemas-microsoft-com:unattend"
+          xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
+
+  <!-- oobeSystem pass runs when a cloned VM first boots after sysprep -->
+  <settings pass="oobeSystem">
+
+    <!-- Locale answers so OOBE does not stop at the region/keyboard screen -->
+    <component name="Microsoft-Windows-International-Core"
+               processorArchitecture="amd64"
+               publicKeyToken="31bf3856ad364e35"
+               language="neutral"
+               versionScope="nonSxS">
+      <InputLocale>en-US</InputLocale>
+      <SystemLocale>en-US</SystemLocale>
+      <UILanguage>en-US</UILanguage>
+      <UserLocale>en-US</UserLocale>
+    </component>
+
+    <component name="Microsoft-Windows-Shell-Setup"
+               processorArchitecture="amd64"
+               publicKeyToken="31bf3856ad364e35"
+               language="neutral"
+               versionScope="nonSxS">
+
+      <OOBE>
+        <HideEULAPage>true</HideEULAPage>
+        <HideOEMRegistrationScreen>true</HideOEMRegistrationScreen>
+        <ProtectYourPC>3</ProtectYourPC>
+      </OOBE>
+
+      <!-- Post-clone Administrator password.
+           Packer winrm_password must equal OpenTofu windows_admin_password. -->
+      <UserAccounts>
+        <AdministratorPassword>
+          <Value>${winrm_password}</Value>
+          <PlainText>true</PlainText>
+        </AdministratorPassword>
+      </UserAccounts>
+
+      <!-- Auto-logon so FirstLogonCommands run without human interaction -->
+      <AutoLogon>
+        <Password>
+          <Value>${winrm_password}</Value>
+          <PlainText>true</PlainText>
+        </Password>
+        <Enabled>true</Enabled>
+        <Username>Administrator</Username>
+        <LogonCount>3</LogonCount>
+      </AutoLogon>
+
+      <FirstLogonCommands>
+
+        <!-- 1. Network profile must be Private before WinRM accepts remote connections -->
+        <SynchronousCommand wcm:action="add">
+          <Order>1</Order>
+          <Description>Set network to Private</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "Set-NetConnectionProfile -NetworkCategory Private"</CommandLine>
+          <RequiresUserInput>false</RequiresUserInput>
+        </SynchronousCommand>
+
+        <!-- 2. Disable firewall (lab; same as the Windows 11 template) -->
+        <SynchronousCommand wcm:action="add">
+          <Order>2</Order>
+          <Description>Disable firewall</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "Set-NetFirewallProfile -Profile Domain,Public,Private -Enabled False"</CommandLine>
+          <RequiresUserInput>false</RequiresUserInput>
+        </SynchronousCommand>
+
+        <!-- 3. Static bootstrap IP: OpenTofu connects here first (template_ip) -->
+        <SynchronousCommand wcm:action="add">
+          <Order>3</Order>
+          <Description>Set static bootstrap IP</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "$a=Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | Select-Object -First 1; New-NetIPAddress -InterfaceIndex $a.ifIndex -IPAddress '${clone_bootstrap_ip}' -PrefixLength ${clone_bootstrap_prefix} -DefaultGateway '${clone_bootstrap_gateway}'; Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses '${clone_bootstrap_dns}'"</CommandLine>
+          <RequiresUserInput>false</RequiresUserInput>
+        </SynchronousCommand>
+
+        <!-- 4. Enable WinRM (HTTP 5985, Basic) for OpenTofu -->
+        <SynchronousCommand wcm:action="add">
+          <Order>4</Order>
+          <Description>Enable WinRM</Description>
+          <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "winrm quickconfig -quiet; winrm set winrm/config/service '@{AllowUnencrypted=\"true\"}'; winrm set winrm/config/service/auth '@{Basic=\"true\"}'; winrm set winrm/config '@{MaxTimeoutms=\"1800000\"}'; Set-Item WSMan:\localhost\Client\TrustedHosts -Value '*' -Force; Set-Service -Name WinRM -StartupType Automatic"</CommandLine>
+          <RequiresUserInput>false</RequiresUserInput>
+        </SynchronousCommand>
+
+      </FirstLogonCommands>
+
+    </component>
+
+  </settings>
+
+</unattend>

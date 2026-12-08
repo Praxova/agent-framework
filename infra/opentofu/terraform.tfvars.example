@@ -82,9 +82,10 @@ proxmox_api_token = "<PROXMOX_API_TOKEN>"
 # template_vm_id = 9000
 # VM ID of the Packer-built Windows 11 template
 # win11_template_vm_id = 9001
-# IP the template boots with (used for initial WinRM connection)
+# IP every fresh Windows clone boots with (initial WinRM connection).
+# Must equal Packer clone_bootstrap_ip in both Windows templates.
 # template_ip = "10.0.0.90"
-# Administrator password (must match what Packer baked into the template)
+# Administrator password of fresh clones. Must equal Packer winrm_password in both Windows templates.
 windows_admin_password = "<WINDOWS_ADMIN_PASSWORD>"
 # Directory Services Restore Mode password for AD DS
 dsrm_password = "<DSRM_PASSWORD>"

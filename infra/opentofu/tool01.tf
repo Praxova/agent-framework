@@ -3,6 +3,11 @@
 # ============================================================================
 # Same two-phase approach as DC01.
 # depends_on dc01_verify so we know AD is ready before attempting join.
+#
+# SERIALIZED: every fresh Windows clone boots on the same bootstrap IP
+# (var.template_ip = Packer clone_bootstrap_ip). dc01_verify also guarantees
+# DC01 has left that IP. Chain: DC01 -> TOOL01 -> CLIENT01 -> CLIENT02 ->
+# HORIZON-CS01. Don't remove the depends_on.
 # ============================================================================
 
 # --- Clone from Packer template ---

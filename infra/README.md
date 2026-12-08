@@ -45,6 +45,11 @@ Windows and ESXi templates use a pre-built answer-file ISO rendered from a templ
 `WINRM_PASSWORD='...' ./build-answer-iso.sh` (Windows) or `ROOT_PASSWORD='...' ./build-ks-iso.sh` (ESXi).
 The value must equal the password in `credentials.auto.pkrvars.hcl`.
 
+The Proxmox Windows templates (`windows-server-2022`, `windows-11`) are generalized with sysprep. Their
+post-clone answer file (`sysprep-unattend.pkrtpl.xml`, rendered by `templatefile()`) bakes in Packer
+`winrm_password` and `clone_bootstrap_ip`, which must equal OpenTofu `windows_admin_password` and
+`template_ip`. See the Windows runbook, Section 1.3.
+
 ### Build order
 
 1. **Packer templates** (`packer init . && packer validate . && packer build .` in each template dir you need).
@@ -101,7 +106,8 @@ infra/
 |---|---|---|---|
 | Proxmox | 10.0.0.2 | — | Hypervisor |
 | Gateway | 10.0.0.1 | — | Network gateway |
-| Build IP | 10.0.0.90 | — | Temporary IP for Windows clones during setup |
+| Clone bootstrap IP | 10.0.0.90 | — | Temporary IP of every fresh Windows clone during setup (Packer `clone_bootstrap_ip` = OpenTofu `template_ip`; clones are created one at a time) |
+| WS2022 build IP | 10.0.0.250 | — | Only while Packer builds the WS2022 template (`build_ip`) |
 | docker01 | 10.0.0.51 | 110 | Ubuntu Docker host — runs the Praxova stack |
 | DC01 | 10.0.0.200 | 200 | Domain Controller (AD DS + DNS) for `montanifarms.com` |
 | TOOL01 | 10.0.0.201 | 201 | Domain member — Windows tool server (AD operations) |

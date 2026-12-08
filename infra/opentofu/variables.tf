@@ -36,8 +36,14 @@ variable "win11_template_vm_id" {
   default     = 9001
 }
 
+# template_ip MUST equal Packer clone_bootstrap_ip in BOTH Windows templates
+# (infra/packer/windows-server-2022/variables.pkr.hcl and
+# infra/packer/windows-11/windows-11.pkr.hcl): that value is baked into each
+# template's sysprep answer file, and every fresh clone boots on it. Because all
+# Windows clones share this one address, they must be created one at a time
+# (see the depends_on chain DC01 -> TOOL01 -> CLIENT01 -> CLIENT02 -> HORIZON-CS01).
 variable "template_ip" {
-  description = "IP the template boots with (used for initial WinRM connection)"
+  description = "IP every fresh Windows clone boots with (initial WinRM connection). Must equal Packer clone_bootstrap_ip."
   type        = string
   default     = "10.0.0.90"
 }
@@ -46,8 +52,11 @@ variable "template_ip" {
 # Variables — Windows Credentials
 # ============================================================================
 
+# windows_admin_password MUST equal Packer winrm_password in BOTH Windows
+# templates: Packer renders winrm_password into the sysprep answer file as the
+# clones' Administrator password, and OpenTofu connects with this value.
 variable "windows_admin_password" {
-  description = "Administrator password (must match what Packer baked into the template)"
+  description = "Administrator password of fresh Windows clones. Must equal Packer winrm_password (WS2022 and Windows 11 templates)."
   type        = string
   sensitive   = true
 }

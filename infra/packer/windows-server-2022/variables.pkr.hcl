@@ -88,10 +88,14 @@ variable "winrm_username" {
   default = "Administrator"
 }
 
+# winrm_password is also rendered into sysprep-unattend.pkrtpl.xml, so it is the
+# Administrator password every clone starts with. It MUST equal OpenTofu
+# windows_admin_password (infra/opentofu/variables.tf), which OpenTofu uses to
+# connect to fresh clones.
 variable "winrm_password" {
   type        = string
   sensitive   = true
-  description = "Administrator password used during the build. Must equal WINRM_PASSWORD given to build-answer-iso.sh."
+  description = "Administrator password for the build and for fresh clones. Must equal WINRM_PASSWORD given to build-answer-iso.sh and OpenTofu windows_admin_password."
 }
 
 # ============================================================================
@@ -114,6 +118,43 @@ variable "build_netmask" {
   description = "Subnet mask for build VM"
   type        = string
   default     = "255.255.255.0"
+}
+
+# ============================================================================
+# Variables — Post-clone bootstrap network (baked into sysprep-unattend.xml)
+# ============================================================================
+# Every clone of this template boots on these values until OpenTofu's setup
+# scripts move it to its final IP. They are separate from build_ip above.
+#
+# MUST MATCH OpenTofu (infra/opentofu/variables.tf):
+#   clone_bootstrap_ip  == template_ip   (OpenTofu connects here first)
+#   winrm_password      == windows_admin_password
+# The Windows 11 template (infra/packer/windows-11) has the same variables and
+# must use the same clone_bootstrap_ip, because OpenTofu has one template_ip.
+# Clones must be created one at a time (OpenTofu chains them with depends_on).
+
+variable "clone_bootstrap_ip" {
+  description = "Static IP every clone takes on first boot (OOBE). Must equal OpenTofu template_ip."
+  type        = string
+  default     = "10.0.0.90"
+}
+
+variable "clone_bootstrap_prefix" {
+  description = "Prefix length for clone_bootstrap_ip (e.g. 24 for /24)"
+  type        = number
+  default     = 24
+}
+
+variable "clone_bootstrap_gateway" {
+  description = "Default gateway for clones on the bootstrap IP"
+  type        = string
+  default     = "10.0.0.1"
+}
+
+variable "clone_bootstrap_dns" {
+  description = "DNS server for clones on the bootstrap IP"
+  type        = string
+  default     = "10.0.0.1"
 }
 
 # ============================================================================

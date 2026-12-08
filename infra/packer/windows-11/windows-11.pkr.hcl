@@ -54,9 +54,12 @@ variable "proxmox_node" {
   description = "Proxmox node name where the template will be built"
 }
 
+# winrm_password is also rendered into sysprep-unattend.pkrtpl.xml, so it is the
+# Administrator password every clone starts with. It MUST equal OpenTofu
+# windows_admin_password (infra/opentofu/variables.tf).
 variable "winrm_password" {
   type        = string
-  description = "Administrator password used during Packer build (baked into autounattend ISO)"
+  description = "Administrator password for the build (baked into autounattend ISO) and for fresh clones. Must equal OpenTofu windows_admin_password."
   sensitive   = true
 }
 
@@ -106,6 +109,48 @@ variable "build_ip" {
   type        = string
   default     = "10.0.0.90"
   description = "Static IP set by autounattend — Packer connects here via WinRM"
+}
+
+# ─── Post-clone bootstrap network (baked into sysprep-unattend.xml) ──────────
+# Every clone of this template boots on these values until OpenTofu's
+# setup-member.ps1 moves it to its final IP.
+#
+# MUST MATCH OpenTofu (infra/opentofu/variables.tf):
+#   clone_bootstrap_ip  == template_ip   (OpenTofu connects here first)
+#   winrm_password      == windows_admin_password
+# The WS2022 template (infra/packer/windows-server-2022) has the same variables
+# and must use the same clone_bootstrap_ip, because OpenTofu has one template_ip.
+# Note: build_ip above defaults to the same address, so don't build this template
+# while a fresh clone is still on the bootstrap IP.
+
+variable "clone_bootstrap_ip" {
+  type        = string
+  default     = "10.0.0.90"
+  description = "Static IP every clone takes on first boot (OOBE). Must equal OpenTofu template_ip."
+}
+
+variable "clone_bootstrap_prefix" {
+  type        = number
+  default     = 24
+  description = "Prefix length for clone_bootstrap_ip (e.g. 24 for /24)"
+}
+
+variable "clone_bootstrap_gateway" {
+  type        = string
+  default     = "10.0.0.1"
+  description = "Default gateway for clones on the bootstrap IP"
+}
+
+variable "clone_bootstrap_dns" {
+  type        = string
+  default     = "10.0.0.1"
+  description = "DNS server for clones on the bootstrap IP"
+}
+
+# The password is written into the sysprep answer file; escape XML special characters.
+local "winrm_password_xml" {
+  expression = replace(replace(replace(var.winrm_password, "&", "&amp;"), "<", "&lt;"), ">", "&gt;")
+  sensitive  = true
 }
 
 variable "bridge" {
@@ -223,9 +268,9 @@ source "proxmox-iso" "windows-11" {
   winrm_timeout  = "60m" # Windows 11 OOBE + first boot can be slow
 
   # ── Template conversion ──
-  # The Proxmox plugin automatically converts the VM to a template after
-  # the build completes and the VM shuts down (via sysprep /shutdown).
-  # OpenTofu will clone this template for CLIENT01.
+  # After the last provisioner (sysprep /quit) the Proxmox plugin stops the VM
+  # through the Proxmox API and converts it to a template.
+  # OpenTofu clones this template for CLIENT01 and CLIENT02.
   template_name = "win11-template"
 }
 
@@ -301,15 +346,19 @@ build {
 
   # ── Step 7: Upload sysprep answer file, then run sysprep ──
   # The file provisioner uploads sysprep-unattend.xml to C:\Windows\Temp\.
-  # The sysprep.ps1 script then copies it to C:\Windows\Panther\unattend.xml
-  # and invokes sysprep /generalize /oobe /shutdown.
+  # The sysprep.ps1 script then copies it to C:\Windows\Panther\unattend.xml,
+  # runs sysprep /generalize /oobe /quit, waits for it and verifies it.
   #
-  # After sysprep shuts the VM down, Packer converts it to a Proxmox template.
-  # When OpenTofu clones the template, the clone boots into OOBE and consumes
-  # sysprep-unattend.xml — setting IP 10.0.0.90 and enabling WinRM.
+  # The plugin then stops the VM through the Proxmox API and converts it to a
+  # template. When OpenTofu clones the template, the clone boots into OOBE and
+  # consumes sysprep-unattend.xml: it sets clone_bootstrap_ip and enables WinRM.
   provisioner "file" {
     content = templatefile("${path.root}/sysprep-unattend.pkrtpl.xml", {
-      winrm_password = var.winrm_password
+      winrm_password          = local.winrm_password_xml
+      clone_bootstrap_ip      = var.clone_bootstrap_ip
+      clone_bootstrap_prefix  = var.clone_bootstrap_prefix
+      clone_bootstrap_gateway = var.clone_bootstrap_gateway
+      clone_bootstrap_dns     = var.clone_bootstrap_dns
     })
     destination = "C:\\Windows\\Temp\\sysprep-unattend.xml"
   }

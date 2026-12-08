@@ -27,13 +27,13 @@
 │  └──────────────┘    └──────────────┘    └──────────────┘   │
 │                                                              │
 │  Domain: montanifarms.com   NetBIOS: MONTANIFARMS           │
-│  Gateway: 10.0.0.1         Build IP: 10.0.0.90              │
+│  Gateway: 10.0.0.1     Clone bootstrap IP: 10.0.0.90        │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 **Pipeline flow:** Windows ISO → Packer template (VM 9000) → OpenTofu clones → DC01 promotes → TOOL01 joins domain (docker01, the nested ESXi/Horizon VMs and the clients are in the same OpenTofu state; see Section 2.1)
 
-**Critical constraint:** All clones boot with the sysprep answer file's static IP of `10.0.0.90`. Only one Windows clone can be built at a time until it gets renamed and re-IP'd. OpenTofu handles this sequencing automatically (dc01 completes before tool01 starts).
+**Critical constraint:** All Windows clones (WS2022 and Windows 11 templates) boot with the sysprep answer file's static bootstrap IP, `10.0.0.90` (Packer `clone_bootstrap_ip` = OpenTofu `template_ip`). Only one Windows clone can be on it at a time, until it gets renamed and re-IP'd. OpenTofu serializes this with `depends_on`: DC01 → TOOL01 → CLIENT01 → CLIENT02 → HORIZON-CS01, each VM waiting for the previous one's `*_verify`. Keep that chain when you edit the `.tf` files.
 
 ---
 
@@ -93,12 +93,14 @@ cp credentials.auto.pkrvars.hcl.example credentials.auto.pkrvars.hcl   # gitigno
 | `proxmox_username` | API token ID | `packer@pve!packer-token` |
 | `proxmox_token` | API token secret | (secret) |
 | `proxmox_node` | Node name | `pia-dev` (default in the Packer file is `pve`; set yours) |
-| `winrm_password` | Build-time Administrator password; same as `WINRM_PASSWORD` above | (secret) |
+| `winrm_password` | Administrator password for the build **and for every clone** (it is rendered into the sysprep answer file); same as `WINRM_PASSWORD` above and as OpenTofu `windows_admin_password` | (secret) |
 
 Template defaults (`variables.pkr.hcl`): `vm_id` 9000, `template_name` `ws2022-core-template`,
 4 cores, 8192 MB, 60G disk on `local-lvm`, bridge `vmbr0`, `windows_iso`
 `local:iso/SERVER_EVAL_x64FRE_en-us.iso`, `virtio_iso` `local:iso/virtio-win-0.1.285.iso`,
-`answer_iso` `local:iso/ws2022-autounattend.iso`, `build_ip` `10.0.0.250`.
+`answer_iso` `local:iso/ws2022-autounattend.iso`, `build_ip` `10.0.0.250`, and the post-clone bootstrap
+network `clone_bootstrap_ip` `10.0.0.90`, `clone_bootstrap_prefix` `24`, `clone_bootstrap_gateway`
+`10.0.0.1`, `clone_bootstrap_dns` `10.0.0.1` (commented out in the `.example`; set them to override).
 
 ### 1.3 — Initialize and Build the Packer Template
 
@@ -115,13 +117,51 @@ What the build does (from `windows-server-2022.pkr.hcl` and `autounattend.pkrtpl
 
 1. Creates VM `vm_id` 9000: SeaBIOS, host CPU, a SCSI disk on a `virtio-scsi-single` controller (the VirtIO driver ISO is mounted for setup), `e1000` NIC, and three ISOs (Windows Server, VirtIO, the answer ISO).
 2. Unattended install (image index 1 of the evaluation ISO, which is the Server Core image) with a static `build_ip` set at first logon; WinRM enabled (HTTP 5985, Basic, lab use only).
-3. Provisioners over WinRM: `install-virtio-guest-agent.ps1`, two Windows Update passes with restarts, then `cleanup.ps1`.
-4. Converts the VM to a template.
+3. Provisioners over WinRM: `install-virtio-guest-agent.ps1`, two Windows Update passes with restarts.
+4. A `file` provisioner renders `sysprep-unattend.pkrtpl.xml` with `templatefile()` and uploads it to
+   `C:\Windows\Temp\`. `scripts/sysprep.ps1` then moves it to `C:\Windows\Panther\unattend.xml`
+   (before it wipes Temp), cleans up (temp files, Windows Update cache, Packer leftovers, event logs,
+   defrag), runs `sysprep /generalize /oobe /quit /quiet` and fails the build if sysprep did not succeed.
+5. The builder stops the VM through the Proxmox API and converts it to template 9000.
 
-**Known gap:** `cleanup.ps1` prints "Ready for sysprep", but no tracked file in this directory
-runs sysprep or configures the static `10.0.0.90` that OpenTofu expects from fresh clones
-(`template_ip`); the Windows 11 template has `sysprep.ps1` and `sysprep-unattend.pkrtpl.xml`. Until
-this is reconciled, check what IP a fresh clone actually boots with before relying on this flow.
+**Build IP vs bootstrap IP.** Two different addresses are involved:
+
+| Address | Variable | Default | Used when |
+|---|---|---|---|
+| Build IP | Packer `build_ip` (+ `BUILD_IP` for `build-answer-iso.sh`) | `10.0.0.250` | Only while Packer builds the template; set by `autounattend.pkrtpl.xml` |
+| Bootstrap IP | Packer `clone_bootstrap_ip` / OpenTofu `template_ip` | `10.0.0.90` | First boot of every clone; set by `sysprep-unattend.pkrtpl.xml`, until `setup-dc.ps1` / `setup-member.ps1` move the clone to its final IP |
+
+(The Windows 11 template's `build_ip` defaults to `10.0.0.90` too, so don't build it while a fresh clone
+is on the bootstrap IP.)
+
+**Why sysprep.** Generalizing gives every clone its own machine SID and runs OOBE on first boot, which is
+where the answer file sets the bootstrap IP, the Administrator password and WinRM. Without it, DC01 and
+TOOL01 would share the template's SID and boot on the build IP, and OpenTofu would stall at `dc01_setup`.
+Sysprep runs with `/quit`, not `/shutdown`: `sysprep.exe` is a GUI program that PowerShell does not wait
+for, so the script waits for it explicitly and lets the Proxmox builder do the shutdown.
+
+**Packer and OpenTofu values that must match:**
+
+| Packer (both `windows-server-2022` and `windows-11`) | OpenTofu (`infra/opentofu`) | Why |
+|---|---|---|
+| `clone_bootstrap_ip` | `template_ip` | OpenTofu connects to fresh clones here |
+| `winrm_password` | `windows_admin_password` | The clones' Administrator password, baked into the answer file |
+| `clone_bootstrap_prefix`, `clone_bootstrap_gateway` | `network_prefix`, `network_gateway` | Not enforced, but keep the bootstrap IP on the lab subnet |
+
+Changing any of the Packer values means rebuilding the template; existing templates keep the values they
+were built with.
+
+#### Verify a rebuilt template on the lab
+
+After a template rebuild (this one, or the Windows 11 template), check it once before relying on it:
+
+1. `packer build` the WS2022 template; confirm the VM shuts down by itself after sysprep and becomes
+   template 9000.
+2. Clone it once manually (or via the DC01 OpenTofu target) and confirm WinRM answers on the bootstrap
+   IP (`template_ip`, `10.0.0.90`) within the `dc01_setup` timeout (`time_sleep` 120 s + WinRM 10 min).
+3. After DC01 and TOOL01 are both up, confirm the SIDs differ. On DC01:
+   `(Get-ADDomain).DomainSID.Value`. On TOOL01, the local machine SID:
+   `(Get-LocalUser -Name Administrator).SID.AccountDomainSid.Value`. They must not be equal.
 
 ### 1.4 — Set Up OpenTofu Credentials
 
@@ -144,7 +184,7 @@ These variables have **no default** and must be set (`tofu plan` fails without t
 | Variable | What it is |
 |---|---|
 | `proxmox_api_token` | OpenTofu's Proxmox API token (`<user>@<realm>!<token-name>=<secret>`) |
-| `windows_admin_password` | Administrator password baked into the Windows template (same as `winrm_password` used for Packer) |
+| `windows_admin_password` | Administrator password of fresh Windows clones; must equal Packer `winrm_password` (both Windows templates), which is baked into the sysprep answer file |
 | `dsrm_password` | AD Directory Services Restore Mode password |
 | `docker_host_password` | SSH password of the `packer` user on docker01 |
 | `docker_ssh_public_key` | Your workstation's public key (`cat ~/.ssh/id_ed25519.pub`), installed on docker01 |
@@ -190,8 +230,8 @@ The entire process is sequenced by OpenTofu dependencies. Here's the timeline:
 
 **Clone + Boot** (0:00–2:00)
 - OpenTofu clones VM 9000 → VM 200 (`dc01`)
-- Sysprep OOBE runs, applying `sysprep-unattend.xml`
-- VM boots to `10.0.0.90` with WinRM enabled
+- Sysprep OOBE runs, applying the template's `C:\Windows\Panther\unattend.xml` (rendered from `sysprep-unattend.pkrtpl.xml`); the clone gets a new machine SID
+- VM boots to the bootstrap IP `10.0.0.90` (`template_ip`) with WinRM enabled
 - `time_sleep` waits 120s for OOBE to complete
 
 **Phase 1 — via WinRM** (2:00–4:00)
@@ -344,7 +384,7 @@ Per VM, the addresses to replace together:
 | `docker01` | `proxmox_virtual_environment_vm.docker01`, `time_sleep.docker01_boot_wait` (`docker01_ssh_ready` re-runs through its `mac_addr` trigger). Then redeploy the stack (`make deploy-only`) and re-run the bootstrap (below). |
 
 `-target=<address>` is the alternative when you want to build only part of a chain; `-replace` is preferred
-because it keeps the rest of the graph consistent. Free the build IP first: only one Windows clone can
+because it keeps the rest of the graph consistent. Free the bootstrap IP first: only one Windows clone can
 use `10.0.0.90` (`template_ip`) at a time, so never run two member rebuilds in parallel.
 
 **The `docker-bootstrap` gotcha:** it has its own state, so rebuilding docker01 in the root state does not
@@ -385,7 +425,8 @@ export WINRM_PASSWORD='<BUILD_ADMIN_PASSWORD>'    # same value as winrm_password
 packer init . && packer validate . && packer build .
 ```
 
-Existing clones are unaffected; new clones use the new template.
+Existing clones are unaffected; new clones use the new template. Run the three checks in
+"Verify a rebuilt template on the lab" (Section 1.3) before cloning from it in earnest.
 
 ---
 
@@ -425,12 +466,13 @@ the container build and model transfer for docker01.
 | `windows-server-2022.pkr.hcl` | Main Packer template (uses pre-built ISO, includes Windows Update) |
 | `variables.pkr.hcl` | Variable declarations with defaults |
 | `credentials.auto.pkrvars.hcl` | Secrets — auto-loaded, gitignored |
-| `autounattend.pkrtpl.xml` | Windows unattended install answer file |
+| `autounattend.pkrtpl.xml` | Windows unattended install answer file (build IP, build-time WinRM); rendered by `build-answer-iso.sh` |
+| `sysprep-unattend.pkrtpl.xml` | Post-clone OOBE answer file (bootstrap IP, Administrator password, WinRM); rendered by `templatefile()` in the build |
 | `build-answer-iso.sh` | Builds and uploads the autounattend ISO to Proxmox |
 | `scripts/install-virtio-guest-agent.ps1` | VirtIO guest agent install (used by the Packer build and the answer ISO) |
 | `scripts/install-virtio.ps1` | Alternate VirtIO driver + guest tools installer (not referenced by the template) |
 | `scripts/enable-winrm.ps1` | WinRM configuration (used in autounattend ISO) |
-| `scripts/cleanup.ps1` | Pre-sysprep cleanup (temp files, logs, disk optimization) |
+| `scripts/sysprep.ps1` | Last provisioner: moves the answer file into Panther, cleans up (temp, WU cache, event logs, defrag), runs and verifies `sysprep /generalize /oobe /quit` |
 
 ### OpenTofu Directory (`infra/opentofu/`)
 
@@ -457,7 +499,8 @@ the container build and model transfer for docker01.
 |------|----|-------|------|
 | Proxmox | 10.0.0.2 | — | Hypervisor |
 | Gateway | 10.0.0.1 | — | Network gateway |
-| Build IP | 10.0.0.90 | — | Temporary IP for clones during setup |
+| Clone bootstrap IP (`template_ip` / `clone_bootstrap_ip`) | 10.0.0.90 | — | Temporary IP of every fresh Windows clone until setup moves it |
+| WS2022 build IP (`build_ip`) | 10.0.0.250 | 9000 | Only during the Packer build of the WS2022 template |
 | DC01 | 10.0.0.200 | 200 | Domain Controller (AD DS + DNS) |
 | TOOL01 | 10.0.0.201 | 201 | Domain member server |
 | docker01 (`docker01_ip`) | 10.0.0.51 | 110 | Docker host: portal, agent and llama.cpp LLM server run here as containers (portal on 5000/5001) |
@@ -470,7 +513,7 @@ the container build and model transfer for docker01.
 |---------|----------|----------|-------|
 | Proxmox API | `tofu@pve!automation` | Token UUID in tfvars | Used by both Packer and Tofu |
 | Packer WinRM (build) | `Administrator` | `<WINRM_PASSWORD>` | Only during template build |
-| Template/Clone WinRM | `Administrator` | `<LAB_PASSWORD>` | Baked into sysprep-unattend.xml |
+| Template/Clone WinRM | `Administrator` | Packer `winrm_password` = OpenTofu `windows_admin_password` | Baked into the sysprep answer file |
 | AD DSRM | — | `<LAB_PASSWORD>` | Directory Services Restore Mode |
 | Domain Admin | `MONTANIFARMS\Administrator` | `<LAB_PASSWORD>` | After DC promotion |
 
@@ -481,13 +524,14 @@ the container build and model transfer for docker01.
 ## Troubleshooting
 
 **Packer can't connect via WinRM**
-- Verify nothing else is using `10.0.0.90`
+- Verify nothing else is using the build IP (`10.0.0.250` for WS2022; `10.0.0.90` for Windows 11)
 - Check that the autounattend ISO is current (`build-answer-iso.sh`)
 - Look at the VM console in Proxmox — is it stuck at OOBE?
 - Increase `winrm_timeout` if Windows is slow to configure
 
 **Tofu can't connect to clone at .90**
 - Only one clone can use `.90` at a time — check for leftover VMs
+- The template must be generalized: a WS2022 template built before sysprep was added boots clones on the build IP (`10.0.0.250`). Rebuild it (Section 2.5)
 - The `time_sleep` may be too short for your hardware — increase `create_duration`
 - Check Proxmox console: is the clone still in OOBE?
 
@@ -524,4 +568,4 @@ Same reason — Windows has a native e1000 driver. VirtIO network drivers are in
 Packer's `cd_content` / `cd_files` approach creates ISOs on the fly, but Windows PE can't always find them depending on the drive letter assignment. Pre-building with `genisoimage` and the OEMDRV volume label is reliable.
 
 **Why static IP in sysprep-unattend.xml?**
-Proxmox doesn't have a guest customization mechanism like vSphere. Without the QEMU Guest Agent running (it starts after boot), there's no way to inject IP configuration. The sysprep answer file sets `.90` so Tofu knows where to find each clone, then the setup scripts change it to the final IP.
+Proxmox doesn't have a guest customization mechanism like vSphere. Without the QEMU Guest Agent running (it starts after boot), there's no way to inject IP configuration. The sysprep answer file sets the bootstrap IP (`clone_bootstrap_ip`, `.90`) so Tofu knows where to find each clone, then the setup scripts change it to the final IP. Per-clone IP injection (cloudbase-init or similar) is being decided in the deployment-architecture ADR.

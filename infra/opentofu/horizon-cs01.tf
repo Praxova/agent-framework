@@ -9,7 +9,13 @@
 # join via setup-member.ps1, then application install in a separate resource.
 #
 # Dependencies: DC01 must be promoted and healthy before this VM starts
-# domain join (depends_on dc01_verify).
+# domain join. That is guaranteed transitively: this VM depends_on
+# client02_verify, the last link of the chain below.
+#
+# SERIALIZED: every fresh Windows clone boots on the same bootstrap IP
+# (var.template_ip = Packer clone_bootstrap_ip), so the clones are chained
+# DC01 -> TOOL01 -> CLIENT01 -> CLIENT02 -> HORIZON-CS01. Don't remove the
+# depends_on.
 #
 # Rebuild just this VM:
 #   tofu destroy -target=null_resource.horizon_cs01_install -auto-approve

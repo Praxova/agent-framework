@@ -6,11 +6,10 @@
 
 ## Blockers
 
-1. **WS2022 template is never sysprepped.**
-   - The Packer build sets a temporary `build_ip` (default `10.0.0.250`), and `cleanup.ps1` says "Ready for sysprep", but no sysprep runs.
-   - Clones keep the build IP, while OpenTofu connects to `template_ip` (`10.0.0.90`), so a newcomer stalls at `dc01_setup`.
-   - It also probably gives duplicate machine SIDs across DC01 and TOOL01 clones. Verify on the live lab.
-   - Windows 11 already does this correctly: its sysprep answer file sets `.90`. Mirror that.
+1. **WS2022 template is never sysprepped.** *Code fix landed (Prompt G); live verification pending.* Delete this item once a rebuilt template has been cloned successfully.
+   - Was: the build set a temporary `build_ip` (`10.0.0.250`) and never ran sysprep, so clones kept the build IP (OpenTofu stalled at `dc01_setup` on `template_ip` `10.0.0.90`) and probably shared one machine SID.
+   - Now: `infra/packer/windows-server-2022` has `sysprep-unattend.pkrtpl.xml` and `scripts/sysprep.ps1` (replaces `cleanup.ps1`); clones boot on `clone_bootstrap_ip`. Both Windows templates take the bootstrap network as Packer variables, and the Windows 11 sysprep no longer races the builder's shutdown (`/quit` + wait instead of an unwaited `/shutdown`).
+   - Pending on the lab: the three checks in `PRAXOVA-WINDOWS-INFRA-RUNBOOK.md` Section 1.3, "Verify a rebuilt template on the lab" (template 9000 shuts down by itself after sysprep, WinRM answers on the bootstrap IP, DC01 and TOOL01 SIDs differ). Rebuild the Windows 11 template too before relying on CLIENT01/02.
 2. **Tool-server portal settings are undocumented:** Portal URL, tool-server ID, API key (ADR-016 says it was removed; reconcile), SelfUrl, and the domain in `appsettings.json`. A newcomer cannot reach `adConnected: true`.
 3. **Tool-server artifact is ambiguous.**
    - There are three install artifacts (zip, MSI, Setup EXE).

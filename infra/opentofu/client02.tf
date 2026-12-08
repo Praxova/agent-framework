@@ -1,5 +1,7 @@
 # ─── CLIENT02 ────────────────────────────────────────────────────────────────
-# Depends on client01_verify so only one clone uses 10.0.0.90 at a time.
+# SERIALIZED: depends on client01_verify so only one clone is on the bootstrap
+# IP (var.template_ip = Packer clone_bootstrap_ip) at a time.
+# Chain: DC01 -> TOOL01 -> CLIENT01 -> CLIENT02 -> HORIZON-CS01.
 
 resource "proxmox_virtual_environment_vm" "client02" {
   depends_on = [null_resource.client01_verify]

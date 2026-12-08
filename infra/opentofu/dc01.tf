@@ -6,6 +6,12 @@
 # Phase 2: Scheduled task runs on boot → sets IP to .200 → promotes DC
 #          → reboots → DC is live
 # Phase 3: Verification resource connects to .200 to confirm AD is up
+#
+# SERIALIZED: every fresh Windows clone boots on the same bootstrap IP
+# (var.template_ip = Packer clone_bootstrap_ip, set by the sysprep answer file).
+# DC01 is the first link of the chain DC01 -> TOOL01 -> CLIENT01 -> CLIENT02 ->
+# HORIZON-CS01; each VM depends_on the previous one's *_verify, which only runs
+# after that VM has moved off the bootstrap IP. Keep the chain intact.
 # ============================================================================
 
 # --- Clone from Packer template ---
