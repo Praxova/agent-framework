@@ -529,8 +529,8 @@ the container build and model transfer for docker01.
 - After changing `autounattend.pkrtpl.xml`, re-run `./build-answer-iso.sh`: the build uses the uploaded ISO, not the file in the repo.
 
 **Setup: "Windows could not parse or process unattend answer file [D:\autounattend.xml] for pass [windowsPE]"**
-- The XML is well-formed but Setup rejected a windowsPE setting. Seen when `DriverPaths` listed drive letters with no drive behind them (`C:`, `G:`, `H:`); keep it to `D:`–`F:`.
-- Check `X:\Windows\Panther\setupact.log` / `setuperr.log` (Shift+F10) for the setting Setup names.
+- Setup's schema validation rejected a windowsPE component. Shift+F10, then `find /i "error" X:\Windows\Panther\setuperr.log` (WinPE has `find`, not `findstr`) names it in an "SMI data results dump" line.
+- Seen with `Microsoft-Windows-PnpCustomizationsWinPE` missing `versionScope="nonSxS"` ("The versionScope attribute of component is not defined or is empty"). Every `<component>` needs it.
 
 **Packer can't connect via WinRM**
 - Verify nothing else is using the build IP (`10.0.0.250` for WS2022; `10.0.0.90` for Windows 11)
@@ -568,7 +568,7 @@ the container build and model transfer for docker01.
 Windows operations like computer rename and DC promotion require reboots. WinRM connections drop during reboot, and Tofu can't reconnect to a new IP. Scheduled tasks run autonomously across reboots, then Tofu reconnects at the final IP to verify.
 
 **How does Setup see the VirtIO SCSI disk?**
-Windows Server 2022 has no inbox VirtIO storage driver, so the WS2022 template (like Windows 11) loads `vioscsi` in WinPE: the VirtIO ISO is on `ide3`, so WinPE sees three CD-ROMs on `D:` (answer ISO), `E:` and `F:`, and `autounattend.pkrtpl.xml` lists `vioscsi\2k22\amd64` on `D:`–`F:`. Don't add letters that have no drive behind them: a build with `C:`–`H:` failed with "could not parse or process unattend answer file … for pass [windowsPE]". The remaining VirtIO drivers and the QEMU guest agent are installed after boot by `install-virtio-guest-agent.ps1`, which fails the build if it cannot find them (the guest agent is needed for Packer's final shutdown).
+Windows Server 2022 has no inbox VirtIO storage driver, so the WS2022 template (like Windows 11) loads `vioscsi` in WinPE: the VirtIO ISO is on `ide3`, so WinPE sees three CD-ROMs on `D:` (answer ISO), `E:` and `F:`, and `autounattend.pkrtpl.xml` lists `vioscsi\2k22\amd64` on `D:`–`F:`. The `PnpCustomizationsWinPE` component needs `versionScope="nonSxS"` like every other component; without it Setup rejects the windowsPE pass. The remaining VirtIO drivers and the QEMU guest agent are installed after boot by `install-virtio-guest-agent.ps1`, which fails the build if it cannot find them (the guest agent is needed for Packer's final shutdown).
 
 **Why e1000 NIC instead of VirtIO?**
 Same reason — Windows has a native e1000 driver. VirtIO network drivers are installed by the provisioner after boot. For a lab environment the performance difference is negligible.

@@ -17,12 +17,12 @@
       <UserLocale>en-US</UserLocale>
     </component>
 
-    <!-- VirtIO ISO is on ide3, so WinPE sees three CD-ROMs: D: (answer ISO, ide0),
-         E:/F: (Windows and VirtIO ISOs). Keep the list to D:-F:. Adding C:, G:
-         and H: (letters with no drive behind them) made Setup reject the
-         windowsPE pass ("could not parse or process unattend answer file"). -->
-    <!-- NOTE: No versionScope attribute here — PnpCustomizationsWinPE does not support it -->
-    <component name="Microsoft-Windows-PnpCustomizationsWinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral">
+    <!-- versionScope="nonSxS" is REQUIRED here. Without it, Server 2022 Setup rejects the
+         windowsPE pass ("could not parse or process unattend answer file"; setuperr.log:
+         "The versionScope attribute of component is not defined or is empty").
+         VirtIO ISO is on ide3, so WinPE sees three CD-ROMs: D: (answer ISO, ide0),
+         E:/F: (Windows and VirtIO ISOs). -->
+    <component name="Microsoft-Windows-PnpCustomizationsWinPE" processorArchitecture="amd64" publicKeyToken="31bf3856ad364e35" language="neutral" versionScope="nonSxS">
       <DriverPaths>
         <!-- VirtIO SCSI driver — needed to see the disk -->
         <PathAndCredentials wcm:action="add" wcm:keyValue="1">
