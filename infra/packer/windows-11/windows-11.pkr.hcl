@@ -365,6 +365,10 @@ build {
 
   provisioner "powershell" {
     script = "scripts/sysprep.ps1"
+    # sysprep.ps1 empties C:\Windows\Temp, which deletes the env-vars file
+    # Packer's own cleanup command loads, so that cleanup would fail (harmlessly)
+    # with "packer-ps-env-vars-....ps1 is not recognized". Nothing is left to clean.
+    skip_clean = true
   }
 
   # Runs on the Packer host: wait until sysprep powers the VM off. The token is
