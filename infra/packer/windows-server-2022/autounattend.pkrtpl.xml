@@ -1,4 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Rendered by build-answer-iso.sh (awk), not by Packer. Placeholders and the
+  environment variables that fill them: winrm_password (WINRM_PASSWORD),
+  build_ip (BUILD_IP), build_prefix (BUILD_PREFIX), build_gateway
+  (BUILD_GATEWAY), build_dns (BUILD_DNS, default 8.8.8.8).
+-->
 <unattend xmlns="urn:schemas-microsoft-com:unattend"
           xmlns:wcm="http://schemas.microsoft.com/WMIConfig/2002/State">
 
@@ -170,7 +176,7 @@
       <FirstLogonCommands>
         <SynchronousCommand wcm:action="add">
           <Order>1</Order>
-          <CommandLine>cmd /c powershell -ExecutionPolicy Bypass -Command "Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | ForEach-Object { New-NetIPAddress -InterfaceIndex $_.ifIndex -IPAddress '${build_ip}' -PrefixLength 24 -DefaultGateway '${build_gateway}' -ErrorAction SilentlyContinue; Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ServerAddresses '${build_gateway}' }"</CommandLine>
+          <CommandLine>cmd /c powershell -ExecutionPolicy Bypass -Command "Get-NetAdapter | Where-Object {$_.Status -eq 'Up'} | ForEach-Object { New-NetIPAddress -InterfaceIndex $_.ifIndex -IPAddress '${build_ip}' -PrefixLength ${build_prefix} -DefaultGateway '${build_gateway}' -ErrorAction SilentlyContinue; Set-DnsClientServerAddress -InterfaceIndex $_.ifIndex -ServerAddresses '${build_dns}' }"</CommandLine>
           <Description>Set static IP for Packer build</Description>
           <RequiresUserInput>false</RequiresUserInput>
         </SynchronousCommand>

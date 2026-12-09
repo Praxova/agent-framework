@@ -70,8 +70,9 @@ export WINRM_PASSWORD='<BUILD_ADMIN_PASSWORD>'   # must equal winrm_password in 
 ./build-answer-iso.sh
 ```
 
-Optional environment: `BUILD_IP` (default `10.0.0.250`), `BUILD_GATEWAY` (`10.0.0.1`), `BUILD_NETMASK`
-(`255.255.255.0`), `PROXMOX_HOST` (default `root@10.0.0.2`, reference lab; SSH access required),
+Optional environment: `BUILD_IP` (default `10.0.0.250`; must equal Packer `build_ip`), `BUILD_PREFIX`
+(`24`), `BUILD_GATEWAY` (`10.0.0.1`), `BUILD_DNS` (`8.8.8.8`, so Windows Update can resolve names without
+DNS in the lab; Windows Update fails with `0x8024402C` when DNS does not answer), `PROXMOX_HOST` (default `root@10.0.0.2`, reference lab; SSH access required),
 `PROXMOX_ISO_DIR` (default `/var/lib/vz/template/iso`). `genisoimage` must be installed.
 
 The script renders `autounattend.pkrtpl.xml` (awk substitution of the password and network values),
@@ -100,7 +101,9 @@ Template defaults (`variables.pkr.hcl`): `vm_id` 9000, `template_name` `ws2022-c
 `local:iso/SERVER_EVAL_x64FRE_en-us.iso`, `virtio_iso` `local:iso/virtio-win-0.1.285.iso`,
 `answer_iso` `local:iso/ws2022-autounattend.iso`, `build_ip` `10.0.0.250`, and the post-clone bootstrap
 network `clone_bootstrap_ip` `10.0.0.90`, `clone_bootstrap_prefix` `24`, `clone_bootstrap_gateway`
-`10.0.0.1`, `clone_bootstrap_dns` `10.0.0.1` (commented out in the `.example`; set them to override).
+`10.0.0.1`, `clone_bootstrap_dns` `8.8.8.8` (commented out in the `.example`; set them to override). Both
+DNS defaults (build and clone) are a public resolver so nothing in the lab has to answer DNS before DC01
+exists; `setup-dc.ps1` / `setup-member.ps1` set the final DNS servers.
 
 ### 1.3 — Initialize and Build the Packer Template
 

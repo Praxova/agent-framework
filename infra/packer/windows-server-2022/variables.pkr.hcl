@@ -102,22 +102,15 @@ variable "winrm_password" {
 # Variables — Build Network (temporary, only used during Packer build)
 # ============================================================================
 
+# The build VM's network is baked into the answer ISO by build-answer-iso.sh
+# (BUILD_IP, BUILD_PREFIX, BUILD_GATEWAY, BUILD_DNS; DNS defaults to 8.8.8.8 so
+# Windows Update works without DNS in the lab). Packer only needs the IP, to
+# reach WinRM, so that is the only build-network variable here.
+
 variable "build_ip" {
-  description = "Static IP assigned to build VM so Packer can find it (no guest agent yet)"
+  description = "Static IP the answer ISO gives the build VM; Packer connects WinRM here. Must equal BUILD_IP given to build-answer-iso.sh."
   type        = string
   default     = "10.0.0.250"
-}
-
-variable "build_gateway" {
-  description = "Gateway for build VM"
-  type        = string
-  default     = "10.0.0.1"
-}
-
-variable "build_netmask" {
-  description = "Subnet mask for build VM"
-  type        = string
-  default     = "255.255.255.0"
 }
 
 # ============================================================================
@@ -154,7 +147,7 @@ variable "clone_bootstrap_gateway" {
 variable "clone_bootstrap_dns" {
   description = "DNS server for clones on the bootstrap IP"
   type        = string
-  default     = "10.0.0.1"
+  default     = "8.8.8.8"
 }
 
 # ============================================================================
