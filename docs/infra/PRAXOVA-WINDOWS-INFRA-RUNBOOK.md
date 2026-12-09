@@ -103,7 +103,8 @@ Template defaults (`variables.pkr.hcl`): `vm_id` 9000, `template_name` `ws2022-c
 network `clone_bootstrap_ip` `10.0.0.90`, `clone_bootstrap_prefix` `24`, `clone_bootstrap_gateway`
 `10.0.0.1`, `clone_bootstrap_dns` `8.8.8.8` (commented out in the `.example`; set them to override). Both
 DNS defaults (build and clone) are a public resolver so nothing in the lab has to answer DNS before DC01
-exists; `setup-dc.ps1` / `setup-member.ps1` set the final DNS servers.
+exists; `setup-dc.ps1` / `setup-member.ps1` set the final DNS servers. The Windows 11 template uses the
+same `clone_bootstrap_*` defaults.
 
 ### 1.3 — Initialize and Build the Packer Template
 

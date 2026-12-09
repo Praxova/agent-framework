@@ -143,7 +143,7 @@ variable "clone_bootstrap_gateway" {
 
 variable "clone_bootstrap_dns" {
   type        = string
-  default     = "10.0.0.1"
+  default     = "8.8.8.8"
   description = "DNS server for clones on the bootstrap IP"
 }
 
