@@ -15,6 +15,8 @@
        OpenTofu template_ip) plus prefix, gateway and DNS.
     4. Enables WinRM so OpenTofu can connect and run setup-dc.ps1 /
        setup-member.ps1, which move the clone to its final IP.
+    5. Deletes the PackerSysprep scheduled task that ran sysprep during the
+       template build (scripts/sysprep.ps1).
 
   The build IP (build_ip, default 10.0.0.250) is a different address, used only
   while Packer builds the template (autounattend.pkrtpl.xml).
@@ -105,6 +107,14 @@
           <Order>4</Order>
           <Description>Enable WinRM</Description>
           <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "winrm quickconfig -quiet; winrm set winrm/config/service '@{AllowUnencrypted=\"true\"}'; winrm set winrm/config/service/auth '@{Basic=\"true\"}'; winrm set winrm/config '@{MaxTimeoutms=\"1800000\"}'; Set-Item WSMan:\localhost\Client\TrustedHosts -Value '*' -Force; Set-Service -Name WinRM -StartupType Automatic"</CommandLine>
+          <RequiresUserInput>false</RequiresUserInput>
+        </SynchronousCommand>
+
+        <!-- 5. Delete the scheduled task that ran sysprep during the template build -->
+        <SynchronousCommand wcm:action="add">
+          <Order>5</Order>
+          <Description>Remove leftover PackerSysprep task</Description>
+          <CommandLine>cmd.exe /c schtasks /delete /tn PackerSysprep /f</CommandLine>
           <RequiresUserInput>false</RequiresUserInput>
         </SynchronousCommand>
 

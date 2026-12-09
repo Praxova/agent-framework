@@ -48,7 +48,9 @@ The value must equal the password in `credentials.auto.pkrvars.hcl`.
 The Proxmox Windows templates (`windows-server-2022`, `windows-11`) are generalized with sysprep. Their
 post-clone answer file (`sysprep-unattend.pkrtpl.xml`, rendered by `templatefile()`) bakes in Packer
 `winrm_password` and `clone_bootstrap_ip`, which must equal OpenTofu `windows_admin_password` and
-`template_ip`. See the Windows runbook, Section 1.3.
+`template_ip`. Sysprep shuts the build VM down itself; a `shell-local` step
+(`packer/shared/wait-for-vm-stopped.sh`, needs `bash` and `curl` on the Packer host) waits for that
+through the Proxmox API before Packer converts the VM. See the Windows runbook, Section 1.3.
 
 ### Build order
 

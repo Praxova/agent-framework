@@ -1,8 +1,8 @@
 # sysprep.ps1
 # ============
-# Final Packer provisioner — copies the post-clone answer file into place
-# and runs sysprep (/generalize /oobe /quit) to generalize the Windows 11 image,
-# then verifies it. The Proxmox builder stops the VM afterwards (see Step 3).
+# Final guest provisioner — copies the post-clone answer file into place,
+# cleans up, and starts sysprep (/generalize /oobe /shutdown) in a scheduled
+# task, then returns. Packer waits for the VM to power off (see Step 3).
 #
 # IMPORTANT ORDER: Copy answer file to Panther FIRST, then clean Temp.
 # The file provisioner uploads sysprep-unattend.xml to C:\Windows\Temp\,
@@ -51,44 +51,54 @@ Get-EventLog -List | ForEach-Object {
 
 Write-Host "Cleanup complete."
 
-# ── Step 3: Run sysprep and wait for it ──────────────────────────────────────
-# WHY /quit AND NOT /shutdown: sysprep.exe is a GUI program, so the old
-# "& sysprep.exe ... /shutdown" returned at once without waiting. Packer then
-# moved on and asked Proxmox to stop the VM while sysprep was still
-# generalizing, so the build only worked if the race went the right way.
-# Now the script waits for sysprep, checks it succeeded, and exits 0; the
-# Proxmox builder then stops the VM through the API (stepConvertToTemplate)
-# and converts it to a template. Nothing else runs in the guest after sysprep.
+# ── Step 3: Start sysprep in a scheduled task and return ─────────────────────
+# WHY THIS SCRIPT DOES NOT WAIT FOR SYSPREP: /generalize resets the network
+# stack, which removes the static build IP while sysprep is still running, so
+# a WinRM session waiting on sysprep is cut off ("no route to host") and Packer
+# fails the build. (The old unwaited "& sysprep.exe ... /shutdown" instead raced
+# the builder's own shutdown.) So this registers a one-shot SYSTEM scheduled
+# task, which unlike a child process of this WinRM session keeps running after
+# the session ends, starts it and exits 0. The task waits $delaySeconds so this
+# provisioner returns cleanly, then runs sysprep, which powers the VM off when
+# done. The next Packer provisioner (shared/wait-for-vm-stopped.sh) polls the
+# Proxmox API until the VM is stopped; the builder then converts it to a
+# template. The clone's FirstLogonCommands delete the leftover task.
+#
+# If sysprep fails, the VM stays on and the wait times out: read
+# C:\Windows\System32\Sysprep\Panther\setuperr.log on the console. Common
+# Windows 11 cause: an Appx package installed for a user but not provisioned
+# for all users (setupact.log names it).
+$ErrorActionPreference = "Stop"
 $sysprepDir = "C:\Windows\System32\Sysprep"
 $sysprepExe = Join-Path $sysprepDir "sysprep.exe"
-$successTag = Join-Path $sysprepDir "Sysprep_succeeded.tag"
-$timeoutMs = 20 * 60 * 1000
+$taskName = "PackerSysprep"   # deleted on the clone's first logon (sysprep-unattend.pkrtpl.xml)
+$delaySeconds = 30
 
-Remove-Item -Path $successTag -Force -ErrorAction SilentlyContinue
+Remove-Item -Path (Join-Path $sysprepDir "Sysprep_succeeded.tag") -Force -ErrorAction SilentlyContinue
+
+$taskCommand = "Start-Sleep -Seconds $delaySeconds; " +
+    "Start-Process -FilePath '$sysprepExe' -Wait " +
+    "-ArgumentList '/generalize','/oobe','/shutdown','/quiet','/unattend:$answerFileDst'"
+
+try {
+    $action = New-ScheduledTaskAction -Execute "powershell.exe" `
+        -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command `"$taskCommand`""
+    $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask -TaskName $taskName -Action $action -Principal $principal -Force | Out-Null
+    Start-ScheduledTask -TaskName $taskName
+    Start-Sleep -Seconds 3
+    $taskState = (Get-ScheduledTask -TaskName $taskName).State
+} catch {
+    Write-Host "ERROR: could not start the sysprep scheduled task: $_"
+    exit 1
+}
+
+if ($taskState -ne "Running") {
+    Write-Host "ERROR: scheduled task $taskName is '$taskState', not 'Running'."
+    exit 1
+}
 
 Write-Host ""
-Write-Host "Running sysprep /generalize /oobe /quit /quiet /unattend:$answerFileDst ..."
-$proc = Start-Process -FilePath $sysprepExe `
-    -ArgumentList "/generalize", "/oobe", "/quit", "/quiet", "/unattend:$answerFileDst" `
-    -PassThru
-
-if (-not $proc.WaitForExit($timeoutMs)) {
-    Write-Host "ERROR: sysprep did not finish within $($timeoutMs / 60000) minutes."
-    Get-Content "$sysprepDir\Panther\setuperr.log" -Tail 40 -ErrorAction SilentlyContinue
-    exit 1
-}
-
-$state = (Get-ItemProperty -Path "HKLM:\SYSTEM\Setup\Status\SysprepStatus" -ErrorAction SilentlyContinue).GeneralizationState
-Write-Host "sysprep exit code: $($proc.ExitCode); GeneralizationState: $state"
-
-if (-not (Test-Path $successTag)) {
-    # Common Windows 11 cause: an Appx package installed for a user but not
-    # provisioned for all users (setupact.log names it).
-    Write-Host "ERROR: sysprep did not report success ($successTag missing). Last lines of setuperr.log:"
-    Get-Content "$sysprepDir\Panther\setuperr.log" -Tail 40 -ErrorAction SilentlyContinue
-    exit 1
-}
-
-Write-Host "Sysprep succeeded. Packer will now stop the VM and convert it to a template."
-Write-Host "Do NOT boot this VM again before it is converted: the next boot runs OOBE."
+Write-Host "sysprep /generalize /oobe /shutdown /quiet /unattend:$answerFileDst starts in ${delaySeconds}s (task $taskName)."
+Write-Host "WinRM will drop when sysprep resets the network; Packer now waits for the VM to power off."
 exit 0

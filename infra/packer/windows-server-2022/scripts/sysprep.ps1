@@ -4,19 +4,27 @@
 # 1. Moves the rendered post-clone answer file into C:\Windows\Panther.
 # 2. Cleans the image (temp, Windows Update cache, Packer leftovers, event logs,
 #    defrag).
-# 3. Runs sysprep /generalize /oobe /quit and checks that it succeeded.
+# 3. Starts sysprep /generalize /oobe /shutdown in a scheduled task and returns.
 #
 # ORDER MATTERS: the "file" provisioner uploads sysprep-unattend.xml to
 # C:\Windows\Temp\, and step 2 wipes C:\Windows\Temp\, so the answer file is
 # moved out first.
 #
-# WHY /quit AND NOT /shutdown: sysprep.exe is a GUI program, so "& sysprep.exe"
-# returns at once without waiting, and /shutdown would power the VM off while
-# Packer is still talking to it over WinRM. Instead this script waits for
-# sysprep, verifies it, and exits 0. The Proxmox builder then stops the VM
-# through the Proxmox API (stepConvertToTemplate: "Stopping VM") and converts it
-# to a template. Nothing else runs in the guest after sysprep, and the next boot
-# (a clone's first boot) runs specialize + OOBE with the answer file.
+# WHY THIS SCRIPT DOES NOT WAIT FOR SYSPREP: /generalize resets the network
+# stack, which removes the static build IP while sysprep is still running. A
+# WinRM session waiting on sysprep is cut off ("dial tcp <build_ip>:5985:
+# connect: no route to host") and Packer fails the build. So step 3 registers a
+# one-shot SYSTEM scheduled task, which (unlike a child process of this WinRM
+# session) keeps running after the session ends, starts it and exits 0. The
+# task waits $delaySeconds so this provisioner returns cleanly, then runs
+# sysprep, which powers the VM off when it is done. The next Packer
+# provisioner (shared/wait-for-vm-stopped.sh, shell-local) polls the Proxmox
+# API until the VM is stopped; the builder then converts it to a template.
+# The next boot (a clone's first boot) runs specialize + OOBE with the answer
+# file, and its FirstLogonCommands delete the leftover task.
+#
+# If sysprep fails, the VM stays on and wait-for-vm-stopped.sh times out: read
+# C:\Windows\System32\Sysprep\Panther\setuperr.log on the VM console.
 # ============================================================================
 
 $ErrorActionPreference = "Stop"
@@ -63,34 +71,37 @@ Optimize-Volume -DriveLetter C -Defrag -ErrorAction SilentlyContinue
 
 Write-Host "Cleanup complete."
 
-# ── Step 3: Run sysprep and wait for it ─────────────────────────────────────
+# ── Step 3: Start sysprep in a scheduled task and return (see header) ───────
+$ErrorActionPreference = "Stop"
 $sysprepDir = "C:\Windows\System32\Sysprep"
 $sysprepExe = Join-Path $sysprepDir "sysprep.exe"
-$successTag = Join-Path $sysprepDir "Sysprep_succeeded.tag"
-$timeoutMs = 20 * 60 * 1000
+$taskName = "PackerSysprep"   # deleted on the clone's first logon (sysprep-unattend.pkrtpl.xml)
+$delaySeconds = 30
 
-Remove-Item -Path $successTag -Force -ErrorAction SilentlyContinue
+Remove-Item -Path (Join-Path $sysprepDir "Sysprep_succeeded.tag") -Force -ErrorAction SilentlyContinue
 
-Write-Host "Running sysprep /generalize /oobe /quit /quiet /unattend:$answerFileDst ..."
-$proc = Start-Process -FilePath $sysprepExe `
-    -ArgumentList "/generalize", "/oobe", "/quit", "/quiet", "/unattend:$answerFileDst" `
-    -PassThru
+$taskCommand = "Start-Sleep -Seconds $delaySeconds; " +
+    "Start-Process -FilePath '$sysprepExe' -Wait " +
+    "-ArgumentList '/generalize','/oobe','/shutdown','/quiet','/unattend:$answerFileDst'"
 
-if (-not $proc.WaitForExit($timeoutMs)) {
-    Write-Host "ERROR: sysprep did not finish within $($timeoutMs / 60000) minutes."
-    Get-Content "$sysprepDir\Panther\setuperr.log" -Tail 40 -ErrorAction SilentlyContinue
+try {
+    $action = New-ScheduledTaskAction -Execute "powershell.exe" `
+        -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -Command `"$taskCommand`""
+    $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
+    Register-ScheduledTask -TaskName $taskName -Action $action -Principal $principal -Force | Out-Null
+    Start-ScheduledTask -TaskName $taskName
+    Start-Sleep -Seconds 3
+    $taskState = (Get-ScheduledTask -TaskName $taskName).State
+} catch {
+    Write-Host "ERROR: could not start the sysprep scheduled task: $_"
     exit 1
 }
 
-$state = (Get-ItemProperty -Path "HKLM:\SYSTEM\Setup\Status\SysprepStatus" -ErrorAction SilentlyContinue).GeneralizationState
-Write-Host "sysprep exit code: $($proc.ExitCode); GeneralizationState: $state"
-
-if (-not (Test-Path $successTag)) {
-    Write-Host "ERROR: sysprep did not report success ($successTag missing). Last lines of setuperr.log:"
-    Get-Content "$sysprepDir\Panther\setuperr.log" -Tail 40 -ErrorAction SilentlyContinue
+if ($taskState -ne "Running") {
+    Write-Host "ERROR: scheduled task $taskName is '$taskState', not 'Running'."
     exit 1
 }
 
-Write-Host "Sysprep succeeded. Packer will now stop the VM and convert it to a template."
-Write-Host "Do NOT boot this VM again before it is converted: the next boot runs OOBE."
+Write-Host "sysprep /generalize /oobe /shutdown /quiet /unattend:$answerFileDst starts in ${delaySeconds}s (task $taskName)."
+Write-Host "WinRM will drop when sysprep resets the network; Packer now waits for the VM to power off."
 exit 0

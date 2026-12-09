@@ -14,6 +14,8 @@
     2. Re-enables WinRM so OpenTofu can connect
     3. Sets the Administrator password (Packer winrm_password; must equal
        OpenTofu windows_admin_password)
+    4. Deletes the PackerSysprep scheduled task that ran sysprep during the
+       template build (scripts/sysprep.ps1)
 
   OpenTofu's setup-member.ps1 then moves the clone to its final IP
   (client01_ip / client02_ip), renames it and joins the domain.
@@ -92,6 +94,14 @@
           <Order>4</Order>
           <Description>Enable WinRM</Description>
           <CommandLine>powershell.exe -NonInteractive -ExecutionPolicy Bypass -Command "winrm quickconfig -quiet; winrm set winrm/config/service '@{AllowUnencrypted=\"true\"}'; winrm set winrm/config/service/auth '@{Basic=\"true\"}'; Set-Item WSMan:\localhost\Client\TrustedHosts -Value '*' -Force"</CommandLine>
+        </SynchronousCommand>
+
+        <!-- 5. Delete the scheduled task that ran sysprep during the template build -->
+        <SynchronousCommand wcm:action="add">
+          <Order>5</Order>
+          <Description>Remove leftover PackerSysprep task</Description>
+          <CommandLine>cmd.exe /c schtasks /delete /tn PackerSysprep /f</CommandLine>
+          <RequiresUserInput>false</RequiresUserInput>
         </SynchronousCommand>
 
       </FirstLogonCommands>

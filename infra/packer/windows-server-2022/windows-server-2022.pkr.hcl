@@ -150,8 +150,10 @@ build {
   # Step 3: Upload the post-clone answer file, then clean up and sysprep.
   # The file provisioner renders sysprep-unattend.pkrtpl.xml and uploads it to
   # C:\Windows\Temp\. sysprep.ps1 moves it to C:\Windows\Panther\unattend.xml
-  # before cleaning Temp, runs sysprep /generalize /oobe /quit and verifies it.
-  # The builder then stops the VM through the Proxmox API and converts it to
+  # before cleaning Temp, then starts sysprep /generalize /oobe /shutdown in a
+  # scheduled task and returns (sysprep's network reset cuts off WinRM, so it
+  # cannot be waited on over WinRM). The shell-local step polls the Proxmox API
+  # until sysprep has powered the VM off; the builder then converts it to
   # template var.vm_id. Every clone boots into OOBE with this answer file and
   # comes up on clone_bootstrap_ip with WinRM enabled (see variables.pkr.hcl for
   # the values that must match OpenTofu).
@@ -168,5 +170,20 @@ build {
 
   provisioner "powershell" {
     script = "${path.root}/scripts/sysprep.ps1"
+  }
+
+  # Runs on the Packer host: wait until sysprep powers the VM off. The token is
+  # passed in the environment and sent as a header, never printed.
+  provisioner "shell-local" {
+    execute_command = ["/bin/bash", "-c", "{{.Vars}} /bin/bash {{.Script}}"]
+    script          = "${path.root}/../shared/wait-for-vm-stopped.sh"
+    env = {
+      PROXMOX_URL          = var.proxmox_url
+      PROXMOX_TOKEN_ID     = var.proxmox_username
+      PROXMOX_TOKEN_SECRET = var.proxmox_token
+      PROXMOX_NODE         = var.proxmox_node
+      PROXMOX_SKIP_TLS     = var.proxmox_skip_tls ? "true" : "false"
+      VM_ID                = "${var.vm_id}"
+    }
   }
 }

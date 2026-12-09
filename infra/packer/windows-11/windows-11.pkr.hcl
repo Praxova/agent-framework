@@ -268,8 +268,8 @@ source "proxmox-iso" "windows-11" {
   winrm_timeout  = "60m" # Windows 11 OOBE + first boot can be slow
 
   # ── Template conversion ──
-  # After the last provisioner (sysprep /quit) the Proxmox plugin stops the VM
-  # through the Proxmox API and converts it to a template.
+  # Sysprep powers the VM off; after the last provisioner (shell-local wait for
+  # "stopped") the Proxmox plugin converts it to a template.
   # OpenTofu clones this template for CLIENT01 and CLIENT02.
   template_name = "win11-template"
 }
@@ -347,10 +347,10 @@ build {
   # ── Step 7: Upload sysprep answer file, then run sysprep ──
   # The file provisioner uploads sysprep-unattend.xml to C:\Windows\Temp\.
   # The sysprep.ps1 script then copies it to C:\Windows\Panther\unattend.xml,
-  # runs sysprep /generalize /oobe /quit, waits for it and verifies it.
-  #
-  # The plugin then stops the VM through the Proxmox API and converts it to a
-  # template. When OpenTofu clones the template, the clone boots into OOBE and
+  # cleans up, then starts sysprep /generalize /oobe /shutdown in a scheduled
+  # task and returns (sysprep's network reset cuts off WinRM, so it cannot be
+  # waited on over WinRM). The shell-local step polls the Proxmox API until
+  # sysprep has powered the VM off; the plugin then converts it to a template. When OpenTofu clones the template, the clone boots into OOBE and
   # consumes sysprep-unattend.xml: it sets clone_bootstrap_ip and enables WinRM.
   provisioner "file" {
     content = templatefile("${path.root}/sysprep-unattend.pkrtpl.xml", {
@@ -365,6 +365,22 @@ build {
 
   provisioner "powershell" {
     script = "scripts/sysprep.ps1"
+  }
+
+  # Runs on the Packer host: wait until sysprep powers the VM off. The token is
+  # passed in the environment and sent as a header, never printed. TLS
+  # verification is skipped to match insecure_skip_tls_verify above.
+  provisioner "shell-local" {
+    execute_command = ["/bin/bash", "-c", "{{.Vars}} /bin/bash {{.Script}}"]
+    script          = "${path.root}/../shared/wait-for-vm-stopped.sh"
+    env = {
+      PROXMOX_URL          = var.proxmox_url
+      PROXMOX_TOKEN_ID     = var.proxmox_username
+      PROXMOX_TOKEN_SECRET = var.proxmox_token
+      PROXMOX_NODE         = var.proxmox_node
+      PROXMOX_SKIP_TLS     = "true"
+      VM_ID                = "${var.vm_id}"
+    }
   }
 
   post-processor "manifest" {

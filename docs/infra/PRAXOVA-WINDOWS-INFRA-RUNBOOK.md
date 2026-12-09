@@ -125,8 +125,11 @@ What the build does (from `windows-server-2022.pkr.hcl` and `autounattend.pkrtpl
 4. A `file` provisioner renders `sysprep-unattend.pkrtpl.xml` with `templatefile()` and uploads it to
    `C:\Windows\Temp\`. `scripts/sysprep.ps1` then moves it to `C:\Windows\Panther\unattend.xml`
    (before it wipes Temp), cleans up (temp files, Windows Update cache, Packer leftovers, event logs,
-   defrag), runs `sysprep /generalize /oobe /quit /quiet` and fails the build if sysprep did not succeed.
-5. The builder stops the VM through the Proxmox API and converts it to template 9000.
+   defrag), then starts `sysprep /generalize /oobe /shutdown /quiet` in a one-shot SYSTEM scheduled task
+   (`PackerSysprep`, 30 s delay) and returns.
+5. A `shell-local` provisioner on the Packer host (`infra/packer/shared/wait-for-vm-stopped.sh`) polls the
+   Proxmox API until sysprep has powered the VM off (timeout 30 min). The builder's "Stopping VM" is then a
+   no-op and it converts the VM to template 9000. The script needs `bash` and `curl` on the Packer host.
 
 **Build IP vs bootstrap IP.** Two different addresses are involved:
 
@@ -141,8 +144,11 @@ is on the bootstrap IP.)
 **Why sysprep.** Generalizing gives every clone its own machine SID and runs OOBE on first boot, which is
 where the answer file sets the bootstrap IP, the Administrator password and WinRM. Without it, DC01 and
 TOOL01 would share the template's SID and boot on the build IP, and OpenTofu would stall at `dc01_setup`.
-Sysprep runs with `/quit`, not `/shutdown`: `sysprep.exe` is a GUI program that PowerShell does not wait
-for, so the script waits for it explicitly and lets the Proxmox builder do the shutdown.
+Sysprep cannot be waited on over WinRM: `/generalize` resets the network stack, which removes the static
+build IP mid-run and cuts Packer off ("dial tcp <build_ip>:5985: connect: no route to host"). So it runs
+from a scheduled task (which, unlike a child of the WinRM session, survives the session ending), shuts the
+VM down itself, and Packer watches the VM's power state through the Proxmox API instead. Clones delete the
+leftover `PackerSysprep` task in their first-logon commands. Both Windows templates work this way.
 
 **Packer and OpenTofu values that must match:**
 
@@ -159,8 +165,8 @@ were built with.
 
 After a template rebuild (this one, or the Windows 11 template), check it once before relying on it:
 
-1. `packer build` the WS2022 template; confirm the VM shuts down by itself after sysprep and becomes
-   template 9000.
+1. `packer build` the WS2022 template; confirm the log shows `VM 9000 is stopped after ...s: sysprep
+   finished.` and the build ends with template 9000.
 2. Clone it once manually (or via the DC01 OpenTofu target) and confirm WinRM answers on the bootstrap
    IP (`template_ip`, `10.0.0.90`) within the `dc01_setup` timeout (`time_sleep` 120 s + WinRM 10 min).
 3. After DC01 and TOOL01 are both up, confirm the SIDs differ. On DC01:
@@ -476,7 +482,8 @@ the container build and model transfer for docker01.
 | `scripts/install-virtio-guest-agent.ps1` | VirtIO guest agent install (used by the Packer build and the answer ISO) |
 | `scripts/install-virtio.ps1` | Alternate VirtIO driver + guest tools installer (not referenced by the template) |
 | `scripts/enable-winrm.ps1` | WinRM configuration (used in autounattend ISO) |
-| `scripts/sysprep.ps1` | Last provisioner: moves the answer file into Panther, cleans up (temp, WU cache, event logs, defrag), runs and verifies `sysprep /generalize /oobe /quit` |
+| `scripts/sysprep.ps1` | Last guest provisioner: moves the answer file into Panther, cleans up (temp, WU cache, event logs, defrag), starts `sysprep /generalize /oobe /shutdown` in the `PackerSysprep` scheduled task |
+| `../shared/wait-for-vm-stopped.sh` | `shell-local` provisioner (both Windows templates): polls the Proxmox API until sysprep has powered the VM off |
 
 ### OpenTofu Directory (`infra/opentofu/`)
 
@@ -540,6 +547,14 @@ the container build and model transfer for docker01.
 - During the template build this is still `autounattend.xml`: Setup caches it as `C:\Windows\Panther\unattend.xml` after WinPE. Packer has not reached sysprep yet (WinRM only starts after this pass). On a clone, the same path holds `sysprep-unattend.xml`.
 - An element name is not in the schema for that pass. Shift+F10, then `find /i "error" C:\Windows\Panther\setuperr.log`.
 - Seen with `<AutoLogon><Count>` in the WS2022 answer file; the setting is `LogonCount`.
+
+**Packer: `dial tcp <build_ip>:5985: connect: no route to host` right after "Running sysprep"**
+- A template that still waits for sysprep over WinRM: `/generalize` removed the build IP mid-run. Current templates start sysprep in a scheduled task and wait through the Proxmox API instead (Section 1.3, "Why sysprep").
+
+**Packer: `VM <id> still running after 1800s. Sysprep probably failed`**
+- Sysprep did not shut the VM down. On the VM console, read `C:\Windows\System32\Sysprep\Panther\setuperr.log` (and `setupact.log`). Windows 11's usual cause is an Appx package installed for one user but not provisioned for all.
+- `Proxmox API query failed` lines mean the Packer host could not reach `proxmox_url` or the token lacks `VM.Audit` on the VM.
+- Packer deletes the failed VM on exit; rerun with `-on-error=abort` to keep it for inspection.
 
 **Packer can't connect via WinRM**
 - Verify nothing else is using the build IP (`10.0.0.250` for WS2022; `10.0.0.90` for Windows 11)
