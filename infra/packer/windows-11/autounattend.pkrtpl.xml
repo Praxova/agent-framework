@@ -23,14 +23,16 @@
 
     <!-- PnpCustomizationsWinPE — loads VirtIO SCSI driver into WinPE so  -->
     <!-- Windows Setup can see the virtio-scsi-single disk.               -->
-    <!-- NOTE: versionScope is intentionally omitted — this component     -->
-    <!-- does not support it and will silently fail if included.          -->
+    <!-- versionScope="nonSxS" is REQUIRED, as on every component. Without -->
+    <!-- it WS2022 Setup rejected the whole windowsPE pass ("The           -->
+    <!-- versionScope attribute of component is not defined or is empty"). -->
     <!-- We probe D, E, F since drive letters shift depending on ISO      -->
     <!-- mount order. The VirtIO ISO is on sata1 in our config.           -->
     <component name="Microsoft-Windows-PnpCustomizationsWinPE"
                processorArchitecture="amd64"
                publicKeyToken="31bf3856ad364e35"
-               language="neutral">
+               language="neutral"
+               versionScope="nonSxS">
       <DriverPaths>
         <!-- vioscsi — VirtIO SCSI storage driver (required to see disk) -->
         <PathAndCredentials wcm:action="add" wcm:keyValue="1">
