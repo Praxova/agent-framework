@@ -532,6 +532,11 @@ the container build and model transfer for docker01.
 - Setup's schema validation rejected a windowsPE component. Shift+F10, then `find /i "error" X:\Windows\Panther\setuperr.log` (WinPE has `find`, not `findstr`) names it in an "SMI data results dump" line.
 - Seen with `Microsoft-Windows-PnpCustomizationsWinPE` missing `versionScope="nonSxS"` ("The versionScope attribute of component is not defined or is empty"). Every `<component>` needs it.
 
+**Setup: "Windows could not parse or process unattend answer file [C:\Windows\Panther\unattend.xml] for pass [oobeSystem]. A component or setting specified in the answer file does not exist."**
+- During the template build this is still `autounattend.xml`: Setup caches it as `C:\Windows\Panther\unattend.xml` after WinPE. Packer has not reached sysprep yet (WinRM only starts after this pass). On a clone, the same path holds `sysprep-unattend.xml`.
+- An element name is not in the schema for that pass. Shift+F10, then `find /i "error" C:\Windows\Panther\setuperr.log`.
+- Seen with `<AutoLogon><Count>` in the WS2022 answer file; the setting is `LogonCount`.
+
 **Packer can't connect via WinRM**
 - Verify nothing else is using the build IP (`10.0.0.250` for WS2022; `10.0.0.90` for Windows 11)
 - Check that the autounattend ISO is current (`build-answer-iso.sh`)
