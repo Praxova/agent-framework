@@ -51,6 +51,9 @@ post-clone answer file (`sysprep-unattend.pkrtpl.xml`, rendered by `templatefile
 `template_ip`. Sysprep shuts the build VM down itself; a `shell-local` step
 (`packer/shared/wait-for-vm-stopped.sh`, needs `bash` and `curl` on the Packer host) waits for that
 through the Proxmox API before Packer converts the VM. See the Windows runbook, Section 1.3.
+Both templates also install the OpenSSH Server (`packer/shared/install-openssh-server.ps1`): OpenTofu 1.13
+dropped WinRM provisioners, so the Windows `null_resource`s connect to clones over SSH. Packer itself still
+builds over WinRM.
 
 ### Build order
 

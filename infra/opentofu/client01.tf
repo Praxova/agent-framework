@@ -3,9 +3,9 @@
 # ============================================================================
 # Both clone from the Win11 Packer template (VM 9001).
 # Follow the same three-phase scheduled-task pattern as tool01:
-#   Phase 1 (WinRM to .90): rename + re-IP via scheduled task → reboot
+#   Phase 1 (SSH to .90): rename + re-IP via scheduled task → reboot
 #   Phase 2 (scheduled task): domain join → reboot
-#   Phase 3 (WinRM to final IP): verify hostname + domain
+#   Phase 3 (SSH to final IP): verify hostname + domain
 #
 # For the demo video:
 #   CLIENT01 (10.0.0.210) — employee desktop submitting help desk tickets
@@ -70,24 +70,23 @@ resource "null_resource" "client01_setup" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.template_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "10m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.template_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "10m"
   }
 
   provisioner "remote-exec" {
     inline = [
-      "powershell.exe -Command \"Write-Host 'WinRM connected to client01 clone at ${var.template_ip}'\""
+      "powershell.exe -Command \"New-Item -Path C:\\setup -ItemType Directory -Force | Out-Null; Write-Host 'SSH connected to client01 clone at ${var.template_ip}'\""
     ]
   }
 
   provisioner "file" {
     source      = "${path.module}/scripts/setup-member.ps1"
-    destination = "C:\\setup\\setup-member.ps1"
+    destination = "C:/setup/setup-member.ps1"
   }
 
   provisioner "remote-exec" {
@@ -111,13 +110,12 @@ resource "null_resource" "client01_verify" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.client01_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "15m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.client01_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "15m"
   }
 
   provisioner "remote-exec" {

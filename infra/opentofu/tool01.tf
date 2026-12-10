@@ -71,26 +71,25 @@ resource "null_resource" "tool01_setup" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.template_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "10m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.template_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "10m"
   }
 
-  # Wait for WinRM to be ready
+  # Wait for SSH to answer; create C:\setup (scp needs the directory to exist)
   provisioner "remote-exec" {
     inline = [
-      "powershell.exe -Command \"Write-Host 'WinRM connected to clone at ${var.template_ip}'\""
+      "powershell.exe -Command \"New-Item -Path C:\\setup -ItemType Directory -Force | Out-Null; Write-Host 'SSH connected to clone at ${var.template_ip}'\""
     ]
   }
 
   # Copy the domain join script
   provisioner "file" {
     source      = "${path.module}/scripts/setup-member.ps1"
-    destination = "C:\\setup\\setup-member.ps1"
+    destination = "C:/setup/setup-member.ps1"
   }
 
   # Run Phase 1: create scheduled task for IP change + domain join
@@ -116,13 +115,12 @@ resource "null_resource" "tool01_verify" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.tool01_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "15m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.tool01_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "15m"
   }
 
   provisioner "remote-exec" {

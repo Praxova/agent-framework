@@ -147,13 +147,12 @@ resource "null_resource" "tool01_deploy_toolserver" {
   # Tells Tofu HOW to talk to the target machine. This is used by both
   # the 'file' and 'remote-exec' provisioners below.
   connection {
-    type     = "winrm"
-    host     = var.tool01_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "5m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.tool01_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "5m"
   }
 
   # --- Provisioner 1: Ensure setup directory exists ---
@@ -165,11 +164,11 @@ resource "null_resource" "tool01_deploy_toolserver" {
 
   # --- Provisioner 2: Copy the MSI ---
   # The 'file' provisioner copies a local file to the remote machine over
-  # the WinRM connection. This is how the artifact gets from your Linux
+  # the SSH connection (scp). This is how the artifact gets from your Linux
   # workstation onto the Windows server.
   provisioner "file" {
     source      = local.toolserver_msi_path
-    destination = "C:\\setup\\PraxovaToolServer.msi"
+    destination = "C:/setup/PraxovaToolServer.msi"
   }
 
   # --- Provisioner 3: Install the MSI ---

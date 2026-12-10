@@ -147,7 +147,14 @@ build {
     restart_timeout = "30m"
   }
 
-  # Step 3: Upload the post-clone answer file, then clean up and sysprep.
+  # Step 3: OpenSSH Server, so OpenTofu (1.13+, no WinRM provisioners) can reach
+  # the clones over SSH. After the last restart on purpose: sshd is set to
+  # Automatic but never started here, so no host keys are baked into the template.
+  provisioner "powershell" {
+    script = "${path.root}/../shared/install-openssh-server.ps1"
+  }
+
+  # Step 4: Upload the post-clone answer file, then clean up and sysprep.
   # The file provisioner renders sysprep-unattend.pkrtpl.xml and uploads it to
   # C:\Windows\Temp\. sysprep.ps1 moves it to C:\Windows\Panther\unattend.xml
   # before cleaning Temp, then starts sysprep /generalize /oobe /shutdown in a

@@ -76,7 +76,7 @@ resource "proxmox_virtual_environment_vm" "horizon_cs01" {
 }
 
 # --- Wait for OOBE to complete ---
-# Clone boots to 10.0.0.90 (sysprep answer file). WinRM needs time to come up.
+# Clone boots to 10.0.0.90 (sysprep answer file). sshd needs time to come up.
 resource "time_sleep" "horizon_cs01_boot_wait" {
   depends_on      = [proxmox_virtual_environment_vm.horizon_cs01]
   create_duration = "180s"
@@ -92,26 +92,25 @@ resource "null_resource" "horizon_cs01_setup" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.template_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "10m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.template_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "10m"
   }
 
-  # Wait for WinRM to be ready
+  # Wait for SSH to answer; create C:\setup (scp needs the directory to exist)
   provisioner "remote-exec" {
     inline = [
-      "powershell.exe -Command \"Write-Host 'WinRM connected to clone at ${var.template_ip}'\""
+      "powershell.exe -Command \"New-Item -Path C:\\setup -ItemType Directory -Force | Out-Null; Write-Host 'SSH connected to clone at ${var.template_ip}'\""
     ]
   }
 
   # Copy the domain join script (same parameterized script as tool01)
   provisioner "file" {
     source      = "${path.module}/scripts/setup-member.ps1"
-    destination = "C:\\setup\\setup-member.ps1"
+    destination = "C:/setup/setup-member.ps1"
   }
 
   # Run Phase 1: create scheduled task for IP change + domain join
@@ -142,13 +141,12 @@ resource "null_resource" "horizon_cs01_verify" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.horizon_cs_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "15m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.horizon_cs_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "15m"
   }
 
   provisioner "remote-exec" {
@@ -164,7 +162,7 @@ resource "null_resource" "horizon_cs01_verify" {
 # VDM_INITIAL_ADMIN_SID=S-1-5-32-544 = Local Administrators group gets Horizon admin
 # FWCHOICE=1 = Auto-configure Windows Firewall rules
 #
-# NOTE: The installer is ~370MB. WinRM file copy over LAN takes 5-10 minutes.
+# NOTE: The installer is ~370MB; it is copied over SMB (below).
 # The install itself takes another 3-5 minutes.
 resource "null_resource" "horizon_cs01_install" {
   depends_on = [null_resource.horizon_cs01_verify]
@@ -175,17 +173,16 @@ resource "null_resource" "horizon_cs01_install" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.horizon_cs_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "20m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.horizon_cs_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "20m"
   }
 
-  # Copy installer via SMB (smbclient) — WinRM file provisioner is unusably
-  # slow for large files (~370MB would take hours). SMB copies in under a minute.
+  # Copy installer via SMB (smbclient): the old WinRM file provisioner was
+  # unusably slow for ~370MB, and SMB still copies it in under a minute.
   provisioner "local-exec" {
     command = <<-EOT
       smbclient //${var.horizon_cs_ip}/C$ \

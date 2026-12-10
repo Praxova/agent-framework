@@ -344,6 +344,14 @@ build {
     script = "scripts/configure-win11.ps1"
   }
 
+  # ── Step 6b: OpenSSH Server ──
+  # OpenTofu 1.13+ has no WinRM provisioners, so it reaches the clones over SSH.
+  # No restart follows, so sshd (Automatic) never starts in the build VM and no
+  # host keys are baked into the template.
+  provisioner "powershell" {
+    script = "${path.root}/../shared/install-openssh-server.ps1"
+  }
+
   # ── Step 7: Upload sysprep answer file, then run sysprep ──
   # The file provisioner uploads sysprep-unattend.xml to C:\Windows\Temp\.
   # The sysprep.ps1 script then copies it to C:\Windows\Panther\unattend.xml,

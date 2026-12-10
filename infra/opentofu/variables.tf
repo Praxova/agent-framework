@@ -43,7 +43,7 @@ variable "win11_template_vm_id" {
 # Windows clones share this one address, they must be created one at a time
 # (see the depends_on chain DC01 -> TOOL01 -> CLIENT01 -> CLIENT02 -> HORIZON-CS01).
 variable "template_ip" {
-  description = "IP every fresh Windows clone boots with (initial WinRM connection). Must equal Packer clone_bootstrap_ip."
+  description = "IP every fresh Windows clone boots with (initial SSH connection). Must equal Packer clone_bootstrap_ip."
   type        = string
   default     = "10.0.0.90"
 }

@@ -11,7 +11,9 @@
   this file, which:
     1. Sets the static bootstrap IP (Packer clone_bootstrap_ip; must equal
        OpenTofu template_ip) plus prefix, gateway and DNS
-    2. Re-enables WinRM so OpenTofu can connect
+    2. Re-enables WinRM (manual access). OpenTofu connects over SSH: sshd
+       was installed by shared/install-openssh-server.ps1 and starts on its own,
+       making this clone's host keys on first boot
     3. Sets the Administrator password (Packer winrm_password; must equal
        OpenTofu windows_admin_password)
     4. Deletes the PackerSysprep scheduled task that ran sysprep during the

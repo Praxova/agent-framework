@@ -37,6 +37,12 @@ Write-Host "Cleaning up before sysprep..."
 Remove-Item -Path "$env:TEMP\*" -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item -Path "C:\Windows\Temp\*" -Recurse -Force -ErrorAction SilentlyContinue
 
+# OpenSSH host keys: sshd must make its own on each clone's first boot, never
+# share the template's (shared/install-openssh-server.ps1 never starts it, this
+# is a second guard)
+Stop-Service -Name sshd -Force -ErrorAction SilentlyContinue
+Remove-Item -Path "C:\ProgramData\ssh\ssh_host_*" -Force -ErrorAction SilentlyContinue
+
 # Clear Windows Update cache (~1-3GB after patching)
 Stop-Service -Name wuauserv -Force -ErrorAction SilentlyContinue
 Remove-Item -Path "C:\Windows\SoftwareDistribution\Download\*" -Recurse -Force -ErrorAction SilentlyContinue

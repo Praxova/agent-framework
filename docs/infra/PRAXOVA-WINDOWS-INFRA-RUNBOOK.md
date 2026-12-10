@@ -121,7 +121,10 @@ What the build does (from `windows-server-2022.pkr.hcl` and `autounattend.pkrtpl
 
 1. Creates VM `vm_id` 9000: SeaBIOS, host CPU, a SCSI disk on a `virtio-scsi-single` controller (the VirtIO driver ISO is mounted for setup), `e1000` NIC, and three ISOs (Windows Server, VirtIO, the answer ISO).
 2. Unattended install (image index 1 of the evaluation ISO, which is the Server Core image) with a static `build_ip` set at first logon; WinRM enabled (HTTP 5985, Basic, lab use only).
-3. Provisioners over WinRM: `install-virtio-guest-agent.ps1`, two Windows Update passes with restarts.
+3. Provisioners over WinRM: `install-virtio-guest-agent.ps1`, two Windows Update passes with restarts, then
+   `infra/packer/shared/install-openssh-server.ps1`: installs the OpenSSH Server capability (from Windows
+   Update, so the build VM needs internet), sets `sshd` to Automatic without starting it (each clone makes
+   its own host keys on first boot) and opens TCP 22. OpenTofu reaches the clones over SSH (Section 1.5).
 4. A `file` provisioner renders `sysprep-unattend.pkrtpl.xml` with `templatefile()` and uploads it to
    `C:\Windows\Temp\`. `scripts/sysprep.ps1` then moves it to `C:\Windows\Panther\unattend.xml`
    (before it wipes Temp), cleans up (temp files, Windows Update cache, Packer leftovers, event logs,
@@ -167,8 +170,9 @@ After a template rebuild (this one, or the Windows 11 template), check it once b
 
 1. `packer build` the WS2022 template; confirm the log shows `VM 9000 is stopped after ...s: sysprep
    finished.` and the build ends with template 9000.
-2. Clone it once manually (or via the DC01 OpenTofu target) and confirm WinRM answers on the bootstrap
-   IP (`template_ip`, `10.0.0.90`) within the `dc01_setup` timeout (`time_sleep` 120 s + WinRM 10 min).
+2. Clone it once manually (or via the DC01 OpenTofu target) and confirm SSH answers on the bootstrap
+   IP (`template_ip`, `10.0.0.90`) within the `dc01_setup` timeout (`time_sleep` 120 s + SSH 10 min):
+   `ssh Administrator@10.0.0.90 hostname` (the password is `windows_admin_password`).
 3. After DC01 and TOOL01 are both up, confirm the SIDs differ. On DC01:
    `(Get-ADDomain).DomainSID.Value`. On TOOL01, the local machine SID:
    `(Get-LocalUser -Name Administrator).SID.AccountDomainSid.Value`. They must not be equal.
@@ -241,11 +245,11 @@ The entire process is sequenced by OpenTofu dependencies. Here's the timeline:
 **Clone + Boot** (0:00–2:00)
 - OpenTofu clones VM 9000 → VM 200 (`dc01`)
 - Sysprep OOBE runs, applying the template's `C:\Windows\Panther\unattend.xml` (rendered from `sysprep-unattend.pkrtpl.xml`); the clone gets a new machine SID
-- VM boots to the bootstrap IP `10.0.0.90` (`template_ip`) with WinRM enabled
+- VM boots to the bootstrap IP `10.0.0.90` (`template_ip`) with WinRM enabled and `sshd` running
 - `time_sleep` waits 120s for OOBE to complete
 
-**Phase 1 — via WinRM** (2:00–4:00)
-- Tofu connects to `10.0.0.90` via WinRM
+**Phase 1 — via SSH** (2:00–4:00)
+- Tofu connects to `10.0.0.90` via SSH
 - Copies `setup-dc.ps1` to `C:\setup\`
 - Script installs AD-Domain-Services role
 - Writes Phase 2a, 2b, and cleanup scripts to `C:\setup\`
@@ -272,7 +276,7 @@ The entire process is sequenced by OpenTofu dependencies. Here's the timeline:
 
 **Verification** (10:00+)
 - `time_sleep` waits 300s for all phases to complete
-- Tofu connects to `10.0.0.200` via WinRM
+- Tofu connects to `10.0.0.200` via SSH
 - Polls `Get-ADDomainController` up to 30 times (every 20s)
 - Confirms hostname, IP, and domain are correct
 
@@ -285,7 +289,7 @@ Only starts after DC01 verification succeeds.
 - Same OOBE process, boots to `10.0.0.90`
 - `time_sleep` waits 180s
 
-**Phase 1 — via WinRM** (3:00–4:00)
+**Phase 1 — via SSH** (3:00–4:00)
 - Copies `setup-member.ps1` to `C:\setup\`
 - Writes Phase 2a and 2b scripts
 - Registers Phase 2a scheduled task
@@ -307,7 +311,7 @@ Only starts after DC01 verification succeeds.
 
 **Verification** (7:00+)
 - `time_sleep` waits 180s
-- Tofu connects to `10.0.0.201` via WinRM
+- Tofu connects to `10.0.0.201` via SSH
 - Confirms hostname, IP, and domain membership
 
 ### 1.6 — Verify the Environment
@@ -315,7 +319,7 @@ Only starts after DC01 verification succeeds.
 After `tofu apply` completes, you should see the environment summary output. Manually verify:
 
 ```powershell
-# RDP or WinRM to DC01 (10.0.0.200)
+# RDP, SSH or WinRM to DC01 (10.0.0.200)
 # Check AD is healthy
 Get-ADDomainController
 Get-ADDomain
@@ -323,7 +327,7 @@ Get-ADDomain
 # Check DNS
 Resolve-DnsName montanifarms.com
 
-# RDP or WinRM to TOOL01 (10.0.0.201)
+# RDP, SSH or WinRM to TOOL01 (10.0.0.201)
 # Confirm domain membership
 (Get-WmiObject Win32_ComputerSystem).Domain
 # Should return: montanifarms.com
@@ -482,7 +486,8 @@ the container build and model transfer for docker01.
 | `scripts/install-virtio-guest-agent.ps1` | VirtIO guest agent install (used by the Packer build and the answer ISO) |
 | `scripts/install-virtio.ps1` | Alternate VirtIO driver + guest tools installer (not referenced by the template) |
 | `scripts/enable-winrm.ps1` | WinRM configuration (used in autounattend ISO) |
-| `scripts/sysprep.ps1` | Last guest provisioner: moves the answer file into Panther, cleans up (temp, WU cache, event logs, defrag), starts `sysprep /generalize /oobe /shutdown` in the `PackerSysprep` scheduled task |
+| `../shared/install-openssh-server.ps1` | OpenSSH Server for OpenTofu's SSH connections (both Windows templates); `sshd` Automatic but not started, so no host keys in the template |
+| `scripts/sysprep.ps1` | Last guest provisioner: moves the answer file into Panther, cleans up (temp, WU cache, `sshd` host keys, event logs, defrag), starts `sysprep /generalize /oobe /shutdown` in the `PackerSysprep` scheduled task |
 | `../shared/wait-for-vm-stopped.sh` | `shell-local` provisioner (both Windows templates): polls the Proxmox API until sysprep has powered the VM off |
 
 ### OpenTofu Directory (`infra/opentofu/`)
@@ -524,7 +529,7 @@ the container build and model transfer for docker01.
 |---------|----------|----------|-------|
 | Proxmox API | `tofu@pve!automation` | Token UUID in tfvars | Used by both Packer and Tofu |
 | Packer WinRM (build) | `Administrator` | `<WINRM_PASSWORD>` | Only during template build |
-| Template/Clone WinRM | `Administrator` | Packer `winrm_password` = OpenTofu `windows_admin_password` | Baked into the sysprep answer file |
+| Template/Clone SSH (OpenTofu) and WinRM | `Administrator` | Packer `winrm_password` = OpenTofu `windows_admin_password` | Baked into the sysprep answer file |
 | AD DSRM | — | `<LAB_PASSWORD>` | Directory Services Restore Mode |
 | Domain Admin | `MONTANIFARMS\Administrator` | `<LAB_PASSWORD>` | After DC promotion |
 
@@ -562,8 +567,12 @@ the container build and model transfer for docker01.
 - Look at the VM console in Proxmox — is it stuck at OOBE?
 - Increase `winrm_timeout` if Windows is slow to configure
 
+**Tofu: `Provisioners no longer support WinRM`**
+- OpenTofu 1.13 dropped the `winrm` connection type. The `.tf` files now use `type = "ssh"` with `target_platform = "windows"`; this error means an older checkout.
+
 **Tofu can't connect to clone at .90**
 - Only one clone can use `.90` at a time — check for leftover VMs
+- OpenTofu connects over SSH (port 22). A template built before OpenSSH was added (2026-12-09) has no `sshd`, so the connection times out after 10 minutes: rebuild the template, then recreate the clone (`tofu apply -replace=proxmox_virtual_environment_vm.<vm>`). Check from the workstation with `ssh Administrator@10.0.0.90 hostname`
 - The template must be generalized: a WS2022 template built before sysprep was added boots clones on the build IP (`10.0.0.250`). Rebuild it (Section 2.5)
 - The `time_sleep` may be too short for your hardware — increase `create_duration`
 - Check Proxmox console: is the clone still in OOBE?
@@ -588,8 +597,11 @@ the container build and model transfer for docker01.
 
 ## Design Decisions
 
-**Why three-phase scheduled tasks instead of inline WinRM?**
-Windows operations like computer rename and DC promotion require reboots. WinRM connections drop during reboot, and Tofu can't reconnect to a new IP. Scheduled tasks run autonomously across reboots, then Tofu reconnects at the final IP to verify.
+**Why SSH for OpenTofu but WinRM for Packer?**
+OpenTofu 1.13 removed the `winrm` connection type from provisioners (its client libraries are unmaintained), so the `null_resource` provisioners connect over SSH (`type = "ssh"`, `target_platform = "windows"`; `sshd`'s default shell stays `cmd.exe`, which is what remote-exec's `.cmd` scripts need). Packer's WinRM communicator is unaffected, so the template build still uses WinRM; the template only adds the OpenSSH Server for its clones. `file` provisioner destinations use forward slashes (`C:/setup/...`) and the directory must already exist, so the first remote-exec creates `C:\setup`.
+
+**Why three-phase scheduled tasks instead of inline remote commands?**
+Windows operations like computer rename and DC promotion require reboots. SSH (formerly WinRM) connections drop during reboot, and Tofu can't reconnect to a new IP. Scheduled tasks run autonomously across reboots, then Tofu reconnects at the final IP to verify.
 
 **How does Setup see the VirtIO SCSI disk?**
 Windows Server 2022 has no inbox VirtIO storage driver, so the WS2022 template (like Windows 11) loads `vioscsi` in WinPE: the VirtIO ISO is on `ide3`, so WinPE sees three CD-ROMs on `D:` (answer ISO), `E:` and `F:`, and `autounattend.pkrtpl.xml` lists `vioscsi\2k22\amd64` on `D:`–`F:`. The `PnpCustomizationsWinPE` component needs `versionScope="nonSxS"` like every other component; without it Setup rejects the windowsPE pass. The remaining VirtIO drivers and the QEMU guest agent are installed after boot by `install-virtio-guest-agent.ps1`, which fails the build if it cannot find them (the guest agent is needed for Packer's final shutdown).

@@ -13,8 +13,10 @@
     2. Auto-logs on so FirstLogonCommands run.
     3. Sets the static bootstrap IP (Packer clone_bootstrap_ip; must equal
        OpenTofu template_ip) plus prefix, gateway and DNS.
-    4. Enables WinRM so OpenTofu can connect and run setup-dc.ps1 /
-       setup-member.ps1, which move the clone to its final IP.
+    4. Enables WinRM (manual access). OpenTofu connects over SSH instead and
+       runs setup-dc.ps1 / setup-member.ps1, which move the clone to its final
+       IP: sshd was installed by shared/install-openssh-server.ps1 and starts
+       on its own, making this clone's host keys on first boot.
     5. Deletes the PackerSysprep scheduled task that ran sysprep during the
        template build (scripts/sysprep.ps1).
 

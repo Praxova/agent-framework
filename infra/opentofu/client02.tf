@@ -54,24 +54,23 @@ resource "null_resource" "client02_setup" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.template_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "10m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.template_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "10m"
   }
 
   provisioner "remote-exec" {
     inline = [
-      "powershell.exe -Command \"Write-Host 'WinRM connected to client02 clone at ${var.template_ip}'\""
+      "powershell.exe -Command \"New-Item -Path C:\\setup -ItemType Directory -Force | Out-Null; Write-Host 'SSH connected to client02 clone at ${var.template_ip}'\""
     ]
   }
 
   provisioner "file" {
     source      = "${path.module}/scripts/setup-member.ps1"
-    destination = "C:\\setup\\setup-member.ps1"
+    destination = "C:/setup/setup-member.ps1"
   }
 
   provisioner "remote-exec" {
@@ -95,13 +94,12 @@ resource "null_resource" "client02_verify" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.client02_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "15m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.client02_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "15m"
   }
 
   provisioner "remote-exec" {

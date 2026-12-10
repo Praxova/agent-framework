@@ -56,7 +56,7 @@ resource "proxmox_virtual_environment_vm" "dc01" {
   }
 }
 
-# Wait for clone OOBE to complete and WinRM to stabilize
+# Wait for clone OOBE to complete and sshd to start
 resource "time_sleep" "dc01_boot_wait" {
   depends_on      = [proxmox_virtual_environment_vm.dc01]
   create_duration = "120s"
@@ -72,26 +72,25 @@ resource "null_resource" "dc01_setup" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.template_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "10m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.template_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "10m"
   }
 
-  # Wait for WinRM to be ready after clone boots
+  # Wait for SSH to answer after the clone boots; create C:\setup for scp
   provisioner "remote-exec" {
     inline = [
-      "powershell.exe -Command \"Write-Host 'WinRM connected to clone at ${var.template_ip}'\""
+      "powershell.exe -Command \"New-Item -Path C:\\setup -ItemType Directory -Force | Out-Null; Write-Host 'SSH connected to clone at ${var.template_ip}'\""
     ]
   }
 
   # Copy the promotion script
   provisioner "file" {
     source      = "${path.module}/scripts/setup-dc.ps1"
-    destination = "C:\\setup\\setup-dc.ps1"
+    destination = "C:/setup/setup-dc.ps1"
   }
 
   # Run Phase 1: install AD DS role + create scheduled task for Phase 2
@@ -118,13 +117,12 @@ resource "null_resource" "dc01_verify" {
   }
 
   connection {
-    type     = "winrm"
-    host     = var.dc01_ip
-    user     = "Administrator"
-    password = var.windows_admin_password
-    https    = false
-    insecure = true
-    timeout  = "15m"
+    type            = "ssh"
+    target_platform = "windows" # sshd default shell is cmd.exe; remote-exec runs a .cmd script
+    host            = var.dc01_ip
+    user            = "Administrator"
+    password        = var.windows_admin_password
+    timeout         = "15m"
   }
 
   provisioner "remote-exec" {
