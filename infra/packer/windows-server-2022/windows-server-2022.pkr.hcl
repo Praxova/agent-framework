@@ -152,6 +152,11 @@ build {
   # Automatic but never started here, so no host keys are baked into the template.
   provisioner "powershell" {
     script = "${path.root}/../shared/install-openssh-server.ps1"
+    # Add-WindowsCapability downloads from Windows Update, which refuses a remote
+    # WinRM session ("Access is denied"). elevated_* makes Packer run the script
+    # through a scheduled task as a local logon instead.
+    elevated_user     = var.winrm_username
+    elevated_password = var.winrm_password
   }
 
   # Step 4: Upload the post-clone answer file, then clean up and sysprep.

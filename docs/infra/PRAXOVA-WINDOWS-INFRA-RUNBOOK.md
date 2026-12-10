@@ -561,6 +561,9 @@ the container build and model transfer for docker01.
 - `Proxmox API query failed` lines mean the Packer host could not reach `proxmox_url` or the token lacks `VM.Audit` on the VM.
 - Packer deletes the failed VM on exit; rerun with `-on-error=abort` to keep it for inspection.
 
+**Packer: `Add-WindowsCapability failed: Access is denied` (install-openssh-server.ps1)**
+- Windows Update, where the OpenSSH Server payload comes from, refuses a remote WinRM session. The provisioner must set `elevated_user`/`elevated_password` so Packer runs it through a scheduled task as a local logon (both templates do). A `NotPresent` state with any other error usually means the build VM cannot reach Windows Update (check `BUILD_DNS`).
+
 **Packer can't connect via WinRM**
 - Verify nothing else is using the build IP (`10.0.0.250` for WS2022; `10.0.0.90` for Windows 11)
 - Check that the autounattend ISO is current (`build-answer-iso.sh`)
