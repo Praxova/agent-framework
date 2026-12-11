@@ -88,7 +88,7 @@ Python tool server 66). Use the `/verify` skill to run everything. `make local-*
   agent `execute.py` map, tests) and has drifted (e.g. `ad-account-unlock` is mapped in the tool server only). Use `/add-capability`.
 - **Windows-only pieces** (WiX MSI, tool server runtime, `*.ps1`, `env-setup/`) cannot be built or run on this Linux
   workstation; say so instead of claiming they were tested. `SYSLIB0057` (X509Certificate2) warnings are known.
-- **`tofu plan` shows pre-existing drift** (VM `on_boot`/`started`, docker01 `hostpci`, tainted `docker_bootstrap`);
+- **`tofu plan` shows pre-existing drift** (VM `on_boot`/`started`, tainted `docker_bootstrap`; docker01 `hostpci` was resolved 2026-12-11);
   see `docs/rebrand/REDEPLOY-AFTER-RENAME.md` §5. Never `tofu apply`/`packer build` from here.
 - **Formatting is enforced:** `ruff format`/`ruff check` (root `ruff.toml`) for Python, `dotnet format whitespace` + `.editorconfig` for C#. Pre-commit and CI (`lint.yml`) check both; a hook formats edited `.py` files. Format baselines are listed in `.git-blame-ignore-revs`.
 

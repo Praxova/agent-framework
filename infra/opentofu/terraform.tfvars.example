@@ -11,6 +11,8 @@
 # docker_template_vm_id = 9010
 # Docker host static IP address
 # docker01_ip = "10.0.0.51"
+# Proxmox PCI resource mapping for docker01's GPU
+# docker_gpu_mapping = "nvidia2"
 # SSH password for the packer user on the Docker host
 docker_host_password = "<DOCKER_HOST_PASSWORD>"
 docker_ssh_public_key = "<DOCKER_SSH_PUBLIC_KEY>"

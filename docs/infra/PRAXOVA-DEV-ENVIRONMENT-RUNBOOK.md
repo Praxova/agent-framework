@@ -62,7 +62,7 @@ each step).
 **On Proxmox VE (reference lab: node `pia-dev`; the node name is `proxmox_node` in both Packer and OpenTofu, and their defaults differ (`pve` vs `pia-dev`), so always set it explicitly):**
 - ISOs in the ISO storage (`iso_storage_pool`, default `local`): `ubuntu-24.04.4-live-server-amd64.iso` (variable `iso_file`; Ubuntu 24.04 LTS live server). For Windows templates also see the Windows runbook.
 - A Proxmox API token for Packer (variables `proxmox_token_id` / `proxmox_token_secret`) and one for OpenTofu, with permission to create, clone and configure VMs and to allocate disk on the target storages (`vm_storage`, default `local-lvm`; `bridge`, default `vmbr0`). The exact privilege list is in `infra/README.md` (Proxmox API token).
-- The GPU prepared for passthrough and a PCI **resource mapping named `nvidia`** (Section 8).
+- The GPU prepared for passthrough and a PCI **resource mapping** for it, named by OpenTofu `docker_gpu_mapping` (reference lab: `nvidia2`; Section 8).
 - Check: Proxmox web UI > Datacenter > Storage lists the ISO; `ssh root@<proxmox-host> "qm list"` works.
 
 ---
@@ -167,8 +167,8 @@ qm set 110 --ipconfig0 ip=10.0.0.51/24,gw=10.0.0.1
 qm set 110 --nameserver 8.8.8.8
 qm set 110 --searchdomain local
 
-# Attach the GPU through the PCI resource mapping named "nvidia" (see Section 8)
-qm set 110 -hostpci0 mapping=nvidia,pcie=1,x-vga=0
+# Attach the GPU through its PCI resource mapping (reference lab: nvidia2; see Section 8)
+qm set 110 -hostpci0 mapping=nvidia2,pcie=1,x-vga=0
 
 # Start the VM
 qm start 110
@@ -390,8 +390,9 @@ All services are on `praxova-network` (bridge driver). The agent reaches the por
 
 ## Section 8: GPU Configuration
 
-docker01 gets its GPU through a **Proxmox PCI resource mapping named `nvidia`**
-(`infra/opentofu/docker01.tf`: `hostpci { mapping = "nvidia" }`), not a raw PCI id.
+docker01 gets its GPU through a **Proxmox PCI resource mapping** named by the OpenTofu variable
+`docker_gpu_mapping` (default `nvidia2`; `infra/opentofu/docker01.tf`: `hostpci { mapping = var.docker_gpu_mapping }`),
+not a raw PCI id. Only `root@pam` can attach a raw id, and OpenTofu's API token cannot replace one.
 
 ### One-time Proxmox host setup
 
@@ -411,23 +412,29 @@ lspci -nn | grep -i nvidia
 #                 09:00.1 Audio device [0403]: NVIDIA ... [10de:10ef]
 ```
 
-Then in the Proxmox UI: **Datacenter > Resource Mappings > PCI Devices > Add**, name it `nvidia`,
-select the node and the GPU device (include the audio function if it shares the IOMMU group), and save.
-Check: `pvesh get /cluster/mapping/pci` lists a mapping with `id: nvidia` for your node.
+Then in the Proxmox UI: **Datacenter > Resource Mappings > PCI Devices > Add**, give it the name you
+set in `docker_gpu_mapping`, select the node and the GPU device (include the audio function if it
+shares the IOMMU group), and save.
+Check: `pvesh get /cluster/mapping/pci/<name>` shows your node and the GPU's path, and the UI shows
+"Mapping matches host data".
 
-**Reference lab:** the GPU is a Titan Xp at `0000:09:00` (ids `10de:1b02`, `10de:10ef`).
-An older revision of this runbook said `42:00`; that was a different slot and is not current.
+**Reference lab:** the node has two Titan Xp cards (ids `10de:1b02`, audio `10de:10ef`). docker01 uses
+mapping `nvidia2` = `0000:09:00.0`; mapping `nvidia` = `0000:43:00` is the other card. PCI addresses
+move when the cards are pulled and reseated (it happened during the 2026-12 workstation reinstall),
+so after hardware work check that each mapping still says "Mapping matches host data" and points
+at the card you expect.
 
-**Known drift:** the live docker01 VM currently uses the raw id `0000:09:00` instead of the mapping,
-so `tofu plan` shows a `hostpci` change. Create the mapping (above) and confirm it points at the
-same device before applying anything; see `docs/rebrand/REDEPLOY-AFTER-RENAME.md` section 5.
+**Resolved drift (2026-12-11):** after that reseat the live docker01 VM had been attached by the raw id
+`0000:09:00`, which `tofu plan` showed as a `hostpci` change that the API token is not allowed to make
+(only `root@pam` can replace a raw id). docker01 now uses mapping `nvidia2` and the plan is clean for it.
+If it happens again: as `root@pam`, with docker01 shut down, `qm set 110 -hostpci0 mapping=nvidia2,pcie=1,x-vga=0`.
 
 ### Attaching the GPU to a VM
 
 OpenTofu does it (`hostpci0`, `pcie = true`, `xvga = false`). By hand:
 
 ```bash
-qm set <vmid> -hostpci0 mapping=nvidia,pcie=1,x-vga=0
+qm set <vmid> -hostpci0 mapping=<mapping>,pcie=1,x-vga=0
 # Check inside the VM:
 nvidia-smi
 ```
@@ -535,7 +542,7 @@ qm destroy 110
 qm clone 9010 110 --name docker01 --full
 qm set 110 --ipconfig0 ip=10.0.0.51/24,gw=10.0.0.1
 qm set 110 --nameserver 8.8.8.8
-qm set 110 -hostpci0 mapping=nvidia,pcie=1,x-vga=0
+qm set 110 -hostpci0 mapping=nvidia2,pcie=1,x-vga=0
 qm start 110
 # Normal path: let OpenTofu do this (infra/opentofu/docker01.tf, `-replace=proxmox_virtual_environment_vm.docker01`)
 ```

@@ -15,6 +15,12 @@ variable "docker01_ip" {
   default     = "10.0.0.51"
 }
 
+variable "docker_gpu_mapping" {
+  description = "Proxmox PCI resource mapping (Datacenter > Resource Mappings > PCI) for the GPU passed through to docker01. Reference lab: nvidia2 = the Titan Xp at 0000:09:00.0 (the nvidia mapping is the other Titan Xp, 0000:43:00)."
+  type        = string
+  default     = "nvidia2"
+}
+
 variable "docker_host_password" {
   description = "SSH password for the packer user on the Docker host"
   type        = string

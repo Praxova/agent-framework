@@ -71,9 +71,11 @@ resource "proxmox_virtual_environment_vm" "docker01" {
   }
 
   # --- NVIDIA GPU Passthrough ---
-  # Uses the Proxmox PCI resource mapping "nvidia" (Datacenter > Resource Mappings > PCI),
-  # which must exist and point at your GPU. Find it with `lspci -nn | grep -i nvidia` on the node
-  # (reference lab: 0000:09:00). Include the GPU's audio function if it shares the IOMMU group.
+  # Uses the Proxmox PCI resource mapping var.docker_gpu_mapping (Datacenter > Resource Mappings
+  # > PCI), which must exist and point at your GPU. Find it with `lspci -nn | grep -i nvidia` on
+  # the node. Reference lab: two Titan Xp cards; docker01 uses nvidia2 (0000:09:00.0), and
+  # nvidia is the other card (0000:43:00). PCI addresses can change when cards are reseated,
+  # so check the mapping's status in the UI after hardware work.
   # See docs/infra/PRAXOVA-DEV-ENVIRONMENT-RUNBOOK.md Section 8.
   # Host prerequisites:
   #   /etc/default/grub: GRUB_CMDLINE_LINUX_DEFAULT="quiet amd_iommu=on iommu=pt"
@@ -81,8 +83,8 @@ resource "proxmox_virtual_environment_vm" "docker01" {
   #   Then: update-grub && update-initramfs -u && reboot
   hostpci {
     device  = "hostpci0"
-    mapping = "nvidia" # Datacenter → Resource Mappings → PCI
-    pcie    = true     # PCIe mode required for NVIDIA
+    mapping = var.docker_gpu_mapping # Datacenter → Resource Mappings → PCI
+    pcie    = true                   # PCIe mode required for NVIDIA
     rombar  = true
     xvga    = false # don't use as primary display
   }
