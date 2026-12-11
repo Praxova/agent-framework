@@ -136,7 +136,7 @@ resource "null_resource" "tool01_verify" {
   }
 
   # Fails unless the join really happened (see windows-provisioning.tf).
-  # First wait on DC01 for the computer account, then check the member.
+  # First wait on DC01 for this build's join and the reboot after it, then check the member.
   provisioner "remote-exec" {
     connection {
       type            = "ssh"
@@ -146,7 +146,7 @@ resource "null_resource" "tool01_verify" {
       password        = var.windows_admin_password
       timeout         = "10m"
     }
-    inline = [format(local.windows_wait_for_computer_account, "TOOL01")]
+    inline = [format(local.windows_wait_for_member_join, "TOOL01", var.tool01_ip)]
   }
 
   provisioner "remote-exec" {

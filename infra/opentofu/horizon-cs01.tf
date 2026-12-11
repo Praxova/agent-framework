@@ -162,7 +162,7 @@ resource "null_resource" "horizon_cs01_verify" {
   }
 
   # Fails unless the join really happened (see windows-provisioning.tf).
-  # First wait on DC01 for the computer account, then check the member.
+  # First wait on DC01 for this build's join and the reboot after it, then check the member.
   provisioner "remote-exec" {
     connection {
       type            = "ssh"
@@ -172,7 +172,7 @@ resource "null_resource" "horizon_cs01_verify" {
       password        = var.windows_admin_password
       timeout         = "10m"
     }
-    inline = [format(local.windows_wait_for_computer_account, var.horizon_cs_hostname)]
+    inline = [format(local.windows_wait_for_member_join, var.horizon_cs_hostname, var.horizon_cs_ip)]
   }
 
   provisioner "remote-exec" {

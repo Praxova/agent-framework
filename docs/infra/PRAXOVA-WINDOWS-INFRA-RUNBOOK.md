@@ -311,7 +311,7 @@ Only starts after DC01 verification succeeds.
 
 **Verification** (7:00+)
 - `time_sleep` waits 180s
-- Tofu connects to DC01 (`10.0.0.200`) via SSH and waits up to 10 min for the `TOOL01` computer account, then 90s for TOOL01's post-join reboot
+- Tofu connects to DC01 (`10.0.0.200`) via SSH and waits up to 15 min for TOOL01 to join *during this build*: the `TOOL01` computer account's `pwdLastSet` must change (an account left in AD by an earlier TOOL01 is normal and is reused by the join). It then waits for TOOL01's port 22 to go down and come back (the post-join reboot), plus 30s
 - Tofu connects to `10.0.0.201` via SSH, prints hostname, IP and domain, and **fails** unless the name is `TOOL01` and it is in the domain
 - CLIENT01, CLIENT02 and HORIZON-CS01 are verified the same way. This needs `sshd` on DC01, which every DC01 cloned from a template with OpenSSH has
 
@@ -591,7 +591,7 @@ the container build and model transfer for docker01.
 - DNS must be reachable for forest creation
 
 **TOOL01 can't join domain**
-- `tool01_verify` fails with `no AD computer account for TOOL01` or `TOOL01 is not joined`
+- `tool01_verify` fails with `TOOL01 did not join the domain within 15 minutes` or `TOOL01 is not joined`
 - Check `C:\setup\phase2b.log` on TOOL01
 - `The user name or password is incorrect`: the domain Administrator password differs from `windows_admin_password` (DC01 was promoted with an older value). Make them equal, then restart TOOL01; the `Member-Phase2b` task is still registered and retries the join at boot
 - Verify DC01 is fully promoted: `Get-ADDomainController` on DC01
