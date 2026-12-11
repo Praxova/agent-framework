@@ -4,6 +4,21 @@
     <InstallerPlatform>x64</InstallerPlatform>
     <!-- Output is PraxovaToolServer.msi (the name the OpenTofu toolserver_msi_path variable expects) -->
     <OutputName>PraxovaToolServer</OutputName>
+
+    <!--
+      The MSI packages a SELF-CONTAINED publish of Praxova.ToolServer (win-x64), so
+      the target server needs no .NET runtime. Publish it self-contained for win-x64
+      into publish/win-service first (the dotnet publish command is in the Error
+      text below); scripts/build-toolserver.sh (make build-toolserver-msi) and
+      scripts/build-installer.ps1 both do. Override with -p:ToolServerPublishDir=<dir>.
+
+      Do not go back to a ProjectReference and $(var.Praxova.ToolServer.TargetDir):
+      that harvests the framework-dependent BUILD output, and the service then
+      fails to start on a server without the runtime (MSI error 1920, exit 1603).
+    -->
+    <ToolServerPublishDir Condition="'$(ToolServerPublishDir)' == ''">$(MSBuildProjectDirectory)\..\..\publish\win-service\</ToolServerPublishDir>
+    <ToolServerPublishDir>$([MSBuild]::EnsureTrailingSlash('$([System.IO.Path]::GetFullPath('$(ToolServerPublishDir)'))'))</ToolServerPublishDir>
+    <DefineConstants>$(DefineConstants);ToolServerPublishDir=$(ToolServerPublishDir)</DefineConstants>
   </PropertyGroup>
 
   <!-- WiX extension packages for Firewall, UI, and Util -->
@@ -13,9 +28,13 @@
     <PackageReference Include="WixToolset.Util.wixext" Version="5.0.1" />
   </ItemGroup>
 
-  <!-- Reference the tool server project for harvesting published files -->
-  <ItemGroup>
-    <ProjectReference Include="..\Praxova.ToolServer\Praxova.ToolServer.csproj" />
-  </ItemGroup>
+  <!-- Refuse to build from a missing or framework-dependent publish. coreclr.dll is
+       only present when the .NET runtime is bundled (self-contained). -->
+  <Target Name="CheckToolServerPublish" BeforeTargets="BeforeBuild">
+    <Error Condition="!Exists('$(ToolServerPublishDir)Praxova.ToolServer.exe')"
+           Text="No tool server publish at $(ToolServerPublishDir). Run: dotnet publish src/Praxova.ToolServer/Praxova.ToolServer.csproj -c Release -r win-x64 --self-contained true -o publish/win-service (or pass -p:ToolServerPublishDir=...)." />
+    <Error Condition="!Exists('$(ToolServerPublishDir)coreclr.dll')"
+           Text="$(ToolServerPublishDir) is not a self-contained publish (no coreclr.dll). Publish with -r win-x64 --self-contained true." />
+  </Target>
 
 </Project>

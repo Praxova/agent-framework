@@ -138,7 +138,9 @@ scp "${BUILD_HOST}:${BUILD_DIR}/publish/win-service.zip" "${ARTIFACTS_DIR}/praxo
 
 if [[ "$BUILD_MSI" == "true" ]]; then
     echo "  Pulling MSI..."
-    scp "${BUILD_HOST}:${BUILD_DIR}/publish/msi/*.msi" "${ARTIFACTS_DIR}/" 2>/dev/null || echo "  No MSI found in output."
+    # Fail loudly: a silently skipped copy leaves an old MSI in build/artifacts,
+    # which OpenTofu (toolserver_msi_path) then deploys.
+    scp "${BUILD_HOST}:${BUILD_DIR}/publish/msi/PraxovaToolServer.msi" "${ARTIFACTS_DIR}/PraxovaToolServer.msi"
     echo "  Pulling Setup EXE..."
     scp "${BUILD_HOST}:${BUILD_DIR}/publish/setup/PraxovaToolServer-Setup.exe" "${ARTIFACTS_DIR}/" 2>/dev/null || echo "  No Setup EXE found in output."
 fi

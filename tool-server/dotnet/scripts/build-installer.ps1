@@ -41,7 +41,7 @@ dotnet publish "$SolutionDir\src\Praxova.ToolServer\Praxova.ToolServer.csproj" `
     -c $Configuration `
     -r win-x64 `
     --self-contained true `
-    -o "$PublishDir\app"
+    -o "$PublishDir\win-service"
 
 # Step 2: Build the MSI
 Write-Host ""

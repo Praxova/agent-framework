@@ -33,7 +33,8 @@
 
     <!-- Custom properties for user input (silent install support) -->
     <Property Id="SERVICE_ACCOUNT" Value="LocalSystem" />
-    <Property Id="SERVICE_ACCOUNT_PASSWORD" Secure="yes" />
+    <!-- Hidden: keeps the password out of the verbose (/l*v) install log -->
+    <Property Id="SERVICE_ACCOUNT_PASSWORD" Secure="yes" Hidden="yes" />
     <Property Id="CERT_PATH" Secure="yes" />
     <Property Id="CERT_KEY_PATH" Secure="yes" />
     <Property Id="DOMAIN_NAME" Secure="yes" />
@@ -55,7 +56,7 @@
     <!-- Main executable — explicit component for service registration -->
     <ComponentGroup Id="ToolServerFiles" Directory="INSTALLFOLDER">
       <Component Id="MainExecutable" Guid="CE160AA2-AB11-4AC7-9168-964A5D31A497">
-        <File Id="ToolServerExe" Source="$(var.Praxova.ToolServer.TargetDir)\Praxova.ToolServer.exe" KeyPath="yes" />
+        <File Id="ToolServerExe" Source="$(var.ToolServerPublishDir)Praxova.ToolServer.exe" KeyPath="yes" />
 
         <!-- Install as Windows Service -->
         <ServiceInstall Id="PraxovaToolServerService"
@@ -86,13 +87,13 @@
 
       <!-- appsettings.json — mark as permanent so upgrades don't overwrite customer config -->
       <Component Id="AppSettings" Guid="27949D44-B431-4978-A8AF-5AF94C0F992B" NeverOverwrite="yes">
-        <File Id="AppSettingsJson" Source="$(var.Praxova.ToolServer.TargetDir)\appsettings.json" KeyPath="yes" />
+        <File Id="AppSettingsJson" Source="$(var.ToolServerPublishDir)appsettings.json" KeyPath="yes" />
       </Component>
 
       <!-- All remaining binaries (DLLs, runtimeconfig, deps.json, etc.) -->
-      <Files Include="$(var.Praxova.ToolServer.TargetDir)\**">
-        <Exclude Files="$(var.Praxova.ToolServer.TargetDir)\Praxova.ToolServer.exe" />
-        <Exclude Files="$(var.Praxova.ToolServer.TargetDir)\appsettings.json" />
+      <Files Include="$(var.ToolServerPublishDir)**">
+        <Exclude Files="$(var.ToolServerPublishDir)Praxova.ToolServer.exe" />
+        <Exclude Files="$(var.ToolServerPublishDir)appsettings.json" />
       </Files>
     </ComponentGroup>
 

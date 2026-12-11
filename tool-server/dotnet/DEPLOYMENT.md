@@ -140,8 +140,10 @@ make build-toolserver-msi
 
 Output in `build/artifacts/`:
 - `PraxovaToolServer-Setup.exe` — Setup EXE with embedded prerequisites
-- `*.msi` — Raw MSI installer
+- `PraxovaToolServer.msi` — Raw MSI installer (what OpenTofu's `tool01_deploy_toolserver` installs)
 - `praxova-toolserver.zip` — Published binaries
+
+The build host (build01) needs Windows and the .NET 10 SDK; the .NET 8 SDK alone fails with NETSDK1045. Both build paths publish the tool server self-contained (`win-x64`) to `tool-server/dotnet/publish/win-service/` first; the MSI (`Praxova.ToolServer.Installer.wixproj`) packages that directory and fails the build if it is missing or framework-dependent (no `coreclr.dll`). Override the directory with `-p:ToolServerPublishDir=<dir>`.
 
 ### From Windows (directly on build VM)
 
