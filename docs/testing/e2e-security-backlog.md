@@ -208,6 +208,13 @@ POST /api/tool-servers/{guid}/heartbeat
 { "status": "Healthy", "capabilities": [] }
 ```
 
+> **Note (2026-12-11):** this workaround now needs the tool server's **own** API key
+> (`X-API-Key: prx_...`, the key created for that tool server, whose
+> `tool_server_id` claim must equal `{guid}`). An admin session, an agent key or another
+> tool server's key gets `403 not_this_tool_server`. The tool server sends heartbeats itself
+> (`PortalHeartbeatService`) once `configure-toolserver.ps1` has written
+> `ToolServer:Portal:{Url,ToolServerId,ApiKey}`, so the manual POST should no longer be needed.
+
 **Expected behavior:**
 The tool server should send periodic heartbeats to the portal, similar to how
 the agent sends heartbeats via `POST /api/agents/by-name/{name}/runtime/heartbeat`.
@@ -272,6 +279,13 @@ Manually POST a heartbeat to flip the status:
 POST /api/tool-servers/{guid}/heartbeat
 { "status": "Healthy", "capabilities": [] }
 ```
+
+> **Note (2026-12-11):** this workaround now needs the tool server's **own** API key
+> (`X-API-Key: prx_...`, the key created for that tool server, whose
+> `tool_server_id` claim must equal `{guid}`). An admin session, an agent key or another
+> tool server's key gets `403 not_this_tool_server`. The tool server sends heartbeats itself
+> (`PortalHeartbeatService`) once `configure-toolserver.ps1` has written
+> `ToolServer:Portal:{Url,ToolServerId,ApiKey}`, so the manual POST should no longer be needed.
 
 **Expected behavior:**
 The tool server should send periodic heartbeats to the portal, similar to how

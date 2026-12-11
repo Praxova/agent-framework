@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Praxova.Admin.Core.Entities;
 using Praxova.Admin.Core.Enums;
@@ -147,9 +148,22 @@ public static class ToolServerEndpoints
         group.MapPost("/{id:guid}/heartbeat", async (
             Guid id,
             [FromBody] HeartbeatRequest request,
+            ClaimsPrincipal user,
             IToolServerRepository repository,
-            ICapabilityMappingRepository mappingRepo) =>
+            ICapabilityMappingRepository mappingRepo,
+            ILogger<Program> logger) =>
         {
+            // Only the tool server itself (its own API key) may report its health; the
+            // report also sets capability-mapping health, which drives agent routing.
+            if (!ToolServerCaller.IsToolServer(user, id))
+            {
+                logger.LogWarning("Denied heartbeat for tool server {ToolServerId} by {Caller} (key {KeyId})",
+                    id, user.Identity?.Name ?? "unknown", user.FindFirst("key_id")?.Value ?? "none");
+                return Results.Json(
+                    new { error = "not_this_tool_server", detail = "Only the tool server's own API key may report its heartbeat" },
+                    statusCode: 403);
+            }
+
             var server = await repository.GetByIdAsync(id);
             if (server == null)
             {
@@ -211,7 +225,7 @@ public static class ToolServerEndpoints
                 client.Timeout = TimeSpan.FromSeconds(10);
 
                 // Try to hit the tool server's health endpoint
-                var healthUrl = $"{server.Endpoint.TrimEnd('/')}/api/health";
+                var healthUrl = HealthUrl(server.Endpoint);
                 var response = await client.GetAsync(healthUrl);
 
                 if (response.IsSuccessStatusCode)
@@ -265,6 +279,7 @@ public static class ToolServerEndpoints
         // credentials from the portal's encrypted secrets store
         group.MapGet("/{id:guid}/ad-credentials", async (
             Guid id,
+            ClaimsPrincipal user,
             IToolServerRepository repository,
             ICapabilityMappingRepository mappingRepo,
             IServiceAccountRepository serviceAccountRepo,
@@ -272,9 +287,47 @@ public static class ToolServerEndpoints
             IAuditEventRepository auditRepository,
             ILogger<Program> logger) =>
         {
+            // The AD service-account password goes only to the tool server it belongs to,
+            // authenticated with its own API key. Agents, users and other tool servers are
+            // refused: the agent must never be able to obtain a production credential.
+            if (!ToolServerCaller.IsToolServer(user, id))
+            {
+                // ToolServerId is a foreign key: set it only for an existing tool server
+                var deniedServer = await repository.GetByIdAsync(id);
+                await auditRepository.AddAsync(new AuditEvent
+                {
+                    ToolServerId = deniedServer?.Id,
+                    Action = AuditAction.CredentialAccessed,
+                    PerformedBy = user.Identity?.Name ?? "unknown",
+                    TargetResource = id.ToString(),
+                    Success = false,
+                    ErrorMessage = "Caller is not this tool server",
+                    DetailsJson = JsonSerializer.Serialize(new
+                    {
+                        action = "tool-server-ad-credential-fetch-denied",
+                        callerKeyId = user.FindFirst("key_id")?.Value,
+                        callerRole = user.FindFirst(ClaimTypes.Role)?.Value,
+                        callerToolServerId = user.FindFirst(ToolServerCaller.ToolServerIdClaim)?.Value
+                    })
+                });
+                logger.LogWarning("Denied AD credential fetch for tool server {ToolServerId} by {Caller}",
+                    id, user.Identity?.Name ?? "unknown");
+                return Results.Json(
+                    new { error = "not_this_tool_server", detail = "Only the tool server's own API key may fetch its AD credentials" },
+                    statusCode: 403);
+            }
+
             var server = await repository.GetByIdAsync(id);
             if (server == null)
                 throw new EntityNotFoundException("ToolServer", id);
+
+            if (!server.IsEnabled)
+            {
+                logger.LogWarning("Denied AD credential fetch for disabled tool server {ToolServer}", server.Name);
+                return Results.Json(
+                    new { error = "tool_server_disabled", detail = "This tool server is disabled in the portal" },
+                    statusCode: 403);
+            }
 
             // Find capability mappings for this tool server with a windows-ad service account
             var mappings = await mappingRepo.GetByToolServerIdAsync(id);
@@ -365,6 +418,12 @@ public static class ToolServerEndpoints
             ));
         });
     }
+
+    /// <summary>
+    /// The tool server's health endpoint (<c>/api/v1/health</c>, served by
+    /// Praxova.ToolServer's Program.cs), used by Test Connectivity.
+    /// </summary>
+    public static string HealthUrl(string endpoint) => $"{endpoint.TrimEnd('/')}/api/v1/health";
 
     private static ToolServerResponse MapToResponse(ToolServer server) => new(
         Id: server.Id,

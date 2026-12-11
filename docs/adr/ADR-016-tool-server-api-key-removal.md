@@ -70,6 +70,20 @@ to the tool server's validation middleware without additional secrets management
 - If future requirements demand agent-level isolation at the tool server, ADR-014
   (certificate management) provides the extension point via scoped client certificates.
 
+## Note (2026-12-11): the tool server's own key to the portal
+
+This ADR removed the API key on the **agent → tool server** path; that decision is
+unchanged. It never covered the opposite direction: the tool server still
+authenticates **to the portal** with its own tool-server API key (`UserRole.ToolServer`,
+carrying a `tool_server_id` claim), stored in its `appsettings.json` as
+`ToolServer:Portal:ApiKey` and created by `tool-server/dotnet/scripts/configure-toolserver.ps1`.
+It uses that key for `POST /api/tool-servers/{id}/heartbeat` and
+`GET /api/tool-servers/{id}/ad-credentials`. Since 2026-12-11 the portal serves those two
+endpoints only when the key's `tool_server_id` equals `{id}` and returns 403 to every
+other caller (admin sessions, agent keys, other tool servers' keys); a disabled tool
+server is refused AD credentials. See `ToolServerEndpoints.cs` and
+`Authorization/ToolServerCaller.cs` in the admin portal.
+
 ## Related
 
 - ADR-014: Certificate Management — internal CA and mTLS infrastructure
