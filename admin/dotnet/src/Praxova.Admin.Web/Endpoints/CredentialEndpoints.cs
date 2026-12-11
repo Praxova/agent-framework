@@ -1,8 +1,13 @@
+using System.Security.Claims;
+using System.Text.Json;
+using Praxova.Admin.Core.Entities;
+using Praxova.Admin.Core.Enums;
 using Praxova.Admin.Core.Interfaces.Credentials;
 using Praxova.Admin.Core.Interfaces.Repositories;
 using Praxova.Admin.Core.Interfaces.Services;
 using Praxova.Admin.Core.Models;
 using Praxova.Admin.Web.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Praxova.Admin.Web.Endpoints;
@@ -15,11 +20,11 @@ public static class CredentialEndpoints
             .WithTags("Credentials");
 
         // Get credentials for a service account
-        // Agents can only access their allowed service accounts
-        // Admins can access all
+        // Admins and operators can access all; agents only the accounts allowed for their key
+        // (never AD accounts); tool servers none, see ServiceAccountAccessHandler
         group.MapGet("/{id:guid}/credentials", GetCredentials)
             .WithName("GetServiceAccountCredentials")
-            .WithDescription("Retrieve credentials for a service account. Agents can only access their assigned accounts.")
+            .WithDescription("Retrieve credentials for a service account. Agent keys can only access their allowed accounts, never Active Directory accounts; tool-server keys are refused.")
             .RequireAuthorization(AuthorizationPolicies.CanAccessServiceAccountCredentials)
             .Produces<CredentialResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status401Unauthorized)
@@ -64,13 +69,47 @@ public static class CredentialEndpoints
         Guid id,
         ICredentialService credentialService,
         IServiceAccountRepository repository,
-        HttpContext httpContext,
+        IAuthorizationService authorizationService,
+        IAuditEventRepository auditRepository,
+        ILogger<Program> logger,
+        ClaimsPrincipal user,
         CancellationToken ct)
     {
         var account = await repository.GetByIdAsync(id, ct);
         if (account == null)
         {
             return Results.NotFound(new { error = "Service account not found" });
+        }
+
+        // The policy on the route only checks the role's credentials:read permission; this
+        // checks that the caller may read this particular account.
+        var access = await authorizationService.AuthorizeAsync(
+            user, null, new ServiceAccountAccessRequirement(account));
+        if (!access.Succeeded)
+        {
+            await auditRepository.AddAsync(new AuditEvent
+            {
+                Action = AuditAction.CredentialAccessed,
+                PerformedBy = user.Identity?.Name ?? "unknown",
+                TargetResource = account.Name,
+                Success = false,
+                ErrorMessage = "Caller may not read this service account's credentials",
+                DetailsJson = JsonSerializer.Serialize(new
+                {
+                    action = "service-account-credential-fetch-denied",
+                    accountId = id,
+                    accountProvider = account.Provider,
+                    callerKeyId = user.FindFirst("key_id")?.Value,
+                    callerRole = user.FindFirst(ClaimTypes.Role)?.Value,
+                    callerAgentId = user.FindFirst(AgentCaller.AgentIdClaim)?.Value,
+                    callerToolServerId = user.FindFirst(ToolServerCaller.ToolServerIdClaim)?.Value
+                })
+            }, ct);
+            logger.LogWarning("Denied credential fetch for service account {AccountId} by {Caller} (key {KeyId})",
+                id, user.Identity?.Name ?? "unknown", user.FindFirst("key_id")?.Value ?? "none");
+            return Results.Json(
+                new { error = "service_account_not_allowed", detail = "This caller may not read this service account's credentials" },
+                statusCode: StatusCodes.Status403Forbidden);
         }
 
         var credentials = await credentialService.GetCredentialsAsync(account, ct);

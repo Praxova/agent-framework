@@ -125,6 +125,14 @@ admin portal's database encryption key. The tool server doesn't receive ServiceN
 credentials. The API endpoint `/api/agents/{name}/configuration` returns only the
 secrets that specific agent requires.
 
+> **Note (2026-12-11):** this is now enforced. `/api/agents/{name}/configuration` is
+> served only to that agent's own API key (or an Admin), and
+> `/api/v1/service-accounts/{id}/credentials` gives an agent key only the accounts allowed for
+> it, and only LLM and ServiceNow accounts (never AD, Linux or cloud); tool-server keys get no
+> account there (they use `/api/tool-servers/{id}/ad-credentials`). An agent key's allowed list
+> follows the agent's LLM/ServiceNow assignment, and every change to it is audited. See
+> `docs/ARCHITECTURE.md` (Admin Portal). Decision unchanged.
+
 ---
 
 ## 4. Part A: Encrypted Internal Secrets Store

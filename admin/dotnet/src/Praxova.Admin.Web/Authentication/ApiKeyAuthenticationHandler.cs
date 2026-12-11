@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using Praxova.Admin.Core.Authorization;
 using Praxova.Admin.Core.Interfaces.Services;
+using Praxova.Admin.Web.Authorization;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -77,12 +78,12 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<AuthenticationS
         // Add agent or tool server ID
         if (key.AgentId.HasValue)
         {
-            claims.Add(new Claim("agent_id", key.AgentId.Value.ToString()));
+            claims.Add(new Claim(AgentCaller.AgentIdClaim, key.AgentId.Value.ToString()));
         }
 
         if (key.ToolServerId.HasValue)
         {
-            claims.Add(new Claim("tool_server_id", key.ToolServerId.Value.ToString()));
+            claims.Add(new Claim(ToolServerCaller.ToolServerIdClaim, key.ToolServerId.Value.ToString()));
         }
 
         // Add permissions based on role
@@ -95,7 +96,7 @@ public class ApiKeyAuthenticationHandler : AuthenticationHandler<AuthenticationS
         // Add allowed service accounts for agent keys
         if (!string.IsNullOrEmpty(key.AllowedServiceAccountIds))
         {
-            claims.Add(new Claim("allowed_service_accounts", key.AllowedServiceAccountIds));
+            claims.Add(new Claim(ServiceAccountAccessHandler.AllowedServiceAccountsClaim, key.AllowedServiceAccountIds));
         }
 
         var identity = new ClaimsIdentity(claims, Scheme.Name);

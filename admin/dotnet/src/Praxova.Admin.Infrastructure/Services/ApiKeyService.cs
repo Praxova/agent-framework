@@ -293,9 +293,29 @@ public class ApiKeyService : IApiKeyService
             return;
         }
 
-        apiKey.AllowedServiceAccountIds = JsonSerializer.Serialize(serviceAccountIds.ToList());
+        var ids = serviceAccountIds.Distinct().ToList();
+        var previous = apiKey.AllowedServiceAccountIds;
+        apiKey.AllowedServiceAccountIds = JsonSerializer.Serialize(ids);
         apiKey.UpdatedAt = DateTime.UtcNow;
         await _keyRepository.UpdateAsync(apiKey, ct);
+
+        // Which secrets a key may read is a privilege change: record it
+        await _auditRepository.AddAsync(new AuditEvent
+        {
+            AgentId = apiKey.AgentId,
+            ToolServerId = apiKey.ToolServerId,
+            Action = AuditAction.ApiKeyAllowedAccountsChanged,
+            PerformedBy = "System",
+            TargetResource = apiKey.KeyPrefix,
+            Success = true,
+            DetailsJson = JsonSerializer.Serialize(new
+            {
+                action = "api-key-allowed-accounts-set",
+                keyId,
+                previousServiceAccountIds = previous,
+                serviceAccountIds = ids
+            })
+        }, ct);
 
         _logger.LogInformation("Updated allowed service accounts for API key {KeyPrefix}", apiKey.KeyPrefix);
     }

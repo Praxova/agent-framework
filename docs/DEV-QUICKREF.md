@@ -105,7 +105,9 @@ docker compose down -v
 (`cert-tool-server`, `cert-agent-01`) live behind a Docker Compose profile
 so a fresh clone of this repo alone — without the sibling
 `praxova-cert-toolserver` repo — can `docker compose up -d` without
-build errors. Pass `--profile cert` to opt in.
+build errors. Pass `--profile cert` to opt in. `cert-agent-01` needs its own
+agent API key (create one for agent `cert-agent-01` in the portal) in
+`PRAXOVA_CERT_AGENT_API_KEY`; it no longer borrows helpdesk-01's `PRAXOVA_API_KEY`.
 
 ### Containers (Remote Docker Host)
 

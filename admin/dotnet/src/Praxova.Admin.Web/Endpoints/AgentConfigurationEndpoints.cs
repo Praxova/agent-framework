@@ -1,15 +1,19 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Praxova.Admin.Core.Entities;
 using Praxova.Admin.Core.Enums;
 using Praxova.Admin.Core.Interfaces.Credentials;
+using Praxova.Admin.Core.Interfaces.Repositories;
 using Praxova.Admin.Infrastructure.Data;
+using Praxova.Admin.Web.Authorization;
 using Microsoft.EntityFrameworkCore;
 
 namespace Praxova.Admin.Web.Endpoints;
 
 /// <summary>
 /// API endpoints for agent configuration retrieval and heartbeat reporting.
-/// Used by Python agents at startup to get their full configuration.
+/// Used by Python agents at startup to get their full configuration. The configuration contains
+/// decrypted credentials, so an agent key is only served its own agent (see <see cref="AgentCaller"/>).
 /// </summary>
 public static class AgentConfigurationEndpoints
 {
@@ -17,12 +21,13 @@ public static class AgentConfigurationEndpoints
     {
         var group = routes.MapGroup("/api/agents")
             .WithTags("Agent Configuration")
-            .RequireAuthorization();
+            .RequireAuthorization(AuthorizationPolicies.AgentSelfAccess);
 
         // GET /api/agents/{name}/configuration
         group.MapGet("/{name}/configuration", GetAgentConfiguration)
             .WithName("GetAgentConfiguration")
             .Produces<AgentConfigurationResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status403Forbidden)
             .Produces<ConfigurationErrorResponse>(StatusCodes.Status404NotFound)
             .Produces<ConfigurationErrorResponse>(StatusCodes.Status400BadRequest)
             .Produces<ConfigurationIncompleteResponse>(StatusCodes.Status422UnprocessableEntity);
@@ -31,6 +36,7 @@ public static class AgentConfigurationEndpoints
         group.MapPost("/{name}/runtime/heartbeat", ReportAgentHeartbeat)
             .WithName("ReportAgentRuntimeHeartbeat")
             .Produces<AgentRuntimeHeartbeatResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status403Forbidden)
             .Produces<ConfigurationErrorResponse>(StatusCodes.Status404NotFound);
 
         // POST /api/agents/by-name/{name}/runtime/heartbeat
@@ -38,6 +44,7 @@ public static class AgentConfigurationEndpoints
         group.MapPost("/by-name/{name}/runtime/heartbeat", ReportAgentHeartbeat)
             .WithName("ReportAgentRuntimeHeartbeatByName")
             .Produces<AgentRuntimeHeartbeatResponse>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status403Forbidden)
             .Produces<ConfigurationErrorResponse>(StatusCodes.Status404NotFound);
     }
 
@@ -45,6 +52,9 @@ public static class AgentConfigurationEndpoints
         string name,
         PraxovaDbContext db,
         ICredentialService credentialService,
+        IAuditEventRepository auditRepository,
+        ILogger<Program> logger,
+        ClaimsPrincipal user,
         CancellationToken ct = default)
     {
         // Find agent by name, including ServiceAccount relationships
@@ -60,6 +70,12 @@ public static class AgentConfigurationEndpoints
                 Error = "Agent not found",
                 AgentName = name
             });
+        }
+
+        if (!AgentCaller.IsAgentOrAdmin(user, agent.Id))
+        {
+            await AuditDeniedAsync(auditRepository, logger, user, agent, "Caller is not this agent", ct);
+            return AgentCaller.Forbidden();
         }
 
         if (!agent.IsEnabled)
@@ -88,6 +104,22 @@ public static class AgentConfigurationEndpoints
             });
         }
 
+        // Any other kind of account bound to an agent (e.g. AD or cloud, through the REST API) must
+        // not reach the agent: it would be a production credential on the least-trusted component.
+        if (!ServiceAccountAccessHandler.IsAgentProvider(agent.LlmServiceAccount!.Provider) ||
+            !ServiceAccountAccessHandler.IsAgentProvider(agent.ServiceNowAccount!.Provider))
+        {
+            await AuditDeniedAsync(auditRepository, logger, user, agent,
+                "Agent is bound to an account kind agents may not use", ct);
+            return Results.Json(
+                new ConfigurationErrorResponse
+                {
+                    Error = "Agent is bound to a service account that is not an LLM or ServiceNow account; agents may not receive it",
+                    AgentName = name
+                },
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
         // Build response with credentials
         var response = new AgentConfigurationResponse
         {
@@ -114,7 +146,9 @@ public static class AgentConfigurationEndpoints
     private static async Task<IResult> ReportAgentHeartbeat(
         string name,
         AgentRuntimeHeartbeatRequest request,
-        PraxovaDbContext db)
+        PraxovaDbContext db,
+        ILogger<Program> logger,
+        ClaimsPrincipal user)
     {
         var agent = await db.Agents.FirstOrDefaultAsync(a => a.Name == name);
 
@@ -125,6 +159,13 @@ public static class AgentConfigurationEndpoints
                 Error = "Agent not found",
                 AgentName = name
             });
+        }
+
+        if (!AgentCaller.IsAgentOrAdmin(user, agent.Id))
+        {
+            logger.LogWarning("Denied heartbeat for agent {AgentName} by {Caller} (key {KeyId})",
+                agent.Name, user.Identity?.Name ?? "unknown", user.FindFirst("key_id")?.Value ?? "none");
+            return AgentCaller.Forbidden();
         }
 
         // Update agent runtime info
@@ -153,6 +194,34 @@ public static class AgentConfigurationEndpoints
             ServerTime = DateTime.UtcNow,
             AgentEnabled = agent.IsEnabled
         });
+    }
+
+    private static async Task AuditDeniedAsync(
+        IAuditEventRepository auditRepository,
+        ILogger logger,
+        ClaimsPrincipal user,
+        Agent agent,
+        string reason,
+        CancellationToken ct)
+    {
+        await auditRepository.AddAsync(new AuditEvent
+        {
+            AgentId = agent.Id,
+            Action = AuditAction.CredentialAccessed,
+            PerformedBy = user.Identity?.Name ?? "unknown",
+            TargetResource = agent.Name,
+            Success = false,
+            ErrorMessage = reason,
+            DetailsJson = JsonSerializer.Serialize(new
+            {
+                action = "agent-configuration-fetch-denied",
+                callerKeyId = user.FindFirst("key_id")?.Value,
+                callerRole = user.FindFirst(ClaimTypes.Role)?.Value,
+                callerAgentId = user.FindFirst(AgentCaller.AgentIdClaim)?.Value
+            })
+        }, ct);
+        logger.LogWarning("Denied configuration of agent {AgentName} to {Caller} (key {KeyId}): {Reason}",
+            agent.Name, user.Identity?.Name ?? "unknown", user.FindFirst("key_id")?.Value ?? "none", reason);
     }
 
     private static async Task<ProviderConfig> BuildProviderConfigWithCredentials(

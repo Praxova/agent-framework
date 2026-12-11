@@ -367,3 +367,43 @@ via `/new-adr`, when it is actually designed). Related, separate item: external 
 
 *Added: 2026-12-05*
 
+
+---
+
+## TD-016: Cert agent fetches credentials from a path the portal does not serve (LOW)
+
+**Location:** `agent/src/agent/cert_agent/portal_client.py` (`get_credentials`), portal `CredentialEndpoints.cs`
+**Discovered:** 2026-12-11 while scoping credential reads to their callers.
+
+**Problem:**
+The certificate discovery agent asks for vCenter SSH credentials at `GET /api/credentials/{id}`, which no portal
+endpoint serves (404), so authenticated scan targets cannot be scanned. The real endpoint is
+`GET /api/v1/service-accounts/{id}/credentials`, and since 2026-12-11 an agent key reads only the accounts in its
+allowed list (initially the agent's LLM and ServiceNow accounts), which a scan target's account is not.
+
+**Proper Fix:**
+1. Point `get_credentials` at `/api/v1/service-accounts/{id}/credentials` and read the `credentials` field.
+2. Give cert-agent-01 its own key (`PRAXOVA_CERT_AGENT_API_KEY` in `.env`) and add the scan targets' accounts to it with
+   `PUT /api/v1/api-keys/{id}/allowed-accounts`, or better, let the portal derive the allowed list from the scan targets
+   assigned to the agent (same idea as `AgentRepository.UpdateAsync` for LLM/ServiceNow accounts).
+
+*Added: 2026-12-11*
+
+---
+
+## TD-017: Portal does not start: seed data with a dynamic timestamp (HIGH)
+
+**Location:** `admin/dotnet/src/Praxova.Admin.Infrastructure/Data/Configurations/CapabilityConfiguration.cs` (`var now = DateTime.UtcNow;` used in `HasData`)
+**Discovered:** 2026-12-11 while adding endpoint tests (`WebApplicationFactory`).
+
+**Problem:**
+EF Core 9 and later treat a model that changes between builds as an error: `Database.Migrate()` in `Program.cs`
+throws `PendingModelChangesWarning` ("The model for context 'PraxovaDbContext' changes each time it is built").
+Reproduced on 2026-12-11 with `dotnet run` of `Praxova.Admin.Web` against a fresh SQLite file: the portal exits
+before listening. The seed has used `DateTime.UtcNow` since before the .NET 10 / EF 10 retarget (2026-12-03), so any
+portal image built after that is affected. The endpoint tests suppress this one warning in their host only (`PortalFactory`).
+
+**Proper Fix:** replace `DateTime.UtcNow` in `HasData` with a fixed UTC date, add a migration if the snapshot changes
+(check that it only touches the seeded `Capabilities` timestamps), and confirm a fresh and an existing database both start.
+
+*Added: 2026-12-11*

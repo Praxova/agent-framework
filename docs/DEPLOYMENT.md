@@ -339,6 +339,9 @@ Navigate to **API Keys → New**.
 - Name: `helpdesk-01`
 - Role: `Agent`
 
+The key may read only this agent's configuration and the service accounts assigned to it
+(5.2 and 5.3). If you change the agent's accounts later, its keys follow automatically.
+
 Copy the plaintext key — it is shown only once. Add it to `.env`:
 
 ```bash

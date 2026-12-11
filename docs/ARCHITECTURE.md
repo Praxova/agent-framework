@@ -516,8 +516,10 @@ are stateless — all persistent configuration lives in the portal.
 **Key REST API surface (consumed by agent and tool server):**
 
 ```
-# Agent startup
+# Agent startup (agent keys: only their own agent / allowed accounts, 403 otherwise)
 GET  /api/agents/{name}/configuration     → full config: LLM, ServiceNow, assignment group
+GET  /api/agents/by-name/{name}/export    → agent definition, credentials as references only
+GET  /api/v1/service-accounts/{id}/credentials → decrypted credentials of one account
 
 # Capability routing (called at workflow runtime)
 GET  /api/capabilities/{name}/servers     → list of healthy tool servers for this capability
@@ -530,10 +532,29 @@ GET  /api/approvals/pending               → approvals awaiting decision (agent
 POST /api/approvals/{id}/resume           → agent calls after human decides
 
 # Heartbeat / status
-POST /api/agents/{name}/heartbeat
+POST /api/agents/by-name/{name}/runtime/heartbeat → the agent's own key (or Admin) only
 POST /api/tool-servers/{id}/heartbeat     → tool server's own API key only (403 otherwise)
 GET  /api/tool-servers/{id}/ad-credentials → tool server's own API key only (403 otherwise)
 ```
+
+**Who may read which secret (portal side):**
+- `GET /api/v1/service-accounts/{id}/credentials` (`ServiceAccountAccessHandler`) is for API keys (the
+  route policy needs the `credentials:read` permission claim, which only API keys carry). An **agent
+  key** reads only accounts in its `AllowedServiceAccountIds`, and only LLM (`llm-*`) and ServiceNow
+  (`servicenow`, `servicenow-*`) accounts even if another kind (windows-ad, linux, aws, azure) is
+  listed. A **tool-server key** reads none (it gets its AD account only from
+  `/api/tool-servers/{id}/ad-credentials`).
+- An agent key's allowed list starts as the agent's LLM and ServiceNow accounts when the key is
+  created, and follows the agent: when an admin changes those accounts, `AgentRepository.UpdateAsync`
+  removes the replaced account from the agent's keys and adds the new one in the same save (extra
+  accounts added with `PUT /api/v1/api-keys/{id}/allowed-accounts` are kept). Both paths write an
+  `ApiKeyAllowedAccountsChanged` audit event.
+- `GET /api/agents/{name}/configuration` and the agent heartbeats (`/api/agents/{name}/runtime/heartbeat`,
+  `/api/agents/by-name/{name}/runtime/heartbeat`, `/api/agents/{id}/heartbeat`) accept only the
+  agent's own key (`agent_id` claim equals the agent, `AgentCaller`) or an Admin. The configuration
+  is refused (403) if the agent is bound to anything but an LLM and a ServiceNow account.
+- Denied credential and configuration reads are written to the audit chain (`CredentialAccessed`,
+  `Success = false`, caller key id and role; never the secret).
 
 **Three-layer .NET architecture:**
 ```

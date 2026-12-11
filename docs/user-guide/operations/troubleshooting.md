@@ -82,6 +82,16 @@ docker compose exec agent-helpdesk-01 printenv PRAXOVA_API_KEY
 docker compose restart agent-helpdesk-01
 ```
 
+**Credential fetch returns 403:**
+An agent key reads only its own agent's configuration and the service accounts
+allowed for it. A 403 from `/api/v1/service-accounts/{id}/credentials` means the
+account is not in the key's list, or is not an LLM or ServiceNow account (an
+agent may never read AD, Linux or cloud accounts). Keys created before the agent's accounts were assigned
+(older bootstrap runs) start with an empty list: create a new key for the agent
+(**API Keys → Create**), or set the list with
+`PUT /api/v1/api-keys/{id}/allowed-accounts`. The portal audit log records each
+denial with the key id.
+
 **Portal unreachable from agent container:**
 ```bash
 # Test portal connectivity from inside the agent container
