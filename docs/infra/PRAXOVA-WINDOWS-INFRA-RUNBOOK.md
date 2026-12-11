@@ -198,7 +198,7 @@ These variables have **no default** and must be set (`tofu plan` fails without t
 | Variable | What it is |
 |---|---|
 | `proxmox_api_token` | OpenTofu's Proxmox API token (`<user>@<realm>!<token-name>=<secret>`) |
-| `windows_admin_password` | Administrator password of fresh Windows clones; must equal Packer `winrm_password` (both Windows templates), which is baked into the sysprep answer file |
+| `windows_admin_password` | Administrator password of fresh Windows clones; must equal Packer `winrm_password` (both Windows templates), which is baked into the sysprep answer file. Members join the domain as `<domain>\Administrator` with it, and DC01's promotion turns its local Administrator into that account, so on an existing domain it must also equal the domain Administrator password (change one to match if they drift) |
 | `dsrm_password` | AD Directory Services Restore Mode password |
 | `docker_host_password` | SSH password of the `packer` user on docker01 |
 | `docker_ssh_public_key` | Your workstation's public key (`cat ~/.ssh/id_ed25519.pub`), installed on docker01 |
@@ -290,7 +290,7 @@ Only starts after DC01 verification succeeds.
 - `time_sleep` waits 180s
 
 **Phase 1 — via SSH** (3:00–4:00)
-- Copies `setup-member.ps1` to `C:\setup\`
+- Copies `setup-member.ps1` to `C:\setup\`, and its parameters as `C:\setup\setup-params.json` (deleted as soon as they are read; see `windows-provisioning.tf`)
 - Writes Phase 2a and 2b scripts
 - Registers Phase 2a scheduled task
 - Reboots
@@ -306,13 +306,14 @@ Only starts after DC01 verification succeeds.
 - Waits for DNS resolution to `montanifarms.com` (polls up to 30 times)
 - Joins domain using `Administrator@montanifarms.com` credentials
 - Disables firewall, re-configures WinRM
-- Removes scheduled tasks
+- Removes scheduled tasks and `phase2b-join.ps1` (it holds the domain Administrator password)
 - Reboots
 
 **Verification** (7:00+)
 - `time_sleep` waits 180s
-- Tofu connects to `10.0.0.201` via SSH
-- Confirms hostname, IP, and domain membership
+- Tofu connects to DC01 (`10.0.0.200`) via SSH and waits up to 10 min for the `TOOL01` computer account, then 90s for TOOL01's post-join reboot
+- Tofu connects to `10.0.0.201` via SSH, prints hostname, IP and domain, and **fails** unless the name is `TOOL01` and it is in the domain
+- CLIENT01, CLIENT02 and HORIZON-CS01 are verified the same way. This needs `sshd` on DC01, which every DC01 cloned from a template with OpenSSH has
 
 ### 1.6 — Verify the Environment
 
@@ -498,6 +499,7 @@ the container build and model transfer for docker01.
 | `variables.tf` | All variable declarations (Proxmox, network, credentials, domain) |
 | `terraform.tfvars` | Secret values — gitignored |
 | `dc01.tf` | Domain Controller: clone → setup → verify |
+| `windows-provisioning.tf` | Shared remote-exec commands: run a setup script with its parameters from an uploaded JSON file, and the member join checks |
 | `tool01.tf`, `tool01-deploy.tf` | Tool Server VM (depends on dc01) and the MSI deployment |
 | `client01.tf`, `client02.tf` | Windows 11 clients (after tool01 / client01) |
 | `docker01.tf`, `docker-variables.tf` | Ubuntu Docker host (GPU), independent of the domain |
@@ -589,7 +591,9 @@ the container build and model transfer for docker01.
 - DNS must be reachable for forest creation
 
 **TOOL01 can't join domain**
+- `tool01_verify` fails with `no AD computer account for TOOL01` or `TOOL01 is not joined`
 - Check `C:\setup\phase2b.log` on TOOL01
+- `The user name or password is incorrect`: the domain Administrator password differs from `windows_admin_password` (DC01 was promoted with an older value). Make them equal, then restart TOOL01; the `Member-Phase2b` task is still registered and retries the join at boot
 - Verify DC01 is fully promoted: `Get-ADDomainController` on DC01
 - Verify DNS: from TOOL01, `Resolve-DnsName montanifarms.com -Server 10.0.0.200`
 - The `time_sleep` after DC01 may need to be longer if AD takes time to stabilize

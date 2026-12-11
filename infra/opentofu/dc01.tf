@@ -93,11 +93,22 @@ resource "null_resource" "dc01_setup" {
     destination = "C:/setup/setup-dc.ps1"
   }
 
+  # Parameters go in a file, not on the command line (see windows-provisioning.tf)
+  provisioner "file" {
+    content = jsonencode({
+      NewIP        = var.dc01_ip
+      Prefix       = var.network_prefix
+      Gateway      = var.network_gateway
+      Domain       = var.ad_domain
+      NetBIOS      = var.ad_netbios
+      DSRMPassword = var.dsrm_password
+    })
+    destination = "C:/setup/setup-params.json"
+  }
+
   # Run Phase 1: install AD DS role + create scheduled task for Phase 2
   provisioner "remote-exec" {
-    inline = [
-      "powershell.exe -ExecutionPolicy Bypass -Command \"& { $params = @{ NewIP='${var.dc01_ip}'; Prefix='${var.network_prefix}'; Gateway='${var.network_gateway}'; Domain='${var.ad_domain}'; NetBIOS='${var.ad_netbios}'; DSRMPassword='${var.dsrm_password}' }; & C:\\setup\\setup-dc.ps1 @params }\""
-    ]
+    inline = [format(local.windows_setup_command, "setup-dc.ps1")]
   }
 }
 

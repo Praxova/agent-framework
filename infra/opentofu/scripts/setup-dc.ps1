@@ -1,7 +1,7 @@
 # ============================================================================
 # setup-dc.ps1 — Domain Controller Setup (Three-Phase)
 # ============================================================================
-# Phase 1 (runs via WinRM from Tofu):
+# Phase 1 (run over SSH by OpenTofu, parameters from C:\setup\setup-params.json):
 #   - Install AD DS role
 #   - Write Phase 2a, 2b, and cleanup scripts to disk
 #   - Register Phase 2a scheduled task
@@ -97,6 +97,10 @@ $phase2aScript | Out-File -FilePath "$setupDir\phase2a-rename.ps1" -Encoding UTF
 
 Write-Host "Creating Phase 2b script (DC Promotion)..."
 
+# The password goes into the generated script as a single-quoted literal (' doubled),
+# so characters like $ or ` in it are not expanded when the script runs.
+$dsrmPasswordLiteral = "'" + ($DSRMPassword -replace "'", "''") + "'"
+
 $phase2bScript = @"
 
 `$ErrorActionPreference = "Stop"
@@ -108,7 +112,7 @@ Write-Host "Hostname: `$env:COMPUTERNAME"
 # --- Promote to Domain Controller ---
 Write-Host "Promoting to Domain Controller for $Domain..."
 
-`$dsrmSecure = ConvertTo-SecureString "$DSRMPassword" -AsPlainText -Force
+`$dsrmSecure = ConvertTo-SecureString $dsrmPasswordLiteral -AsPlainText -Force
 
 Install-ADDSForest ``
     -DomainName "$Domain" ``

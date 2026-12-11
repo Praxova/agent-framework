@@ -113,11 +113,23 @@ resource "null_resource" "horizon_cs01_setup" {
     destination = "C:/setup/setup-member.ps1"
   }
 
+  # Parameters go in a file, not on the command line (see windows-provisioning.tf)
+  provisioner "file" {
+    content = jsonencode({
+      NewIP         = var.horizon_cs_ip
+      Prefix        = var.network_prefix
+      Gateway       = var.network_gateway
+      DNSIP         = var.dc01_ip
+      Domain        = var.ad_domain
+      AdminPassword = var.windows_admin_password
+      NewHostname   = var.horizon_cs_hostname
+    })
+    destination = "C:/setup/setup-params.json"
+  }
+
   # Run Phase 1: create scheduled task for IP change + domain join
   provisioner "remote-exec" {
-    inline = [
-      "powershell.exe -ExecutionPolicy Bypass -Command \"& { $params = @{ NewIP='${var.horizon_cs_ip}'; Prefix='${var.network_prefix}'; Gateway='${var.network_gateway}'; DNSIP='${var.dc01_ip}'; Domain='${var.ad_domain}'; AdminPassword='${var.windows_admin_password}'; NewHostname='${var.horizon_cs_hostname}' }; & C:\\setup\\setup-member.ps1 @params }\""
-    ]
+    inline = [format(local.windows_setup_command, "setup-member.ps1")]
   }
 }
 
@@ -149,10 +161,22 @@ resource "null_resource" "horizon_cs01_verify" {
     timeout         = "15m"
   }
 
+  # Fails unless the join really happened (see windows-provisioning.tf).
+  # First wait on DC01 for the computer account, then check the member.
   provisioner "remote-exec" {
-    inline = [
-      "powershell.exe -Command \"Write-Host '=== HORIZON-CS01 Verification ==='; Write-Host ('Hostname: ' + $env:COMPUTERNAME); Write-Host ('IP: ' + (Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Ethernet*' -ErrorAction SilentlyContinue).IPAddress); Write-Host ('Domain: ' + (Get-WmiObject Win32_ComputerSystem).Domain); Write-Host '=== HORIZON-CS01 is healthy ==='\""
-    ]
+    connection {
+      type            = "ssh"
+      target_platform = "windows"
+      host            = var.dc01_ip
+      user            = "Administrator"
+      password        = var.windows_admin_password
+      timeout         = "10m"
+    }
+    inline = [format(local.windows_wait_for_computer_account, var.horizon_cs_hostname)]
+  }
+
+  provisioner "remote-exec" {
+    inline = [format(local.windows_member_verify, var.horizon_cs_hostname, var.ad_domain)]
   }
 }
 

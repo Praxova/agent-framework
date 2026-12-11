@@ -73,10 +73,22 @@ resource "null_resource" "client02_setup" {
     destination = "C:/setup/setup-member.ps1"
   }
 
+  # Parameters go in a file, not on the command line (see windows-provisioning.tf)
+  provisioner "file" {
+    content = jsonencode({
+      NewIP         = var.client02_ip
+      Prefix        = var.network_prefix
+      Gateway       = var.network_gateway
+      DNSIP         = var.dc01_ip
+      Domain        = var.ad_domain
+      AdminPassword = var.windows_admin_password
+      NewHostname   = "CLIENT02"
+    })
+    destination = "C:/setup/setup-params.json"
+  }
+
   provisioner "remote-exec" {
-    inline = [
-      "powershell.exe -ExecutionPolicy Bypass -Command \"& { $params = @{ NewIP='${var.client02_ip}'; Prefix='${var.network_prefix}'; Gateway='${var.network_gateway}'; DNSIP='${var.dc01_ip}'; Domain='${var.ad_domain}'; AdminPassword='${var.windows_admin_password}'; NewHostname='CLIENT02' }; & C:\\setup\\setup-member.ps1 @params }\""
-    ]
+    inline = [format(local.windows_setup_command, "setup-member.ps1")]
   }
 }
 
@@ -102,9 +114,21 @@ resource "null_resource" "client02_verify" {
     timeout         = "15m"
   }
 
+  # Fails unless the join really happened (see windows-provisioning.tf).
+  # First wait on DC01 for the computer account, then check the member.
   provisioner "remote-exec" {
-    inline = [
-      "powershell.exe -Command \"Write-Host '=== CLIENT02 Verification ==='; Write-Host ('Hostname: ' + $env:COMPUTERNAME); Write-Host ('IP: ' + (Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias 'Ethernet*' -ErrorAction SilentlyContinue).IPAddress); Write-Host ('Domain: ' + (Get-WmiObject Win32_ComputerSystem).Domain); Write-Host '=== CLIENT02 is healthy ==='\""
-    ]
+    connection {
+      type            = "ssh"
+      target_platform = "windows"
+      host            = var.dc01_ip
+      user            = "Administrator"
+      password        = var.windows_admin_password
+      timeout         = "10m"
+    }
+    inline = [format(local.windows_wait_for_computer_account, "CLIENT02")]
+  }
+
+  provisioner "remote-exec" {
+    inline = [format(local.windows_member_verify, "CLIENT02", var.ad_domain)]
   }
 }

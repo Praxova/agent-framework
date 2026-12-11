@@ -1,7 +1,7 @@
 # ============================================================================
 # setup-member.ps1 — Member Server Setup (Three-Phase)
 # ============================================================================
-# Phase 1 (runs via WinRM from Tofu):
+# Phase 1 (run over SSH by OpenTofu, parameters from C:\setup\setup-params.json):
 #   - Write Phase 2a, 2b scripts to disk
 #   - Register Phase 2a scheduled task
 #   - Reboot
@@ -90,6 +90,10 @@ $phase2aScript | Out-File -FilePath "$setupDir\phase2a-rename.ps1" -Encoding UTF
 
 Write-Host "Creating Phase 2b script (Domain Join)..."
 
+# The password goes into the generated script as a single-quoted literal (' doubled),
+# so characters like $ or ` in it are not expanded when the script runs.
+$adminPasswordLiteral = "'" + ($AdminPassword -replace "'", "''") + "'"
+
 $phase2bScript = @"
 
 `$ErrorActionPreference = "Stop"
@@ -122,7 +126,7 @@ if (`$attempts -ge 30) {
 # --- Join Domain ---
 Write-Host "Joining domain $Domain..."
 
-`$securePassword = ConvertTo-SecureString "$AdminPassword" -AsPlainText -Force
+`$securePassword = ConvertTo-SecureString $adminPasswordLiteral -AsPlainText -Force
 `$credential = New-Object System.Management.Automation.PSCredential("$Domain\Administrator", `$securePassword)
 
 Add-Computer ``
@@ -148,6 +152,9 @@ Unregister-ScheduledTask -TaskName "Member-Phase2b" -Confirm:`$false -ErrorActio
 
 Write-Host "=== Phase 2b complete. Rebooting... ==="
 Stop-Transcript
+
+# This script holds the domain Administrator password in plain text
+Remove-Item -Path "C:\setup\phase2b-join.ps1" -Force -ErrorAction SilentlyContinue
 
 Restart-Computer -Force
 
