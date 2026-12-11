@@ -36,46 +36,24 @@ locals {
   toolserver_msi_path = var.toolserver_msi_path
 
   # ---------------------------------------------------------------------------
-  # Build MSI property string dynamically
+  # MSI properties
   # ---------------------------------------------------------------------------
-  # This is the core pattern: conditionally append properties to the msiexec
-  # command based on which variables are set. Empty string means "don't include
-  # this property," and the MSI will use its compiled-in default.
-  #
-  # Each line uses a ternary: condition ? "value if true" : "value if false"
-  # Then we join them together and trim extra spaces.
-  #
-  # This approach means:
-  #   - Basic install:  msiexec /i ... /qn
-  #   - gMSA install:   msiexec /i ... /qn SERVICE_ACCOUNT="MONTANIFARMS\svc$"
-  #   - Full install:   msiexec /i ... /qn SERVICE_ACCOUNT="..." SERVICE_ACCOUNT_PASSWORD="..." CERT_PATH="..." ...
-  # ---------------------------------------------------------------------------
-
-  msi_properties = join(" ", compact([
-    # compact() removes empty strings from the list, so properties that aren't
-    # set simply disappear from the command. This is cleaner than having a
-    # bunch of empty quotes in the msiexec line.
-
-    var.toolserver_service_account != "LocalSystem" ? "SERVICE_ACCOUNT=\"${var.toolserver_service_account}\"" : "",
-
-    var.toolserver_service_password != "" ? "SERVICE_ACCOUNT_PASSWORD=\"${var.toolserver_service_password}\"" : "",
-
-    var.toolserver_cert_path != "" ? "CERT_PATH=\"${var.toolserver_cert_path}\"" : "",
-
-    var.toolserver_cert_key_path != "" ? "CERT_KEY_PATH=\"${var.toolserver_cert_key_path}\"" : "",
-
-    var.toolserver_domain_name != "" ? "DOMAIN_NAME=\"${var.toolserver_domain_name}\"" : "",
-
-    # Ports: only include if non-default, to keep the command clean
-    var.toolserver_https_port != 8443 ? "HTTPS_PORT=${var.toolserver_https_port}" : "",
-
-    var.toolserver_http_port != 8080 ? "HTTP_PORT=${var.toolserver_http_port}" : "",
-  ]))
-
-  # The full msiexec command, assembled from the pieces above.
-  # /qn  = quiet, no UI
-  # /l*v = verbose logging (invaluable for debugging silent install failures)
-  msi_install_cmd = "msiexec /i C:\\setup\\PraxovaToolServer.msi /qn /l*v C:\\setup\\toolserver-install.log ${local.msi_properties}"
+  # Uploaded as C:\setup\toolserver-params.json and turned into msiexec
+  # arguments by scripts/install-toolserver.ps1, which skips empty values so
+  # the MSI keeps its compiled-in defaults. They travel in a file, not on the
+  # remote-exec command line, because that line is a .cmd batch file (cmd.exe
+  # eats '%' and quotes break it) and because referencing the sensitive
+  # service-account password there makes OpenTofu suppress ALL of the step's
+  # output, including the install errors.
+  toolserver_msi_properties = {
+    SERVICE_ACCOUNT          = var.toolserver_service_account != "LocalSystem" ? var.toolserver_service_account : ""
+    SERVICE_ACCOUNT_PASSWORD = var.toolserver_service_password
+    CERT_PATH                = var.toolserver_cert_path
+    CERT_KEY_PATH            = var.toolserver_cert_key_path
+    DOMAIN_NAME              = var.toolserver_domain_name
+    HTTPS_PORT               = var.toolserver_https_port != 8443 ? tostring(var.toolserver_https_port) : ""
+    HTTP_PORT                = var.toolserver_http_port != 8080 ? tostring(var.toolserver_http_port) : ""
+  }
 }
 
 
@@ -130,8 +108,11 @@ resource "null_resource" "tool01_deploy_toolserver" {
     # --- Trigger 3: Install parameters changed ---
     # If you change the service account, ports, cert paths, etc., the
     # MSI needs to be reinstalled with the new properties. Hashing the
-    # computed properties string catches any parameter change.
-    install_params = md5(local.msi_properties)
+    # properties catches any parameter change.
+    install_params = md5(jsonencode(local.toolserver_msi_properties))
+
+    # --- Trigger 4: install script changed ---
+    install_script = filemd5("${path.module}/scripts/install-toolserver.ps1")
   }
 
   # --- Dependency chain ---
@@ -171,22 +152,24 @@ resource "null_resource" "tool01_deploy_toolserver" {
     destination = "C:/setup/PraxovaToolServer.msi"
   }
 
-  # --- Provisioner 3: Install the MSI ---
-  # remote-exec runs commands on the target. We use PowerShell for better
-  # error handling than raw cmd.
-  provisioner "remote-exec" {
-    inline = [
-      # Run the install command (assembled by locals above)
-      "powershell.exe -Command \"Write-Host 'Installing PraxovaToolServer...'\"",
-      "powershell.exe -Command \"Write-Host 'Command: ${replace(local.msi_install_cmd, "\"", "'")}'\"",
-      "powershell.exe -Command \"$proc = Start-Process msiexec.exe -ArgumentList '${replace(local.msi_install_cmd, "msiexec ", "")}' -Wait -PassThru -NoNewWindow; if ($proc.ExitCode -ne 0) { Write-Host 'INSTALL FAILED - Exit code:' $proc.ExitCode; Get-Content C:\\setup\\toolserver-install.log -Tail 30; exit 1 } else { Write-Host 'Install succeeded.' }\"",
-    ]
+  # --- Provisioner 3: Upload the install script and its parameters ---
+  provisioner "file" {
+    source      = "${path.module}/scripts/install-toolserver.ps1"
+    destination = "C:/setup/install-toolserver.ps1"
   }
 
-  # --- Provisioner 4: Verify the service is running ---
+  provisioner "file" {
+    content     = jsonencode(local.toolserver_msi_properties)
+    destination = "C:/setup/toolserver-params.json"
+  }
+
+  # --- Provisioner 4: Install the MSI and check the service ---
+  # install-toolserver.ps1 deletes the params file once read, runs msiexec
+  # with a verbose log (C:\setup\toolserver-install.log), prints the log lines
+  # that explain a failure, and exits 1 unless the service ends up running.
   provisioner "remote-exec" {
     inline = [
-      "powershell.exe -Command \"$svc = Get-Service -Name 'PraxovaToolServer' -ErrorAction SilentlyContinue; if (-not $svc) { Write-Host 'ERROR: Service not found after install'; exit 1 }; if ($svc.Status -ne 'Running') { Write-Host 'WARNING: Service installed but not running. Status:' $svc.Status; Start-Service 'PraxovaToolServer' -ErrorAction Stop; Start-Sleep -Seconds 5; Write-Host 'Service started.' } else { Write-Host 'Service is running.' }\"",
+      "powershell.exe -NonInteractive -ExecutionPolicy Bypass -File C:\\setup\\install-toolserver.ps1",
     ]
   }
 }

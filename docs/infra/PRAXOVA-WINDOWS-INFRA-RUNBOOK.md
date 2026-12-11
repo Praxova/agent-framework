@@ -210,6 +210,8 @@ The tool server MSI deployment (`tool01_deploy_toolserver`) requires the file at
 (default is a path on the maintainer's workstation; the variable validation fails the plan if the file
 is missing). Either build the MSI and set `toolserver_msi_path`, or set `toolserver_deploy_enabled = false`.
 
+Build the MSI fresh from this repo (`make build-toolserver-msi` on build01, which needs the .NET 10 SDK; with only .NET 8 it fails with NETSDK1045; it lands in `build/artifacts/PraxovaToolServer.msi`) before the first deploy. The MSI packages a self-contained .NET publish, so TOOL01 needs no .NET runtime; the WiX build refuses to package a framework-dependent one. An old MSI fails with exit code 1603: an MSI built before 2026-12-11 harvested the framework-dependent build output, so the service could not start on a server without .NET and the install rolled back. The deploy step uploads `scripts/install-toolserver.ps1` and the MSI properties as `C:\setup\toolserver-params.json`, and on failure prints the failing lines of `C:\setup\toolserver-install.log`.
+
 Check: `tofu init && tofu validate` prints `Success!`, and `tofu plan` runs to the end.
 
 ### 1.5 — Deploy the Domain with OpenTofu

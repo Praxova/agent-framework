@@ -13,7 +13,7 @@
    - There are three install artifacts (zip, MSI, Setup EXE).
    - The build process isn't documented: the Windows build host (build01) and WiX.
    - It's unclear whether `install-service.ps1` ships in the zip.
-   - `tool01_deploy_toolserver` (MSI install over SSH) has never run on the lab: it is disabled in the lab tfvars.
+   - `tool01_deploy_toolserver` (MSI install over SSH) first ran on the lab 2026-12-11 and failed with 1603. `build/artifacts/PraxovaToolServer.msi` dated from 2026-02-24 and held a framework-dependent .NET 8 build: the WiX project harvested the project's build output, not the self-contained publish the build scripts make. Fixed in the repo (the MSI now packages `publish/win-service` and refuses a framework-dependent one; `build-toolserver.sh` fails if the MSI copy-back fails; the deploy step prints the MSI's real error). The MSI rebuild then failed on build01 with NETSDK1045: build01 had only the .NET 8 SDK, and the code targets `net10.0` (the February MSI predates the move to .NET 10). After installing the .NET 10 SDK on build01, the rebuilt MSI installed on TOOL01 through `tool01_deploy_toolserver` and the service runs (LocalSystem, HTTP only: no TLS certificates yet).
 3. **No LDAPS certificate step for DC01.** Infra never creates `svc-praxova`, and the docs use three different names for that account.
 
 ## Defaults tied to Alton's workstation or lab
