@@ -12,6 +12,29 @@ output "tool01_vm_id" {
   value       = proxmox_virtual_environment_vm.tool01.vm_id
 }
 
+# Read by docker-bootstrap/toolserver.tf (terraform_remote_state) to configure the
+# tool server after the stack is up. tool01_instance_id changes whenever TOOL01 is
+# re-cloned, which re-runs that configuration.
+output "tool01_ip" {
+  description = "TOOL01 IP address"
+  value       = var.tool01_ip
+}
+
+output "tool01_fqdn" {
+  description = "TOOL01 FQDN: the tool server endpoint name and certificate CN"
+  value       = lower("TOOL01.${var.ad_domain}")
+}
+
+output "tool01_instance_id" {
+  description = "TOOL01's MAC address; changes on every re-clone"
+  value       = proxmox_virtual_environment_vm.tool01.mac_addresses[0]
+}
+
+output "ad_domain" {
+  description = "AD domain"
+  value       = var.ad_domain
+}
+
 output "docker01_vm_id" {
   description = "Docker01 VM ID"
   value       = proxmox_virtual_environment_vm.docker01.vm_id

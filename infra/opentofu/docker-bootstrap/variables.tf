@@ -89,3 +89,28 @@ variable "deployment_tag" {
   type        = string
   default     = "dev"
 }
+
+# ── Tool server configuration (toolserver.tf) ───────────────────
+variable "toolserver_configure_enabled" {
+  description = "Configure the tool server on TOOL01 (portal registration, TLS cert, mTLS trust). Needs the root OpenTofu state (TOOL01 built, MSI installed) and the portal up and unsealed."
+  type        = bool
+  default     = true
+}
+
+variable "tool01_admin_password" {
+  description = "TOOL01 local Administrator password (the root configuration's windows_admin_password), used over SSH"
+  type        = string
+  sensitive   = true
+}
+
+variable "toolserver_name" {
+  description = "Name of the tool server in the portal"
+  type        = string
+  default     = "tool01"
+}
+
+variable "toolserver_ca_fingerprint" {
+  description = "Optional SHA-256 fingerprint (hex) the portal CA must match before TOOL01 trusts it. Empty = trust on first use."
+  type        = string
+  default     = ""
+}

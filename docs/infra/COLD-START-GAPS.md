@@ -8,12 +8,12 @@
 
 ## Blockers
 
-1. **Tool-server portal settings are undocumented:** Portal URL, tool-server ID, API key (ADR-016 says it was removed; reconcile), SelfUrl, and the domain in `appsettings.json`. A newcomer cannot reach `adConnected: true`.
+1. **Tool-server portal settings (addressed, pending a lab run):** `tool-server/dotnet/scripts/configure-toolserver.ps1` (run by `infra/opentofu/docker-bootstrap/toolserver.tf` on TOOL01) registers the tool server, creates its portal API key, issues its TLS cert and writes Portal URL, tool-server ID, API key, SelfUrl and the domain into `appsettings.json`. ADR-016 now notes that the tool server's own key to the portal is separate from the removed agent → tool-server key. Documented in `docs/DEPLOYMENT.md` §6.2 and the Windows infra runbook §3. Not yet run against the lab; `adConnected: true` also needs item 3.
 2. **Tool-server artifact is ambiguous.**
    - There are three install artifacts (zip, MSI, Setup EXE).
    - The build process isn't documented: the Windows build host (build01) and WiX.
    - It's unclear whether `install-service.ps1` ships in the zip.
-   - `tool01_deploy_toolserver` (MSI install over SSH) first ran on the lab 2026-12-11 and failed with 1603. `build/artifacts/PraxovaToolServer.msi` dated from 2026-02-24 and held a framework-dependent .NET 8 build: the WiX project harvested the project's build output, not the self-contained publish the build scripts make. Fixed in the repo (the MSI now packages `publish/win-service` and refuses a framework-dependent one; `build-toolserver.sh` fails if the MSI copy-back fails; the deploy step prints the MSI's real error). The MSI rebuild then failed on build01 with NETSDK1045: build01 had only the .NET 8 SDK, and the code targets `net10.0` (the February MSI predates the move to .NET 10). After installing the .NET 10 SDK on build01, the rebuilt MSI installed on TOOL01 through `tool01_deploy_toolserver` and the service runs (LocalSystem, HTTP only: no TLS certificates yet).
+   - `tool01_deploy_toolserver` (MSI install over SSH) first ran on the lab 2026-12-11 and failed with 1603. `build/artifacts/PraxovaToolServer.msi` dated from 2026-02-24 and held a framework-dependent .NET 8 build: the WiX project harvested the project's build output, not the self-contained publish the build scripts make. Fixed in the repo (the MSI now packages `publish/win-service` and refuses a framework-dependent one; `build-toolserver.sh` fails if the MSI copy-back fails; the deploy step prints the MSI's real error). The MSI rebuild then failed on build01 with NETSDK1045: build01 had only the .NET 8 SDK, and the code targets `net10.0` (the February MSI predates the move to .NET 10). After installing the .NET 10 SDK on build01, the rebuilt MSI installed on TOOL01 through `tool01_deploy_toolserver` and the service runs (LocalSystem, HTTP only: no TLS certificates yet; `toolserver_configure` now provides them, see item 1).
 3. **No LDAPS certificate step for DC01.** Infra never creates `svc-praxova`, and the docs use three different names for that account.
 
 ## Defaults tied to Alton's workstation or lab
@@ -47,3 +47,8 @@
 - ARCHITECTURE.md says the tool-server host is configured in the portal, but compose and the `appsettings.json` defaults hardcode it.
 - `pyyaml` is an unused dependency.
 - docker-bootstrap model upload: the OpenTofu `file` provisioner can't resume an interrupted copy. Key auth would allow rsync.
+- The tool-server TLS certificate is not auto-renewed (ADR-014 promises renewal); until then, re-run `configure-toolserver.ps1` / `toolserver_configure` before it expires (365 days).
+- The portal certificate has no SAN for the Docker host's name or IP; `configure-toolserver.ps1` and the tool server's portal client validate only the chain to the Praxova CA, not the host name.
+- docker-bootstrap `bootstrap.sh` logs in over plain HTTP (`portal_http_url`) and may get a 307 redirect to HTTPS; it also sends `displayName` where the API expects `display_name`.
+- docker-bootstrap `agent_name` defaults to `test-agent`, but compose runs `AGENT_NAME=helpdesk-01`: the agent certificate request then fails with 403 `agent_mismatch`.
+- `svc-praxova`, the capability mappings and DC01 LDAPS are still manual; until a mapping with an AD service account exists, the tool server's `ad-credentials` fetch returns 404 `NoAdMapping`.

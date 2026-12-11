@@ -226,7 +226,9 @@ The tool server setup panel includes an API key field that is no longer part of 
 1. Remove the API key field from the tool server create/edit UI components.
 2. Remove any API key validation middleware from the tool server if present.
 3. Remove the `ApiKey` column from the `ToolServer` entity if it exists in the schema.
-4. Update the tool server provisioning script (`provision-toolserver-certs.ps1`) documentation to clarify the two-layer auth model (mTLS + operation tokens).
+4. Document the auth model in the tool server setup docs: agent → tool server is mTLS + operation tokens; the tool server's own tool-server API key is used only *to the portal* (heartbeat, AD credentials). (`provision-toolserver-certs.ps1` was replaced by `tool-server/dotnet/scripts/configure-toolserver.ps1`, which creates that portal key; 2026-12-11.)
+
+> **Note (2026-12-11):** the API key field in `ToolServerDialog.razor` is still there. Do not remove tool-server API keys as such: the portal's `ad-credentials` and `heartbeat` endpoints now require the tool server's own key (see ADR-016's 2026-12-11 note).
 
 **Risk if Deferred:**
 - Operators may configure an API key expecting it to be enforced, creating a false sense of security.
@@ -236,11 +238,12 @@ The tool server setup panel includes an API key field that is no longer part of 
 
 ---
 
-## TD-010: Tool Server AD Credentials in appsettings.json (MEDIUM)
+## TD-010: Tool Server AD Credentials in appsettings.json (MEDIUM) — PARTIALLY RESOLVED
 
 **Location:** Tool server `appsettings.json` → `ToolServer.ServiceAccountUsername` / `ServiceAccountPassword`; `ActiveDirectoryService.cs`
 **Introduced:** Original tool server design (pre-ADR-015)
 **Workaround:** Credentials set directly in `appsettings.json` on tool01, readable by SYSTEM and Administrators only.
+**Partially resolved (status 2026-12-11):** the tool server fetches its AD credentials from the portal (`PortalCredentialService` → `GET /api/tool-servers/{id}/ad-credentials`, 15-minute in-memory cache), authenticated with its own tool-server API key; the portal returns 403 to any other caller (or for a disabled tool server) and 404 `NoAdMapping` until a capability mapping with a `windows-ad` service account exists. `configure-toolserver.ps1` writes `ToolServer:Portal:{Url,ToolServerId,ApiKey}`. Still open: `ActiveDirectoryService` falls back to `ServiceAccountUsername`/`ServiceAccountPassword` in `appsettings.json` when the portal returns nothing (Fix steps 3 and 5 below).
 
 **Problem:**
 The tool server's AD service account credentials (`svc-praxova-tool`) are stored in plaintext in `appsettings.json` on the tool server host. The admin portal already stores these credentials encrypted (envelope encryption, AES-256-GCM, Argon2id — ADR-015) in the `windows-ad` ServiceAccount record, but the tool server does not fetch them from the portal.
@@ -248,7 +251,7 @@ The tool server's AD service account credentials (`svc-praxova-tool`) are stored
 The architecture vision (ARCHITECTURE.md) is that the tool server retrieves its AD bind credentials from the portal at startup via the capability mapping's `service_account_id`, eliminating local credential storage entirely.
 
 **Fix:**
-1. Add a portal API endpoint: `GET /api/tool-servers/{id}/credentials` (mTLS-authenticated, returns decrypted AD credentials for the mapped service account).
+1. ~~Add a portal API endpoint~~ Done: `GET /api/tool-servers/{id}/ad-credentials` (authenticated with the tool server's own API key, not mTLS).
 2. Tool server calls this endpoint at startup, caching credentials in memory only.
 3. Remove `ServiceAccountUsername` / `ServiceAccountPassword` from `appsettings.json`.
 4. Add periodic credential refresh (e.g., every 60 minutes) to pick up rotations without restart.

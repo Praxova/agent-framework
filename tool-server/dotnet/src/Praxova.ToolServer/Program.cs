@@ -45,7 +45,7 @@ if (!string.IsNullOrEmpty(azureConfig["TenantId"]) && !string.IsNullOrEmpty(azur
 
 // Load Praxova CA for mTLS client certificate validation
 X509Certificate2? praxovaCA = null;
-var caRelativePath = "certs/ca.pem";  // Deployed by provision-toolserver-certs.ps1
+var caRelativePath = "certs/ca.pem";  // Deployed by scripts/configure-toolserver.ps1
 var fullCaPath = Path.Combine(builder.Environment.ContentRootPath, caRelativePath);
 
 if (File.Exists(fullCaPath))

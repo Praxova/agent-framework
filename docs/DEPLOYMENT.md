@@ -108,7 +108,7 @@ Install the enterprise root CA certificate into the tool server's
 **Option B — DC uses the Praxova internal CA:**  
 After deploying the portal (Step 2), issue a cert from the Praxova CA to the DC,
 or provision the Praxova CA onto the DC's LDAPS listener.
-See `scripts/provision-toolserver-certs.ps1` for the cert provisioning workflow.
+`tool-server/dotnet/scripts/configure-toolserver.ps1` shows the issuance call (`POST /api/pki/certificates/issue`) it uses for the tool server's own certificate.
 
 ---
 
@@ -390,42 +390,55 @@ Get-Service PraxovaToolServer
 Invoke-RestMethod -Uri "http://localhost:8080/api/v1/health"
 ```
 
-### 6.2 Provision TLS Certificates
+### 6.2 Configure the Tool Server
 
-Run the certificate provisioning script from any machine that can reach both the portal and `tool01`:
+Run `configure-toolserver.ps1` **on `tool01`**, in an elevated Windows PowerShell 5.1. It is in
+`praxova-toolserver.zip` under `scripts\` (source: `tool-server/dotnet/scripts/configure-toolserver.ps1`).
+The portal must be up and unsealed.
 
 ```powershell
-.\scripts\provision-toolserver-certs.ps1 `
-    -PortalUrl https://<docker-host-ip>:5001 `
-    -ToolServerHost tool01.yourdomain.com
+cd "C:\Program Files\Praxova\ToolServer\scripts"
+.\configure-toolserver.ps1 -PortalHost <docker-host-ip> -Credential (Get-Credential admin)
+# Optional: -CaFingerprint <sha256-hex> pins the portal CA (otherwise trust on first use)
 ```
 
 This script:
-1. Authenticates to the portal
-2. Issues a TLS certificate for the tool server from the Praxova internal CA
-3. Deploys the cert, key, and CA to `C:\Program Files\Praxova\ToolServer\certs\`
-4. Installs the Praxova CA into the Windows trusted root store
-5. Restricts key file permissions to SYSTEM and Administrators only
-6. Restarts the PraxovaToolServer service
-7. Verifies HTTPS on port 8443
+1. Fetches the Praxova CA from `http://<portal>:5000/api/pki/trust-bundle`, writes `certs\ca.pem` and
+   trusts it in `LocalMachine\Root`; every later call goes to `https://<portal>:5001`
+2. Logs in as the portal admin and registers the tool server (name = computer name, endpoint
+   `https://<fqdn>:8443`). An existing registration with a different endpoint is deleted and re-created,
+   which also deletes its capability mappings
+3. Revokes the tool server's old API keys and creates a new tool-server API key
+4. Has the portal CA issue the TLS certificate (the portal generates the key) and writes
+   `certs\toolserver-cert.pem` / `toolserver-key.pem`
+5. Exports the operation-token signing key to `certs\token-signing-key.json`
+6. Writes `appsettings.json` (`ToolServer:Portal:Url/ToolServerId/ApiKey`, `ToolServer:DomainName`,
+   `ToolServer:OperationToken:SelfUrl/TokenSigningKeyPath`)
+7. Restricts the key, signing-key and `appsettings.json` ACLs to SYSTEM, Administrators and the service account
+8. Restarts the service and requires HTTPS health on 8443, a heartbeat in the portal and a green
+   **Test Connectivity**
 
-After successful provisioning:
+It is idempotent; re-run it to rotate the certificate and API key (there is no automatic renewal).
+In the lab, `infra/opentofu/docker-bootstrap` runs it on TOOL01 over SSH
+(`null_resource.toolserver_configure`); see `docs/infra/PRAXOVA-WINDOWS-INFRA-RUNBOOK.md`.
+
+Afterwards:
 
 ```powershell
 Invoke-RestMethod -Uri "https://tool01.yourdomain.com:8443/api/v1/health"
 # Expected: { "status": "healthy", ... }
 ```
 
+If Test Connectivity fails, the portal container cannot reach `https://<fqdn>:8443/api/v1/health`:
+it must resolve the tool server's FQDN (`extra_hosts` in `docker-compose.yml`, or DNS).
 If `adConnected` is `false`, the tool server cannot reach the DC on port 636 — see the
-AD connectivity troubleshooting section below.
+AD connectivity troubleshooting section below. Until a capability mapping with an AD service
+account exists, the tool server's AD credential fetch returns 404 (`NoAdMapping`).
 
-### 6.3 Register the Tool Server in the Portal
+### 6.3 Capability Mappings
 
-Navigate to **Tool Servers → New**.
-
-- Name: `tool01`
-- URL: `https://tool01.yourdomain.com:8443`
-- Click **Test Connectivity** — should return green
+The script registers the tool server (**Tool Servers** shows `tool01` with a recent heartbeat);
+no manual registration or `appsettings.json` editing is needed. Capability mappings are still manual.
 
 Then navigate to **Capability Mappings** and create mappings:
 

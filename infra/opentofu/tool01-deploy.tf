@@ -48,8 +48,6 @@ locals {
   toolserver_msi_properties = {
     SERVICE_ACCOUNT          = var.toolserver_service_account != "LocalSystem" ? var.toolserver_service_account : ""
     SERVICE_ACCOUNT_PASSWORD = var.toolserver_service_password
-    CERT_PATH                = var.toolserver_cert_path
-    CERT_KEY_PATH            = var.toolserver_cert_key_path
     DOMAIN_NAME              = var.toolserver_domain_name
     HTTPS_PORT               = var.toolserver_https_port != 8443 ? tostring(var.toolserver_https_port) : ""
     HTTP_PORT                = var.toolserver_http_port != 8080 ? tostring(var.toolserver_http_port) : ""

@@ -27,7 +27,6 @@ PraxovaToolServer-Setup.exe /quiet ^
     DomainName="montanifarms.com" ^
     HttpsPort="8443" ^
     HttpPort="8080" ^
-    CertPath="C:\certs\toolserver.pfx" ^
     InstallFolder="D:\Praxova\ToolServer"
 ```
 
@@ -46,8 +45,8 @@ PraxovaToolServer-Setup.exe /uninstall /quiet
 | `DomainName` | *(empty)* | Active Directory domain name |
 | `HttpsPort` | `8443` | HTTPS port for API traffic |
 | `HttpPort` | `8080` | HTTP port for health checks |
-| `CertPath` | *(empty)* | Path to TLS certificate (PEM or PFX) |
-| `CertKeyPath` | *(empty)* | Path to private key (PEM only, not needed for PFX) |
+| `CertPath` | *(empty)* | Not read by the application (see note below) |
+| `CertKeyPath` | *(empty)* | Not read by the application (see note below) |
 | `InstallFolder` | `C:\Program Files\Praxova\ToolServer` | Override installation directory |
 
 > **Note**: Bundle variable names use camelCase (e.g., `ServiceAccount`),
@@ -67,7 +66,6 @@ msiexec /i PraxovaToolServer.msi /qn ^
     DOMAIN_NAME="montanifarms.com" ^
     HTTPS_PORT="8443" ^
     HTTP_PORT="8080" ^
-    CERT_PATH="C:\certs\toolserver.pfx" ^
     INSTALLFOLDER="D:\Praxova\ToolServer"
 ```
 
@@ -92,24 +90,53 @@ msiexec /x PraxovaToolServer.msi /qn
 | `DOMAIN_NAME` | *(empty)* | Active Directory domain name |
 | `HTTPS_PORT` | `8443` | HTTPS port for API traffic |
 | `HTTP_PORT` | `8080` | HTTP port for health checks |
-| `CERT_PATH` | *(empty)* | Path to TLS certificate (PEM or PFX) |
-| `CERT_KEY_PATH` | *(empty)* | Path to private key (PEM only, not needed for PFX) |
+| `CERT_PATH` | *(empty)* | Not read by the application (see note below) |
+| `CERT_KEY_PATH` | *(empty)* | Not read by the application (see note below) |
 | `INSTALLFOLDER` | `C:\Program Files\Praxova\ToolServer` | Installation directory |
+
+> **TLS certificates**: the tool server always loads fixed files under the
+> install folder — `certs\toolserver-cert.pem`, `certs\toolserver-key.pem`
+> and `certs\ca.pem` — and serves HTTPS on 8443 only when the first two
+> exist. `CERT_PATH`/`CERT_KEY_PATH` (`CertPath`/`CertKeyPath`) still exist
+> as properties but are ignored; `configure-toolserver.ps1` writes the files.
 
 ## Post-Install Configuration
 
-After installation, run the interactive configuration script:
+After installation, run `configure-toolserver.ps1` on the tool server in an
+elevated Windows PowerShell 5.1 (source: `tool-server/dotnet/scripts/`; the
+`praxova-toolserver.zip` build artifact carries it under `scripts\`). The
+portal must be up and unsealed.
 
 ```powershell
-cd "C:\Program Files\Praxova\ToolServer"
-.\configure-toolserver.ps1
+# By hand
+.\configure-toolserver.ps1 -PortalHost <docker-host-ip> -Credential (Get-Credential admin)
+
+# Non-interactive: parameters (incl. AdminUser/AdminPassword) in a JSON file
+# that the script deletes once read
+powershell.exe -NonInteractive -ExecutionPolicy Bypass -File .\configure-toolserver.ps1 -ParamsFile C:\setup\toolserver-config-params.json
 ```
 
-This configures:
-- AD domain connection and connectivity test
-- TLS certificate paths
-- Port settings
-- Service restart with health check
+Using the portal REST API as a portal administrator, it:
+- Fetches the Praxova CA from `http://<portal>:5000/api/pki/trust-bundle`
+  (optionally pinned with `-CaFingerprint`), writes `certs\ca.pem` and trusts
+  it in `LocalMachine\Root`; all further calls use `https://<portal>:5001`
+- Registers the tool server (endpoint `https://<fqdn>:8443`; an existing
+  registration with a different endpoint is deleted and re-created, losing
+  its capability mappings)
+- Revokes old tool-server API keys and creates a new one
+- Has the portal CA issue the TLS certificate (`certs\toolserver-cert.pem`,
+  `certs\toolserver-key.pem`) and exports the operation-token signing key
+  (`certs\token-signing-key.json`)
+- Writes `ToolServer:Portal:{Url,ToolServerId,ApiKey}`, `ToolServer:DomainName`
+  and `ToolServer:OperationToken:{SelfUrl,TokenSigningKeyPath}` to
+  `appsettings.json` and restricts the ACLs of the secret files
+- Restarts the service and requires HTTPS health, a portal heartbeat and a
+  green portal Test Connectivity
+
+It is idempotent; re-run it to rotate the certificate and API key. The tool
+server uses its own API key for heartbeats and AD credential fetches; the
+portal refuses those calls (403) for any other caller. In the lab,
+`infra/opentofu/docker-bootstrap/toolserver.tf` runs this script on TOOL01.
 
 ## Service Management
 

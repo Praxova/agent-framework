@@ -96,12 +96,14 @@ docker compose up -d
 
 ### Tool Server (Windows)
 
-The tool server runs as a Windows Service on a domain-joined machine. Install using the provided MSI from the [Releases](https://github.com/Praxova/agent-framework/releases) page, then provision certificates:
+The tool server runs as a Windows Service on a domain-joined machine. Install using the provided MSI from the [Releases](https://github.com/Praxova/agent-framework/releases) page, then configure it (portal registration, TLS certificate, mTLS trust, `appsettings.json`):
 
 ```powershell
-# On the domain-joined tool server machine
-.\scripts\provision-toolserver-certs.ps1 -PortalUrl https://<docker-host-ip>:5001 -ToolServerHost <tool-server-fqdn>
+# On the tool server machine, elevated Windows PowerShell
+.\configure-toolserver.ps1 -PortalHost <docker-host-ip> -Credential (Get-Credential admin)
 ```
+
+The script is `tool-server/dotnet/scripts/configure-toolserver.ps1`; in the lab, `infra/opentofu/docker-bootstrap` runs it on TOOL01 for you.
 
 See [tool-server/dotnet/DEPLOYMENT.md](tool-server/dotnet/DEPLOYMENT.md) for full deployment instructions.
 

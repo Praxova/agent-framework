@@ -527,7 +527,9 @@ After a full reset you must:
 - Change the default admin password (`admin`/`admin`) at first login
 - Re-create all service accounts (ServiceNow, LLM, AD) in the portal UI
 - Re-generate the agent API key and update `.env`
-- Re-provision tool server TLS cert (old CA is gone)
+- Re-run tool server configuration (new CA; the tool server registration and its API key are gone):
+  `configure-toolserver.ps1` on TOOL01, or `null_resource.toolserver_configure` in `infra/opentofu/docker-bootstrap`
+  (force it with `-replace`; see the Windows infra runbook, Section 3)
 
 The model is in a separate volume (`praxova-llm-models`) and is NOT affected by the reset.
 
@@ -573,7 +575,9 @@ packer build -var-file="ubuntu-docker-host.pkrvars.hcl" .
 | `build-containers.sh` | Build portal + agent images, save as tarballs in `build/artifacts/` |
 | `deploy-containers.sh` | rsync tarballs to remote host, load images, start stack |
 | `build-toolserver.sh` | Builds .NET tool server on build01 (Windows), pulls zip back |
-| `provision-toolserver-certs.ps1` | Issues TLS cert from portal PKI to tool01 |
+
+The tool server is configured by `tool-server/dotnet/scripts/configure-toolserver.ps1` (runs on TOOL01: portal
+registration, TLS cert from the portal PKI, `appsettings.json`), which `infra/opentofu/docker-bootstrap/toolserver.tf` runs over SSH.
 
 ### Packer Directory (`infra/packer/ubuntu-docker-host/`)
 

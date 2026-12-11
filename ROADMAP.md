@@ -88,7 +88,8 @@ what exists more reliable and enterprise-ready.
 
 ### Infrastructure
 
-- 📋 **Installer verification** — validate `provision-toolserver-certs.ps1` and
+- 📋 **Installer verification** — validate `configure-toolserver.ps1` (and its
+  OpenTofu wrapper, `infra/opentofu/docker-bootstrap/toolserver.tf`) and the
   tool server installer against current build artifacts
 
 ---

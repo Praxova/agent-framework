@@ -84,8 +84,12 @@ Praxova Root CA  (RSA 4096, generated at install, private key encrypted at rest)
 The CA certificate is distributed to all components at startup:
 - Docker containers: volume-mounted to `/etc/ssl/certs/praxova-ca.pem`, loaded into
   the .NET trust store by a bootstrap script before the main process starts
-- Tool server (Windows): installed into `LocalMachine\Root` certificate store manually
-  (automated via `scripts/provision-toolserver-certs.ps1`)
+- Tool server (Windows): `tool-server/dotnet/scripts/configure-toolserver.ps1`, run on the
+  tool server host, fetches the CA from the portal's trust bundle (`/api/pki/trust-bundle`, optional
+  fingerprint pin), writes `certs\ca.pem`, installs it into `LocalMachine\Root` and has the portal CA
+  issue the tool server's own certificate (`certs\toolserver-cert.pem` / `toolserver-key.pem`). In the
+  lab, `infra/opentofu/docker-bootstrap/toolserver.tf` runs it over SSH. There is no automatic renewal
+  yet; re-run the script.
 
 Enterprise CA integration (AD CS, Vault PKI, Step CA) is a planned post-launch
 feature. See ADR-014 for the full roadmap.
@@ -136,7 +140,7 @@ Agent                      Admin Portal               Tool Server           Acti
   │     + service account ref   │                          │                      │
   │◄────────────────────────────│                          │                      │
   │                             │                          │                      │
-  │  3. POST /api/v1/tools/     │                          │                      │
+  │  3. POST /api/v1/           │                          │                      │
   │     password/reset          │                          │                      │
   │     [mTLS: agent-client.crt]│                          │                      │
   │──────────────────────────────────────────────────────► │                      │
@@ -527,7 +531,8 @@ POST /api/approvals/{id}/resume           → agent calls after human decides
 
 # Heartbeat / status
 POST /api/agents/{name}/heartbeat
-POST /api/tool-servers/{id}/heartbeat
+POST /api/tool-servers/{id}/heartbeat     → tool server's own API key only (403 otherwise)
+GET  /api/tool-servers/{id}/ad-credentials → tool server's own API key only (403 otherwise)
 ```
 
 **Three-layer .NET architecture:**
@@ -579,20 +584,26 @@ service account (`svc-praxova`) which is configured in the portal's ServiceAccou
 for the `windows-ad` provider.
 
 **Authentication:**
-- Inbound: mTLS — validates the agent's client certificate against the Praxova CA
+- Inbound: mTLS — validates the agent's client certificate against the Praxova CA — plus a
+  portal-issued operation token per call (ADR-016)
+- Outbound to the portal: its own tool-server API key (`UserRole.ToolServer`, created by
+  `configure-toolserver.ps1` and stored in `appsettings.json` as `ToolServer:Portal:ApiKey`) for
+  `POST /api/tool-servers/{id}/heartbeat` and `GET /api/tool-servers/{id}/ad-credentials`. The portal
+  serves both only when the key's `tool_server_id` claim equals `{id}` (otherwise 403), and refuses AD
+  credentials to a disabled tool server
 - Outbound to AD: LDAPS bind using `svc-praxova` credentials (retrieved from portal)
 
 **API surface:**
 ```
-GET  /api/health                         → connectivity check + AD reachability
-POST /api/v1/tools/password/reset
-POST /api/v1/tools/groups/add-member
-POST /api/v1/tools/groups/remove-member
-GET  /api/v1/tools/groups/{name}
-GET  /api/v1/tools/user/{username}/groups
-POST /api/v1/tools/permissions/grant
-POST /api/v1/tools/permissions/revoke
-GET  /api/v1/tools/permissions/{path}
+GET  /api/v1/health                      → connectivity check + AD reachability (portal Test Connectivity)
+POST /api/v1/password/reset
+POST /api/v1/groups/add-member
+POST /api/v1/groups/remove-member
+GET  /api/v1/groups/{name}
+GET  /api/v1/user/{username}/groups
+POST /api/v1/permissions/grant
+POST /api/v1/permissions/revoke
+GET  /api/v1/permissions/{path}
 ```
 
 ---

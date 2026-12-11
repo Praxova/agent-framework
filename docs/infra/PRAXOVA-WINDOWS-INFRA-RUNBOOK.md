@@ -236,7 +236,9 @@ tofu apply -target=null_resource.tool01_verify       # ~8 min, only starts after
 (`tofu apply` asks for confirmation; type `yes` after reading the plan. OpenTofu prints a warning
 that `-target` is for exceptional use; that is expected here.) The tool server MSI
 (`tool01_deploy_toolserver`) and the other VMs are separate steps; see the Docker host runbook for
-docker01 and Section 2 below.
+docker01 and Section 2 below. The tool server's portal registration, TLS certificate and
+`appsettings.json` are set later, once the portal is up, by `docker-bootstrap`
+(`null_resource.toolserver_configure`, Section 3).
 
 **What happens during deployment:**
 
@@ -345,7 +347,7 @@ Resolve-DnsName montanifarms.com
 | State (directory) | Resources | Notes |
 |---|---|---|
 | `infra/opentofu` (root) | `dc01` (VM 200), `tool01` (201), `tool01_deploy_toolserver` (MSI), `client01` (210), `client02` (211), `docker01` (110, GPU), `esxi01`, vCenter (`vcsa`), `horizon_cs01`, `horizon_tool01` | One local state file `terraform.tfstate` (not in git, not backed up, **sensitive**). Every VM above is in it. |
-| `infra/opentofu/docker-bootstrap` | `null_resource.docker_bootstrap`, `null_resource.llm_model_upload` | Separate local state; no cloud provider. Provisions the model and the agent on an existing docker01. |
+| `infra/opentofu/docker-bootstrap` | `null_resource.docker_bootstrap`, `null_resource.llm_model_upload`, `null_resource.toolserver_configure` | Separate local state; no cloud provider. Provisions the model and the agent on an existing docker01, and configures the tool server on TOOL01 (`toolserver.tf` runs `tool-server/dotnet/scripts/configure-toolserver.ps1` over SSH). Reads TOOL01's IP, FQDN, domain and instance id from the root state's outputs (`tool01_ip`, `tool01_fqdn`, `tool01_instance_id`, `ad_domain`) via `terraform_remote_state`. |
 
 Dependency order inside the root state (`depends_on`): `dc01` -> `tool01` -> `tool01_deploy_toolserver`
 and `client01` -> `client02` -> `horizon_cs01`. `esxi01` -> `vcsa`. `docker01` and `horizon_tool01` do not
@@ -396,7 +398,7 @@ Per VM, the addresses to replace together:
 
 | VM | Addresses |
 |---|---|
-| `tool01` | `proxmox_virtual_environment_vm.tool01`, `time_sleep.tool01_boot_wait`, `time_sleep.tool01_join_wait` (setup/verify/deploy re-run through their `mac_addr` trigger) |
+| `tool01` | `proxmox_virtual_environment_vm.tool01`, `time_sleep.tool01_boot_wait`, `time_sleep.tool01_join_wait` (setup/verify/deploy re-run through their `mac_addr` trigger). Then re-run `docker-bootstrap` (below): `toolserver_configure` re-runs because the `tool01_instance_id` output changed. |
 | `dc01` | `proxmox_virtual_environment_vm.dc01`, `time_sleep.dc01_boot_wait`, `null_resource.dc01_setup`, `time_sleep.dc01_promote_wait`, `null_resource.dc01_verify` (their triggers only use `vm_id`, which stays 200, so they must be named explicitly). **A new DC is a new domain**: every member (tool01, client01, ...) must then be rebuilt, in order. |
 | `docker01` | `proxmox_virtual_environment_vm.docker01`, `time_sleep.docker01_boot_wait` (`docker01_ssh_ready` re-runs through its `mac_addr` trigger). Then redeploy the stack (`make deploy-only`) and re-run the bootstrap (below). |
 
@@ -404,8 +406,10 @@ Per VM, the addresses to replace together:
 because it keeps the rest of the graph consistent. Free the bootstrap IP first: only one Windows clone can
 use `10.0.0.90` (`template_ip`) at a time, so never run two member rebuilds in parallel.
 
-**The `docker-bootstrap` gotcha:** it has its own state, so rebuilding docker01 in the root state does not
-re-run it. After a docker01 rebuild, in `infra/opentofu/docker-bootstrap` either change `deployment_tag`
+**The `docker-bootstrap` gotcha:** it has its own state, so rebuilding docker01 or TOOL01 in the root state does not
+re-run it. After a TOOL01 rebuild, `tofu apply` there re-runs `toolserver_configure` (its `tool01_instance_id`
+trigger reads the root output). After a docker01 rebuild, in `infra/opentofu/docker-bootstrap` either change
+`deployment_tag` (this also re-runs `toolserver_configure`, since a redeployed portal may have a new CA)
 or force both resources:
 
 ```bash
@@ -456,8 +460,13 @@ run it with an explicit decision to lose every VM in the state.
 
 1. **Templates** (Packer): Windows Server 2022 (VM 9000) with `./build-answer-iso.sh` then `packer build` (Section 1); Ubuntu Docker host (VM 9010, dev-environment runbook Section 1); Windows 11 if you use `client01/02`.
 2. **DC01** first: `tofu apply -target=null_resource.dc01_verify`. Everything else depends on the domain.
-3. **TOOL01**: `tofu apply -target=null_resource.tool01_verify`, then the tool server MSI (`tool01_deploy_toolserver`, or `make build-toolserver-msi` on the Windows build host and install it), then TLS certificates (`scripts/provision-toolserver-certs.ps1`, `docs/DEPLOYMENT.md` Section 6.2).
-4. **docker01**: `tofu apply -target=null_resource.docker01_ssh_ready`, then `make deploy` (images) from the repo root, then `docker-bootstrap` (`tofu apply` in `infra/opentofu/docker-bootstrap`: model, agent, API key). Then `docs/DEPLOYMENT.md` Section 5 onwards.
+3. **TOOL01**: `tofu apply -target=null_resource.tool01_verify`, then the tool server MSI (`tool01_deploy_toolserver`, or `make build-toolserver-msi` on the Windows build host and install it). The tool server is configured in step 4, after the portal is up.
+4. **docker01 and the stack**: `tofu apply -target=null_resource.docker01_ssh_ready`, then `make deploy` (images) from the repo root, and make sure the portal is unsealed (`PRAXOVA_UNSEAL_PASSPHRASE`). Then `docker-bootstrap` (`tofu apply` in `infra/opentofu/docker-bootstrap`): model, agent, agent API key, and `null_resource.toolserver_configure`, which runs `configure-toolserver.ps1` on TOOL01 over SSH (portal registration, tool-server API key, TLS certificate from the portal CA, operation-token key, `appsettings.json`; it fails unless HTTPS health, a portal heartbeat and Test Connectivity succeed). Set `tool01_admin_password` (= root `windows_admin_password`) in `docker-bootstrap/terraform.tfvars`; optional: `toolserver_configure_enabled` (default `true`), `toolserver_name` (default `tool01`), `toolserver_ca_fingerprint`.
+   - **Once, before the first run:** the root outputs it reads must exist in the root state: `tofu apply -refresh-only` in `infra/opentofu` (or any root apply after the outputs were added).
+   - **While `null_resource.docker_bootstrap` is tainted** (known drift), run the tool server step alone: `tofu apply -target=null_resource.toolserver_configure` in `infra/opentofu/docker-bootstrap`.
+   - Still manual afterwards: the `svc-praxova` service account, capability mappings and DC01 LDAPS (`docs/DEPLOYMENT.md` Section 6.3); until then the tool server's AD credential fetch returns 404 `NoAdMapping`.
+
+   Then `docs/DEPLOYMENT.md` Section 5 onwards.
 5. **Optional**: `client01`, `client02`, `esxi01`/vCenter, Horizon VMs.
 
 **Delete everything in the root state** (only for a deliberate full teardown; the templates 9000/9010 are not
@@ -506,8 +515,8 @@ the container build and model transfer for docker01.
 | `client01.tf`, `client02.tf` | Windows 11 clients (after tool01 / client01) |
 | `docker01.tf`, `docker-variables.tf` | Ubuntu Docker host (GPU), independent of the domain |
 | `esxi01.tf`, `vcsa.tf`, `horizon-*.tf` | Nested ESXi/vCenter/Horizon lab |
-| `docker-bootstrap/` | Separate state: model, agent registration, API key on docker01 |
-| `outputs.tf` | Environment summary output |
+| `docker-bootstrap/` | Separate state: model, agent registration, API key on docker01; `toolserver.tf` configures the tool server on TOOL01 |
+| `outputs.tf` | Environment summary output; `tool01_ip`, `tool01_fqdn`, `tool01_instance_id`, `ad_domain` are read by `docker-bootstrap/toolserver.tf` |
 | `scripts/setup-dc.ps1` | Three-phase DC promotion (install role → rename/re-IP → promote → cleanup) |
 | `scripts/setup-member.ps1` | Three-phase domain join (rename/re-IP → DNS wait → join) |
 

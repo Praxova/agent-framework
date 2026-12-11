@@ -82,55 +82,55 @@ Expected response:
 ```
 
 `adConnected: false` is expected at this stage — the Tool Server has not yet
-received its credentials from the portal. That happens in Step 4.
+received its credentials from the portal. That happens after Step 3 (configuration)
+and Step 5 (capability mappings).
 
 ---
 
-## Step 3 — Provision TLS Certificates
+## Step 3 — Configure the Tool Server
 
 Praxova secures the connection between the Praxova agent and Tool Server using
 TLS certificates issued from the Admin Portal's internal certificate authority.
-The provisioning script handles this automatically.
-
-Run this from any machine that can reach both the Admin Portal and the Tool Server:
+One script, run **on the Tool Server** in the same elevated PowerShell window,
+registers the Tool Server in the portal, provisions its certificates and
+writes its settings. The Admin Portal must be running and unsealed.
 
 ```powershell
-.\scripts\provision-toolserver-certs.ps1 `
-    -PortalUrl https://<docker-host-ip>:5001 `
-    -ToolServerHost toolserver01.yourdomain.com
+cd "C:\Program Files\Praxova\ToolServer\scripts"
+.\configure-toolserver.ps1 -PortalHost <docker-host-ip> -Credential (Get-Credential admin)
 ```
 
-The script will prompt for your Admin Portal credentials, then:
+`-Credential` is your Admin Portal administrator login (you are prompted if
+you leave it out). Optionally add `-CaFingerprint <sha256>` to pin the
+portal's CA; without it the CA is trusted on first use. The script then:
 
-1. Issue a TLS certificate for the Tool Server from the Praxova internal CA
-2. Deploy the certificate, key, and CA to
+1. Downloads the Praxova CA from the portal and installs it into the Windows
+   trusted root certificate store
+2. Registers the Tool Server in the portal (name = computer name, URL
+   `https://<computer>.<domain>:8443`) and creates its own API key
+3. Issues a TLS certificate for the Tool Server from the Praxova internal CA
+   and saves the certificate, key and CA to
    `C:\Program Files\Praxova\ToolServer\certs\`
-3. Install the Praxova CA into the Windows trusted root certificate store
-4. Restrict key file permissions to SYSTEM and Administrators only
-5. Restart the PraxovaToolServer service
-6. Verify HTTPS is working on port 8443
+4. Writes the portal URL, Tool Server ID, API key and domain to
+   `appsettings.json` and restricts access to the key files and
+   `appsettings.json` to SYSTEM, Administrators and the service account
+5. Restarts the PraxovaToolServer service, checks HTTPS on port 8443, waits
+   for the Tool Server's first heartbeat in the portal and runs the portal's
+   **Test Connectivity**
 
-After the script completes, verify HTTPS is working:
-
-```powershell
-Invoke-RestMethod -Uri "https://toolserver01.yourdomain.com:8443/api/v1/health"
-```
+It stops with an `ERROR:` line if any step fails. It is safe to run again;
+each run issues a new certificate and API key.
 
 ---
 
-## Step 4 — Register the Tool Server in the Portal
+## Step 4 — Check the Tool Server in the Portal
 
-Open the Admin Portal and navigate to **Tool Servers → New**.
+Open the Admin Portal and navigate to **Tool Servers**. Your Tool Server is
+listed with a recent heartbeat; there is nothing to register by hand.
+**Test Connectivity** (which calls `https://<tool-server>:8443/api/v1/health`
+from the portal) should show a green status.
 
-| Field | Value |
-|-------|-------|
-| Name | `toolserver01` (or a descriptive name) |
-| URL | `https://toolserver01.yourdomain.com:8443` |
-
-Click **Test Connectivity**. The portal will attempt to reach the Tool Server
-and verify the TLS certificate. You should see a green status indicator.
-
-If the connectivity test fails, see the
+If the script or the connectivity test fails, see the
 [Troubleshooting](#troubleshooting) section below.
 
 ---
@@ -153,6 +153,8 @@ Navigate to **Capability Mappings** and create one mapping for each capability:
 
 The "Active Directory" service account here is the one you created in step 7.4
 of the Docker host setup — the account backed by your `svc-praxova` AD credentials.
+The Tool Server fetches these credentials from the portal with its own API key;
+until a mapping with an AD service account exists, that fetch is refused.
 
 ---
 
@@ -208,15 +210,24 @@ New-NetFirewallRule -DisplayName "Praxova Tool Server" `
 curl -sk https://toolserver01.yourdomain.com:8443/api/v1/health
 ```
 
+- Confirm the portal container can resolve the Tool Server's name: add it to
+  DNS or to `extra_hosts` in `docker-compose.yml`.
+
+### The script reports no heartbeat
+
+The Tool Server could not reach the portal on port 5001 or its API key was
+rejected. Check the Application event log (source `PraxovaToolServer`) and
+re-run the script.
+
 ### TLS certificate error during connectivity test
 
 The portal cannot verify the Tool Server's certificate.
 
-- Confirm the provisioning script ran successfully and the certificate files
-  exist in `C:\Program Files\Praxova\ToolServer\certs\`
+- Confirm `configure-toolserver.ps1` finished without an `ERROR:` line and the
+  certificate files exist in `C:\Program Files\Praxova\ToolServer\certs\`
 - Confirm the Praxova CA is installed in the Windows trusted root store
-  on the Tool Server (the provisioning script does this automatically)
-- Re-run the provisioning script if in doubt — it is safe to run again
+  on the Tool Server (the script does this automatically)
+- Re-run the script if in doubt — it is safe to run again
 
 ### `adConnected: false` after configuration
 

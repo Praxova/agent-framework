@@ -6,7 +6,7 @@
     Run by null_resource.tool01_deploy_toolserver (tool01-deploy.tf) over SSH.
     OpenTofu uploads C:\setup\PraxovaToolServer.msi and C:\setup\toolserver-params.json,
     a JSON object of MSI properties (SERVICE_ACCOUNT, SERVICE_ACCOUNT_PASSWORD,
-    CERT_PATH, CERT_KEY_PATH, DOMAIN_NAME, HTTPS_PORT, HTTP_PORT). Empty values are
+    DOMAIN_NAME, HTTPS_PORT, HTTP_PORT). Empty values are
     skipped so the MSI keeps its defaults. The params file can hold the service
     account password, so it is deleted as soon as it has been read, and the
     password is never printed (the MSI marks that property Hidden, which keeps it

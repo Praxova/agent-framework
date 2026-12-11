@@ -61,20 +61,10 @@ variable "toolserver_service_password" {
 }
 
 # --- TLS Certificate ---
-# These map to the MSI's CERT_PATH and CERT_KEY_PATH properties.
-# The paths are where the certs will live ON THE WINDOWS SERVER, not locally.
-
-variable "toolserver_cert_path" {
-  description = "Path to TLS certificate on the Windows server (e.g., C:\\certs\\toolserver.pfx). Empty = no TLS."
-  type        = string
-  default     = ""
-}
-
-variable "toolserver_cert_key_path" {
-  description = "Path to TLS private key on the Windows server. Empty = no separate key file."
-  type        = string
-  default     = ""
-}
+# No variables here. The tool server reads fixed files (certs\toolserver-cert.pem,
+# toolserver-key.pem, ca.pem) that docker-bootstrap/toolserver.tf has the portal CA
+# issue after the stack is up. (The MSI's CERT_PATH/CERT_KEY_PATH properties are
+# not read by the application.)
 
 # --- Network ---
 # These map to the MSI's HTTPS_PORT and HTTP_PORT properties.

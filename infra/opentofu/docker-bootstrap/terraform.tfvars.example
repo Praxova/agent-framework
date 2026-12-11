@@ -34,3 +34,14 @@ portal_admin_password = "<PORTAL_ADMIN_PASSWORD>"
 # HTTP URL for the portal, as seen from inside the Docker host
 # portal_http_url = "http://localhost:5000"
 # deployment_tag = "dev"
+
+# --- Tool server configuration (toolserver.tf) ----------------------
+# TOOL01's IP, FQDN and domain come from the root configuration's outputs.
+# TOOL01 local Administrator password (= root windows_admin_password)
+tool01_admin_password = "<WINDOWS_ADMIN_PASSWORD>"
+# Set false to skip configuring the tool server (e.g. no TOOL01 in this lab)
+# toolserver_configure_enabled = true
+# Name of the tool server in the portal
+# toolserver_name = "tool01"
+# Optional SHA-256 fingerprint (hex) the portal CA must match; empty = trust on first use
+# toolserver_ca_fingerprint = ""

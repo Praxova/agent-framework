@@ -20,7 +20,7 @@ output "toolserver_deployment" {
     https_port      = var.toolserver_https_port
     http_port       = var.toolserver_http_port
     domain          = var.toolserver_domain_name != "" ? var.toolserver_domain_name : "not configured"
-    tls             = var.toolserver_cert_path != "" ? "enabled" : "disabled"
+    tls             = "configured by docker-bootstrap (toolserver.tf)"
     } : {
     status          = "skipped"
     msi_hash        = "n/a"

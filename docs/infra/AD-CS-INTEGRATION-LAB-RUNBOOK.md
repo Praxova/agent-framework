@@ -549,8 +549,9 @@ or use the dirtier approach of pre-seeding the IssuedCertificates table).
 
 ### 11b. Tool server cert
 
-Use the existing `provision-toolserver-certs.ps1` as a template, but skip the
-portal API call — we already have the cert. Copy the files to
+Do this by hand, not with `tool-server/dotnet/scripts/configure-toolserver.ps1`:
+that script always has the portal CA issue a new cert and rewrites `ca.pem` from
+the portal's trust bundle, so re-running it would undo this step. Copy the files to
 `tool01:C:\Program Files\Praxova\ToolServer\certs\` as
 `toolserver-cert.pem` / `toolserver-key.pem`, and restart the
 `PraxovaToolServer` service. Don't forget to also copy the AD CS root over as
@@ -749,9 +750,12 @@ touches AD CS.
 
 ### 15b. Reset tool server cert provisioning
 
-Re-run `scripts/provision-toolserver-certs.ps1` to put an internal-CA-issued
-cert back on `tool01`. This replaces `toolserver-cert.pem`, `toolserver-key.pem`,
-and `ca.pem` in the tool server's `certs\` directory with internal-CA versions.
+Re-run `tool-server/dotnet/scripts/configure-toolserver.ps1` on `tool01` (or
+`null_resource.toolserver_configure` in `infra/opentofu/docker-bootstrap`) to put
+an internal-CA-issued cert back. This replaces `toolserver-cert.pem`,
+`toolserver-key.pem` and `ca.pem` in the tool server's `certs\` directory with
+internal-CA versions and, because the database was wiped, re-registers the tool
+server and creates its new portal API key.
 
 ### 15c. Revoke the AD-CS-issued Praxova certs (good hygiene)
 

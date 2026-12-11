@@ -156,29 +156,27 @@ Start-Service PraxovaToolServer
 
 ---
 
-## 3. TLS Certificate Provisioning (Tool Server)
+## 3. Tool Server Configuration (registration + TLS)
 
 The admin portal runs an internal PKI. Portal and agent certs are auto-generated.
-The tool server needs its cert provisioned separately.
+The tool server is registered and gets its cert from `configure-toolserver.ps1`,
+run **on tool01** (elevated Windows PowerShell 5.1; source
+`tool-server/dotnet/scripts/`, also in the zip under `scripts\`):
 
 ```powershell
-# Run from any Windows machine with network access to portal + tool01
-.\scripts\provision-toolserver-certs.ps1 `
-    -PortalUrl https://10.0.0.10:5001 `
-    -ToolServerHost tool01
+.\configure-toolserver.ps1 -PortalHost 10.0.0.10 -Credential (Get-Credential admin)
 ```
 
 This script:
-1. Authenticates to the portal (prompts for admin credentials)
-2. Calls `POST /api/pki/certificates/issue` to mint a cert with proper SANs
-3. Deploys cert + key + CA to `tool01:\Program Files\Praxova\ToolServer\certs\`
-4. Imports the Praxova CA into the Windows trusted root store on tool01
-5. Restricts key file permissions to SYSTEM + Administrators
-6. Restarts the PraxovaToolServer service
-7. Verifies HTTPS on port 8443
+1. Fetches the CA from `http://<portal>:5000/api/pki/trust-bundle` (optional `-CaFingerprint` pin) and trusts it
+2. Logs in to `https://<portal>:5001` and registers the tool server (`https://<fqdn>:8443`)
+3. Revokes old tool-server API keys and creates a new one
+4. Calls `POST /api/pki/certificates/issue` (portal generates the key) and writes `certs\`
+5. Exports the operation-token signing key, writes `appsettings.json` (portal URL, tool server id, API key, domain, SelfUrl)
+6. Restricts ACLs, restarts PraxovaToolServer, requires HTTPS health, a portal heartbeat and a green Test Connectivity
 
-**After provisioning**, update the tool server URL in the Admin Portal UI:
-`http://tool01:8080` → `https://tool01:8443`
+No manual portal registration or `appsettings.json` editing. In the lab,
+`infra/opentofu/docker-bootstrap` (`null_resource.toolserver_configure`) runs it over SSH.
 
 ---
 

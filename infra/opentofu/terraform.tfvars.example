@@ -60,10 +60,7 @@ horizon_cs_recovery_password = "<HORIZON_CS_RECOVERY_PASSWORD>"
 # toolserver_service_account = "LocalSystem"
 # Password for domain service accounts. Leave empty for LocalSystem or gMSA (gMSA passwords are managed by AD automatically).
 # toolserver_service_password = "<TOOLSERVER_SERVICE_PASSWORD>"
-# Path to TLS certificate on the Windows server (e.g., C:\\certs\\toolserver.pfx). Empty = no TLS.
-# toolserver_cert_path = ""
-# Path to TLS private key on the Windows server. Empty = no separate key file.
-# toolserver_cert_key_path = ""
+# (TLS certificates are not set here: docker-bootstrap/toolserver.tf has the portal CA issue them.)
 # HTTPS listener port for the tool server
 # toolserver_https_port = 8443
 # HTTP health check port for the tool server
@@ -172,8 +169,6 @@ vcsa_sso_password = "<VCSA_SSO_PASSWORD>"
 # toolserver_service_account  = "MONTANIFARMS\\svc-praxova"
 # toolserver_service_password = "<TOOLSERVER_SERVICE_PASSWORD>"  # Move to vault in prod!
 # toolserver_domain_name      = "montanifarms.com"
-# toolserver_cert_path        = "C:\\certs\\toolserver.pfx"
-# toolserver_cert_key_path    = "C:\\certs\\toolserver.key"
 # toolserver_https_port       = 8443
 # toolserver_http_port        = 8080
 

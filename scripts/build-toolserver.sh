@@ -123,8 +123,8 @@ echo ""
 echo "── [4/5] Bundling deployment scripts ────────────────────────────"
 
 ssh "$BUILD_HOST" "New-Item -Path '${BUILD_DIR}/publish/win-service/scripts' -ItemType Directory -Force | Out-Null"
-scp "${PROJECT_ROOT}/scripts/provision-toolserver-certs.ps1" "${BUILD_HOST}:${BUILD_DIR}/publish/win-service/scripts/"
-echo "  Bundled provision-toolserver-certs.ps1"
+scp "${TOOL_SERVER_SRC}/scripts/configure-toolserver.ps1" "${BUILD_HOST}:${BUILD_DIR}/publish/win-service/scripts/"
+echo "  Bundled configure-toolserver.ps1"
 
 # ── Step 5: Pull artifacts back ──────────────────────────────────
 echo ""
