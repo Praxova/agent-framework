@@ -570,6 +570,9 @@ the container build and model transfer for docker01.
 - Look at the VM console in Proxmox — is it stuck at OOBE?
 - Increase `winrm_timeout` if Windows is slow to configure
 
+**Tofu: `''C:' is not recognized as an internal or external command` from remote-exec**
+- OpenTofu 1.13.x runs the uploaded script as `'C:/windows/temp/terraform_N.cmd'` (POSIX quoting, opentofu/opentofu#4330, applied even with `target_platform = "windows"`), which `cmd.exe` cannot parse. `main.tf` pins `< 1.13.0` for this reason (in a `language { compatible_with { opentofu = ... } }` block: OpenTofu 1.13 ignores `terraform.required_version` in `.tf` files); install 1.12.13 (apt: `sudo apt install tofu=1.12.13 && sudo apt-mark hold tofu`). Switching `sshd` to PowerShell does not help: PowerShell prints the quoted path instead of running it.
+
 **Tofu: `Provisioners no longer support WinRM`**
 - OpenTofu 1.13 dropped the `winrm` connection type. The `.tf` files now use `type = "ssh"` with `target_platform = "windows"`; this error means an older checkout.
 
@@ -601,7 +604,7 @@ the container build and model transfer for docker01.
 ## Design Decisions
 
 **Why SSH for OpenTofu but WinRM for Packer?**
-OpenTofu 1.13 removed the `winrm` connection type from provisioners (its client libraries are unmaintained), so the `null_resource` provisioners connect over SSH (`type = "ssh"`, `target_platform = "windows"`; `sshd`'s default shell stays `cmd.exe`, which is what remote-exec's `.cmd` scripts need). Packer's WinRM communicator is unaffected, so the template build still uses WinRM; the template only adds the OpenSSH Server for its clones. `file` provisioner destinations use forward slashes (`C:/setup/...`) and the directory must already exist, so the first remote-exec creates `C:\setup`.
+OpenTofu 1.13 removed the `winrm` connection type from provisioners (its client libraries are unmaintained), so the `null_resource` provisioners connect over SSH (`type = "ssh"`, `target_platform = "windows"`; `sshd`'s default shell stays `cmd.exe`, which is what remote-exec's `.cmd` scripts need). OpenTofu itself is pinned to 1.12.x for now, because 1.13's `remote-exec` quotes the script path for a POSIX shell, which breaks `cmd.exe` (see Troubleshooting); 1.12 supports both WinRM and SSH, and SSH keeps the path open to 1.13+. Packer's WinRM communicator is unaffected, so the template build still uses WinRM; the template only adds the OpenSSH Server for its clones. `file` provisioner destinations use forward slashes (`C:/setup/...`) and the directory must already exist, so the first remote-exec creates `C:\setup`.
 
 **Why three-phase scheduled tasks instead of inline remote commands?**
 Windows operations like computer rename and DC promotion require reboots. SSH (formerly WinRM) connections drop during reboot, and Tofu can't reconnect to a new IP. Scheduled tasks run autonomously across reboots, then Tofu reconnects at the final IP to verify.

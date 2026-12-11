@@ -13,7 +13,7 @@ values in the gitignored files described below.
 ### Prerequisites
 
 - Proxmox VE 8.x with API access, a storage pool for VM disks and one for ISOs
-- [OpenTofu](https://opentofu.org) >= 1.11 (tested with 1.13) and [Packer](https://www.packer.io) >= 1.10 (tested with 1.16)
+- [OpenTofu](https://opentofu.org) >= 1.12 and < 1.13 (tested with 1.12.13; see below) and [Packer](https://www.packer.io) >= 1.10 (tested with 1.16)
 - `genisoimage` and SSH/SCP access to the Proxmox host (answer-file ISOs for the Windows and ESXi templates)
 - Install media uploaded to Proxmox: Windows Server 2022 / Windows 11 ISOs, the VirtIO driver ISO, Ubuntu 24.04 live-server ISO
 
@@ -53,7 +53,7 @@ post-clone answer file (`sysprep-unattend.pkrtpl.xml`, rendered by `templatefile
 through the Proxmox API before Packer converts the VM. See the Windows runbook, Section 1.3.
 Both templates also install the OpenSSH Server (`packer/shared/install-openssh-server.ps1`): OpenTofu 1.13
 dropped WinRM provisioners, so the Windows `null_resource`s connect to clones over SSH. Packer itself still
-builds over WinRM.
+builds over WinRM. OpenTofu is pinned below 1.13 (the `language` block in `opentofu/main.tf`): 1.13 quotes `remote-exec`'s script path POSIX-style even for `target_platform = "windows"` (opentofu/opentofu#4330), and `cmd.exe` cannot run it. Use 1.12.13.
 
 ### Build order
 
