@@ -40,9 +40,15 @@ public class CapabilityConfiguration : IEntityTypeConfiguration<Capability>
         SeedBuiltInCapabilities(builder);
     }
 
+    internal static readonly DateTime SeedTimestamp =
+        new DateTime(2026, 4, 2, 1, 18, 58, 138, DateTimeKind.Utc).AddTicks(5780);
+
     private static void SeedBuiltInCapabilities(EntityTypeBuilder<Capability> builder)
     {
-        var now = DateTime.UtcNow;
+        // Seed data must be constant: a value that changes per build (DateTime.UtcNow) makes EF Core 9+
+        // throw PendingModelChangesWarning in Database.Migrate() and the portal exits on startup (TD-017).
+        // This is the timestamp recorded in the current model snapshot, so no migration is needed.
+        var now = SeedTimestamp;
 
         builder.HasData(
             // Active Directory Capabilities
