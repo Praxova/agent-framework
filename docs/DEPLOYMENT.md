@@ -455,11 +455,13 @@ Then navigate to **Capability Mappings** and create mappings:
 
 ## 7. Step 5 — Connect the Agent
 
-Restart the agent (and the `llm` container, which also receives `PRAXOVA_API_KEY`) to pick up the API key created in section 5.6:
+Recreate the agent (and the `llm` container, which also receives `PRAXOVA_API_KEY`) to pick up the API key created in section 5.6. `docker compose restart` is not enough: it keeps the container's old environment; `up -d` re-reads `.env` and recreates the containers whose settings changed:
 
 ```bash
-docker compose restart agent-helpdesk-01 llm
+docker compose up -d agent-helpdesk-01 llm
 ```
+
+(In the lab, docker-bootstrap's `bootstrap.sh` creates the key, writes it to `/opt/praxova/.env` and does this step. Later `make deploy` runs keep that host key instead of the one in your workstation `.env`.)
 
 Watch the agent startup:
 

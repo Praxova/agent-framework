@@ -18,7 +18,7 @@ docker_host_password = "<DOCKER_HOST_PASSWORD>"
 # Admin portal password
 portal_admin_password = "<PORTAL_ADMIN_PASSWORD>"
 # Name of the Praxova agent to create/bootstrap
-# agent_name = "test-agent"
+# agent_name = "helpdesk-01"   # must equal AGENT_NAME in docker-compose.yml
 # Display name for the agent in the portal UI
 # agent_display_name = "Helpdesk Agent"
 # GGUF model for the llama.cpp LLM server. EXACTLY ONE of llm_model_local_path /
@@ -32,7 +32,8 @@ portal_admin_password = "<PORTAL_ADMIN_PASSWORD>"
 # Directory on the remote host where the Docker stack lives
 # remote_stack_dir = "/opt/praxova"
 # HTTP URL for the portal, as seen from inside the Docker host
-# portal_http_url = "http://localhost:5000"
+# portal_http_url  = "http://localhost:5000"   # trust bundle only
+# portal_https_url = "https://localhost:5001"  # API (validated against the portal CA)
 # deployment_tag = "dev"
 
 # --- Tool server configuration (toolserver.tf) ----------------------

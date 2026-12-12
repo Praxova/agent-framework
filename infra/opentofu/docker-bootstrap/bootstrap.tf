@@ -119,6 +119,7 @@ resource "null_resource" "docker_bootstrap" {
   provisioner "file" {
     content     = <<-EOT
       PORTAL_HTTP_URL="${var.portal_http_url}"
+      PORTAL_HTTPS_URL="${var.portal_https_url}"
       PORTAL_ADMIN_USER="${var.portal_admin_user}"
       PORTAL_ADMIN_PASS="${var.portal_admin_password}"
       AGENT_NAME="${var.agent_name}"

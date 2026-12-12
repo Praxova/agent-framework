@@ -100,8 +100,25 @@ echo "  Copying docker-compose.yml..."
 rsync -ahP "${PROJECT_ROOT}/docker-compose.yml" "${DOCKER_HOST}:${REMOTE_DIR}/"
 
 echo "  Copying .env file..."
-rsync -ahP "$ENV_FILE" "${DOCKER_HOST}:${REMOTE_DIR}/.env"
-ssh "$DOCKER_HOST" "chmod 600 ${REMOTE_DIR}/.env"
+# PRAXOVA_API_KEY on the host is written by docker-bootstrap (bootstrap.sh) for the
+# portal it bootstrapped; a key from this workstation's .env would belong to another
+# (or an older) portal database. Keep the host's key when it has one.
+rsync -ahP "$ENV_FILE" "${DOCKER_HOST}:${REMOTE_DIR}/.env.incoming"
+ssh "$DOCKER_HOST" bash -s -- "$REMOTE_DIR" <<'MERGE_ENV'
+set -euo pipefail
+cd "$1"
+umask 077
+if [[ -f .env ]] && key_line=$(grep -m1 '^PRAXOVA_API_KEY=.' .env); then
+    grep -v '^PRAXOVA_API_KEY=' .env.incoming > .env.new || true
+    printf '%s\n' "$key_line" >> .env.new
+    echo "  Kept the host's PRAXOVA_API_KEY (written by docker-bootstrap)"
+else
+    cp .env.incoming .env.new
+fi
+mv .env.new .env
+rm -f .env.incoming
+chmod 600 .env
+MERGE_ENV
 
 # ── Load images and deploy on remote ─────────────────────────────
 echo ""

@@ -50,10 +50,19 @@ log "  Stack : ${STACK_DIR}"
 log "═══════════════════════════════════════════════════════════════"
 
 # ── Step 1: Wait for portal health ──────────────────────────────
+# Only the trust bundle is served over plain HTTP; in Production every other
+# HTTP request gets a 307 to HTTPS (which `curl -sf` would treat as success
+# with an empty body). Fetch the CA over HTTP, then use HTTPS, validated
+# against that CA, for everything else.
+PORTAL_CA="$(mktemp /tmp/praxova-portal-ca.XXXXXX)"
+trap 'rm -f "$PORTAL_CA"' EXIT
+PCURL=(curl -sf --cacert "$PORTAL_CA")
 log "Waiting for admin portal..."
 ATTEMPTS=30
 for i in $(seq 1 $ATTEMPTS); do
-  if curl -sf "${PORTAL_HTTP_URL}/api/health/" > /dev/null 2>&1; then
+  if curl -sf "${PORTAL_HTTP_URL}/api/pki/trust-bundle" -o "$PORTAL_CA" 2>/dev/null &&
+     grep -q "BEGIN CERTIFICATE" "$PORTAL_CA" &&
+     "${PCURL[@]}" "${PORTAL_HTTPS_URL}/api/health/" > /dev/null 2>&1; then
     log "Portal healthy (attempt ${i}/${ATTEMPTS})"
     break
   fi
@@ -89,11 +98,21 @@ cd "${STACK_DIR}"
 
 # ── Step 3: Authenticate → JWT ───────────────────────────────────
 log "Authenticating to portal as '${PORTAL_ADMIN_USER}'..."
-AUTH_RESPONSE=$(curl -sf "${PORTAL_HTTP_URL}/api/auth/login" \
-  -H "Content-Type: application/json" \
-  -d "{\"username\":\"${PORTAL_ADMIN_USER}\",\"password\":\"${PORTAL_ADMIN_PASS}\"}" \
-  2>&1) || {
-  log "ERROR: Auth request failed. Portal may not be reachable or credentials are wrong."
+AUTH_BODY=$(jq -n --arg u "$PORTAL_ADMIN_USER" --arg p "$PORTAL_ADMIN_PASS" '{username: $u, password: $p}')
+AUTH_RESPONSE=$("${PCURL[@]}" "${PORTAL_HTTPS_URL}/api/auth/login" \
+  -H "Content-Type: application/json" -d "$AUTH_BODY" 2>&1) || {
+  log "ERROR: Login as '${PORTAL_ADMIN_USER}' failed."
+  # A new portal database starts with admin/admin (password change forced in the UI).
+  # Probe it only to give a precise message; its token is never used.
+  if [[ "$PORTAL_ADMIN_USER" == "admin" ]] &&
+     "${PCURL[@]}" "${PORTAL_HTTPS_URL}/api/auth/login" -H "Content-Type: application/json" \
+       -d '{"username":"admin","password":"admin"}' > /dev/null 2>&1; then
+    log "  This portal still has the default admin password (new database)."
+    log "  Log in at https://<docker-host>:5001 as admin/admin and set the password to"
+    log "  portal_admin_password from the docker-bootstrap tfvars, then re-run."
+  else
+    log "  Check portal_admin_user/portal_admin_password in the docker-bootstrap tfvars."
+  fi
   exit 1
 }
 
@@ -107,7 +126,7 @@ log "  Authentication successful"
 
 # ── Step 4: Ensure agent entity exists ──────────────────────────
 log "Looking up agent '${AGENT_NAME}' in portal..."
-AGENT_RESPONSE=$(curl -sf "${PORTAL_HTTP_URL}/api/agents/name/${AGENT_NAME}" \
+AGENT_RESPONSE=$("${PCURL[@]}" "${PORTAL_HTTPS_URL}/api/agents/name/${AGENT_NAME}" \
   -H "Authorization: Bearer ${TOKEN}" 2>&1)
 AGENT_HTTP_STATUS=$?
 
@@ -117,14 +136,13 @@ if [[ -n "$AGENT_ID" ]]; then
   log "  Agent found: ${AGENT_ID}"
 else
   log "  Agent not found — creating '${AGENT_NAME}'..."
-  CREATE_RESPONSE=$(curl -sf "${PORTAL_HTTP_URL}/api/agents" \
+  # The agents API uses snake_case (CreateAgentRequest: display_name).
+  CREATE_BODY=$(jq -n --arg n "$AGENT_NAME" --arg d "$AGENT_DISPLAY_NAME" \
+    '{name: $n, display_name: $d, description: "Auto-created by Praxova bootstrap"}')
+  CREATE_RESPONSE=$("${PCURL[@]}" "${PORTAL_HTTPS_URL}/api/agents" \
     -H "Authorization: Bearer ${TOKEN}" \
     -H "Content-Type: application/json" \
-    -d "{
-          \"name\": \"${AGENT_NAME}\",
-          \"displayName\": \"${AGENT_DISPLAY_NAME}\",
-          \"description\": \"Auto-created by Praxova bootstrap\"
-        }" 2>&1) || {
+    -d "$CREATE_BODY" 2>&1) || {
     log "ERROR: Agent creation request failed"
     log "Response: $CREATE_RESPONSE"
     exit 1
@@ -141,8 +159,8 @@ fi
 
 # ── Step 5: Create API key ───────────────────────────────────────
 log "Creating API key for agent '${AGENT_NAME}'..."
-KEY_RESPONSE=$(curl -sf \
-  -X POST "${PORTAL_HTTP_URL}/api/v1/api-keys/agent/${AGENT_ID}" \
+KEY_RESPONSE=$("${PCURL[@]}" \
+  -X POST "${PORTAL_HTTPS_URL}/api/v1/api-keys/agent/${AGENT_ID}" \
   -H "Authorization: Bearer ${TOKEN}" \
   -H "Content-Type: application/json" \
   -d "{
@@ -185,11 +203,14 @@ else
   log "  Appended PRAXOVA_API_KEY to .env"
 fi
 
-# ── Step 7: Restart agent container ─────────────────────────────
-log "Restarting agent container to pick up new key..."
+# ── Step 7: Recreate containers that use the key ────────────────
+# `docker compose restart` keeps a container's old environment; `up -d`
+# re-reads .env and recreates the agent and the LLM server (the LLM server
+# needs the key to get its TLS certificate from the portal CA).
+log "Recreating containers to pick up the new key..."
 cd "${STACK_DIR}"
-docker compose restart agent-helpdesk-01
-log "  Agent restarted"
+docker compose up -d
+log "  Containers recreated"
 
 # Give it a moment to come up before the health check
 sleep 5
@@ -229,5 +250,5 @@ log "  Agent   : ${AGENT_NAME} (${AGENT_ID})"
 log "  Key     : ${KEY_PREFIX}..."
 log "  Stack   : ${STACK_DIR}"
 log ""
-log "  Portal  : http://${PORTAL_HTTP_URL#http://}"
+log "  Portal  : ${PORTAL_HTTPS_URL}"
 log "═══════════════════════════════════════════════════════════════"

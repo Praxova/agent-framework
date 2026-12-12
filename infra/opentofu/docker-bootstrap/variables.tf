@@ -36,9 +36,9 @@ variable "portal_admin_password" {
 
 # ── Bootstrap Targets ───────────────────────────────────────────
 variable "agent_name" {
-  description = "Name of the Praxova agent to create/bootstrap"
+  description = "Name of the Praxova agent to create/bootstrap; must equal AGENT_NAME in docker-compose.yml (an agent key works only for its own agent)"
   type        = string
-  default     = "test-agent"
+  default     = "helpdesk-01"
 }
 
 variable "agent_display_name" {
@@ -74,9 +74,15 @@ variable "remote_stack_dir" {
 }
 
 variable "portal_http_url" {
-  description = "HTTP URL for the portal, as seen from inside the Docker host"
+  description = "HTTP URL for the portal, as seen from inside the Docker host (trust bundle only)"
   type        = string
   default     = "http://localhost:5000"
+}
+
+variable "portal_https_url" {
+  description = "HTTPS URL for the portal API, as seen from inside the Docker host (validated against the portal CA; the portal certificate covers localhost)"
+  type        = string
+  default     = "https://localhost:5001"
 }
 
 # ── Trigger ─────────────────────────────────────────────────────

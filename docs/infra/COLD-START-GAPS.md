@@ -4,6 +4,14 @@
 
 **Fixed (2026-12-11):** the WS2022 sysprep blocker. Both Windows templates now sysprep and ship `sshd`; OpenTofu is pinned to 1.12.x and provisions the clones over SSH. TOOL01, CLIENT01 and CLIENT02 were rebuilt from them with `tofu`, and each changed IP, renamed, joined `montanifarms.com` and passed its verify step unattended. DC01 and HORIZON-CS01 have not been rebuilt this way yet. The fixes are in the git history (`git log -- infra/opentofu`).
 
+**Fixed (2026-12-12), found starting the lab portal on a new database:**
+- The portal crash-looped when its data volume held a certificate file its database had no record of; it now issues a new certificate.
+- `bootstrap.sh` talked plain HTTP to an API that redirects to HTTPS, and sent `displayName` instead of `display_name`. It now uses HTTPS, validated against the portal CA, and the right field.
+- `agent_name` defaulted to `test-agent` (compose runs `helpdesk-01`, so a 403 `agent_mismatch`); the default is now `helpdesk-01`.
+- `bootstrap.sh` restarted only the agent, which kept its old environment; it now recreates the agent and the LLM server (`up -d`).
+- The LLM server kept a certificate from an older CA, and corrupted every issued PEM because it did not decode the JSON escape `\u002B` (an escaped `+`). Both are fixed in its entrypoint.
+- `make deploy` overwrote the host's bootstrap-written `PRAXOVA_API_KEY` with the workstation's; it now keeps the host's.
+
 **Goal:** a fresh Claude Code session with no context of this project (isolated config dir, fresh clone, a separate target environment, and only an operator inputs file) deploys the whole framework from the repo docs with no intervention.
 
 ## Blockers
@@ -25,7 +33,7 @@
 
 ## Ordering and checks
 
-8. After the API key is set, `llm` needs a restart too. DEPLOYMENT.md is fixed; the other docs still say only the agent.
+8. After the API key is set, `llm` needs it too, and a `restart` does not re-read `.env` (`up -d` does). `bootstrap.sh` and DEPLOYMENT.md §7 now recreate both; check the other docs.
 9. `make pull-model` needs `/opt/praxova` to exist, and only `make deploy` creates it.
 10. The `-target` flow needs placeholder passwords for unrelated ESXi, vCenter and Horizon variables.
 11. Verification is missing for:
@@ -49,6 +57,5 @@
 - docker-bootstrap model upload: the OpenTofu `file` provisioner can't resume an interrupted copy. Key auth would allow rsync.
 - The tool-server TLS certificate is not auto-renewed (ADR-014 promises renewal); until then, re-run `configure-toolserver.ps1` / `toolserver_configure` before it expires (365 days).
 - The portal certificate has no SAN for the Docker host's name or IP; `configure-toolserver.ps1` and the tool server's portal client validate only the chain to the Praxova CA, not the host name.
-- docker-bootstrap `bootstrap.sh` logs in over plain HTTP (`portal_http_url`) and may get a 307 redirect to HTTPS; it also sends `displayName` where the API expects `display_name`.
-- docker-bootstrap `agent_name` defaults to `test-agent`, but compose runs `AGENT_NAME=helpdesk-01`: the agent certificate request then fails with 403 `agent_mismatch`.
+- A new portal database starts with `admin`/`admin` (password change forced in the UI). Setting it to `portal_admin_password` is a manual step before docker-bootstrap; `bootstrap.sh` detects the default password and says so. There is no API to change it.
 - `svc-praxova`, the capability mappings and DC01 LDAPS are still manual; until a mapping with an AD service account exists, the tool server's `ad-credentials` fetch returns 404 `NoAdMapping`.
