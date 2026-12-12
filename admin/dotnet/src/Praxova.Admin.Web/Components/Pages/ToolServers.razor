@@ -113,7 +113,7 @@ else if (_servers != null)
                 @if (!string.IsNullOrWhiteSpace(context.Version))
                 {
                     <MudChip T="string" Size="Size.Small" Color="Color.Default">
-                        v@context.Version
+                        v@(context.Version)
                     </MudChip>
                 }
                 else
