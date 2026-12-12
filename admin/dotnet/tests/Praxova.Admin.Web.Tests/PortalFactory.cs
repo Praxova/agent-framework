@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Praxova.Admin.Core.Entities;
 using Praxova.Admin.Core.Enums;
@@ -35,12 +34,6 @@ public sealed class PortalFactory : WebApplicationFactory<Program>
         builder.UseSetting("Database:Provider", "Sqlite");
         builder.UseSetting("ConnectionStrings:DefaultConnection",
             $"Data Source={Path.Combine(_dataDirectory, "portal.db")};Pooling=False");
-
-        // Known pre-existing issue, not what these tests are about: CapabilityConfiguration seeds
-        // HasData with DateTime.UtcNow, so EF 10 raises PendingModelChangesWarning as an error in
-        // Database.Migrate(). Suppressed here only; the portal itself is unchanged.
-        builder.ConfigureServices(services => services.ConfigureDbContext<PraxovaDbContext>(options =>
-            options.ConfigureWarnings(w => w.Ignore(RelationalEventId.PendingModelChangesWarning))));
     }
 
     /// <summary>Client authenticated with <paramref name="apiKey"/>, or anonymous when null.</summary>
