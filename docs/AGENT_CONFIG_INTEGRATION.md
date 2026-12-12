@@ -233,9 +233,9 @@ curl -X POST http://localhost:5000/api/agents/test-agent/runtime/heartbeat \
 - ✅ Fallback to environment variables supported
 
 ### Access Control
-- ✅ Agents can only access their own configuration
+- ✅ Agents can only access their own configuration (the key's `agent_id` must match; otherwise 403)
 - ✅ Admin users can access any agent configuration
-- ✅ API key scoping enforced (when authentication enabled)
+- ✅ Agent keys read only their allowed service accounts via `/api/v1/service-accounts/{id}/credentials`, and only LLM/ServiceNow accounts (never AD, Linux or cloud)
 
 ## Next Steps
 

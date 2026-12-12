@@ -114,7 +114,8 @@ services:
       SCAN_INTERVAL: "3600"
       HEARTBEAT_INTERVAL: "60"
       LOG_LEVEL: INFO
-      PRAXOVA_API_KEY: "${PRAXOVA_API_KEY:-}"
+      # Its own agent key, never helpdesk-01's (which would expose helpdesk-01's LLM/ServiceNow secrets)
+      PRAXOVA_API_KEY: "${PRAXOVA_CERT_AGENT_API_KEY:-}"
       CERT_TOOL_SERVER_URL: "http://cert-tool-server:8444"
       CERT_TOOL_API_KEY: "${CERT_TOOL_API_KEY:-}"
     restart: unless-stopped

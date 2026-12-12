@@ -60,5 +60,8 @@ public enum AuditAction
 
     // PKI operations
     CertificateRenewed,
-    CertificateExpiryWarning
+    CertificateExpiryWarning,
+
+    // Appended (values are stored as integers): the service accounts an API key may read changed
+    ApiKeyAllowedAccountsChanged
 }

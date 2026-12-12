@@ -106,6 +106,12 @@ For SQL Server:
 - `PUT /api/service-accounts/{id}` - Update service account
 - `DELETE /api/service-accounts/{id}` - Delete service account
 
+### Agent configuration and credentials
+- `GET /api/agents/{name}/configuration` - The agent's configuration with decrypted LLM/ServiceNow credentials (only with that agent's own API key, or as Admin; otherwise 403)
+- `POST /api/agents/{name}/runtime/heartbeat`, `POST /api/agents/by-name/{name}/runtime/heartbeat`, `POST /api/agents/{id}/heartbeat` - Agent heartbeat (only with that agent's own API key, or as Admin; otherwise 403)
+- `GET /api/v1/service-accounts/{id}/credentials` - Decrypted credentials of one account, for API keys. Agent key: only the accounts allowed for the key (the agent's LLM and ServiceNow accounts; they follow the agent's assignment), and only LLM/ServiceNow kinds, never AD, Linux or cloud accounts. Tool-server key: none. Denials are audited.
+- `PUT /api/v1/api-keys/{id}/allowed-accounts` - Set the accounts an agent key may read (Admin/Operator; audited)
+
 ### Tool Servers
 - `GET /api/tool-servers` - List all tool servers
 - `GET /api/tool-servers/{id}` - Get tool server by ID

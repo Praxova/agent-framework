@@ -366,6 +366,11 @@ Navigate to **API Keys → New**.
 | Name | `helpdesk-01` |
 | Role | `Agent` |
 
+The key can read only this agent's configuration and the service accounts
+assigned to it (steps 7.2 and 7.3); if you change the agent's accounts later,
+its keys follow automatically. It can never read an Active Directory, Linux or
+cloud account.
+
 The portal shows the key once. Copy it immediately and add it to your `.env` file:
 
 ```bash

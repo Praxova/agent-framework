@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Praxova.Admin.Core.Entities;
 using Praxova.Admin.Core.Enums;
@@ -165,12 +166,21 @@ public static class AgentEndpoints
         group.MapPost("/{id:guid}/heartbeat", async (
             Guid id,
             [FromBody] AgentHeartbeatRequest request,
-            IAgentRepository repository) =>
+            IAgentRepository repository,
+            ILogger<Program> logger,
+            ClaimsPrincipal user) =>
         {
             var agent = await repository.GetByIdAsync(id);
             if (agent == null)
             {
                 throw new EntityNotFoundException("Agent", id);
+            }
+
+            if (!AgentCaller.IsAgentOrAdmin(user, id))
+            {
+                logger.LogWarning("Denied heartbeat for agent {AgentName} by {Caller} (key {KeyId})",
+                    agent.Name, user.Identity?.Name ?? "unknown", user.FindFirst("key_id")?.Value ?? "none");
+                return AgentCaller.Forbidden();
             }
 
             if (Enum.TryParse<AgentStatus>(request.Status, true, out var status))

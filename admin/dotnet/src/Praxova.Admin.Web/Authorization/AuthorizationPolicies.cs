@@ -90,7 +90,8 @@ public static class AuthorizationPolicies
         options.AddPolicy(CanReadAuditLogs, policy =>
             policy.Requirements.Add(new PermissionRequirement(Permissions.AuditRead)));
 
-        // Special credential access policy (allows both admins and agents to read, but agents are scoped)
+        // First gate for reading credentials; the endpoint then checks the specific account
+        // with ServiceAccountAccessRequirement
         options.AddPolicy(CanAccessServiceAccountCredentials, policy =>
             policy.Requirements.Add(new PermissionRequirement(Permissions.CredentialsRead)));
 

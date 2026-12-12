@@ -182,6 +182,9 @@ fi
 KEY_PREFIX=$(echo "$KEY_RESPONSE" | jq -r '.key.keyPrefix // "???"')
 log "  Key created (prefix: ${KEY_PREFIX})"
 log "  This is the only time the full key will be available."
+log "  The key may read the service accounts assigned to '${AGENT_NAME}'. If none are assigned"
+log "  yet, assign the LLM and ServiceNow accounts in the portal (Agents → Edit); the key"
+log "  picks them up when the agent is saved. Keys never read AD, Linux or cloud accounts."
 
 # ── Step 6: Write API key to .env ───────────────────────────────
 ENV_FILE="${STACK_DIR}/.env"
