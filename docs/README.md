@@ -30,6 +30,7 @@ One line per folder or document. Status is taken from each document's own status
 - [ADR-016](adr/ADR-016-tool-server-api-key-removal.md): Tool server API key removal. Accepted.
 - [ADR-018](adr/adr-018-log-anomaly-agent.md): Log anomaly agent. Proposed.
 - [ADR-019](adr/ADR-019-agent-quality-evaluation-loop.md): Agent quality evaluation loop. Proposed.
+- [ADR-020](adr/ADR-020-asymmetric-operation-token-signing.md): Asymmetric operation-token signing, separate from the session JWT key. Proposed.
 
 ## Folders
 
