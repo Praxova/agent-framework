@@ -315,8 +315,27 @@ Navigate to **Service Accounts → New**.
 - Name: `ServiceNow Production` (or `ServiceNow PDI` for dev)
 - Instance URL: `https://your-instance.service-now.com`
 - Credential storage: `database`
-- Username: your ServiceNow admin username
-- Password: your ServiceNow password
+- Username: the integration user below (e.g. `praxova-integration`)
+- Password: that user's password
+
+Use a dedicated integration user, not your own or the `admin` login. The portal and the agent call
+the REST API with Basic authentication, and ServiceNow can refuse an account there that signs in
+fine in a browser (multi-factor sign-in, which developer instances often require for `admin`, SSO,
+or a pending password reset): the connection test then reports **Invalid credentials** (HTTP 401
+`User is not authenticated`). In ServiceNow, **User Administration → Users → New**:
+
+- User ID: e.g. `praxova-integration`; tick **Web service access only** (and **Internal Integration
+  User** if your release has it)
+- Save, then **Set Password**
+- Roles: `itil` (incidents, work notes and user lookups)
+
+Check it from the Docker host before entering it in the portal (curl prompts for the password;
+expect `HTTP 200`):
+
+```bash
+docker exec -it praxova-admin-portal curl -s -u praxova-integration -w '\nHTTP %{http_code}\n' \
+  'https://<instance>.service-now.com/api/now/table/sys_user?sysparm_limit=1&sysparm_fields=user_name'
+```
 
 ### 5.4 Register the Active Directory Service Account
 

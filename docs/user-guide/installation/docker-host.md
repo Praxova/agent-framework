@@ -278,6 +278,25 @@ Navigate to **Service Accounts → New**.
 | Username | your ServiceNow API account username |
 | Password | your ServiceNow API account password |
 
+Use a dedicated integration user for the API account, not your own or the `admin` login. The portal and the agent call
+the REST API with Basic authentication, and ServiceNow can refuse an account there that signs in
+fine in a browser (multi-factor sign-in, which developer instances often require for `admin`, SSO,
+or a pending password reset): the connection test then reports **Invalid credentials** (HTTP 401
+`User is not authenticated`). In ServiceNow, **User Administration → Users → New**:
+
+- User ID: e.g. `praxova-integration`; tick **Web service access only** (and **Internal Integration
+  User** if your release has it)
+- Save, then **Set Password**
+- Roles: `itil` (incidents, work notes and user lookups)
+
+Check it from the Docker host before entering it in the portal (curl prompts for the password;
+expect `HTTP 200`):
+
+```bash
+docker exec -it praxova-admin-portal curl -s -u praxova-integration -w '\nHTTP %{http_code}\n' \
+  'https://<instance>.service-now.com/api/now/table/sys_user?sysparm_limit=1&sysparm_fields=user_name'
+```
+
 ---
 
 ### 7.4 Connect Active Directory
