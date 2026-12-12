@@ -199,6 +199,11 @@ if grep -q "^PRAXOVA_API_KEY=" "$ENV_FILE" 2>/dev/null; then
   sed -i "s|^PRAXOVA_API_KEY=.*|PRAXOVA_API_KEY=${PRAXOVA_API_KEY}|" "$ENV_FILE"
   log "  Updated existing PRAXOVA_API_KEY entry"
 else
+  # If the file does not end in a newline, `>>` would glue the key onto the last
+  # variable's value (changing that variable and leaving the key unset).
+  if [[ -s "$ENV_FILE" && -n "$(tail -c1 "$ENV_FILE")" ]]; then
+    echo >> "$ENV_FILE"
+  fi
   echo "PRAXOVA_API_KEY=${PRAXOVA_API_KEY}" >> "$ENV_FILE"
   log "  Appended PRAXOVA_API_KEY to .env"
 fi

@@ -113,7 +113,9 @@ if [[ -f .env ]] && key_line=$(grep -m1 '^PRAXOVA_API_KEY=.' .env); then
     printf '%s\n' "$key_line" >> .env.new
     echo "  Kept the host's PRAXOVA_API_KEY (written by docker-bootstrap)"
 else
-    cp .env.incoming .env.new
+    # sed '$a\' adds a final newline when it is missing, so a later append
+    # (bootstrap.sh) starts on its own line.
+    sed -e '$a\' .env.incoming > .env.new
 fi
 mv .env.new .env
 rm -f .env.incoming
