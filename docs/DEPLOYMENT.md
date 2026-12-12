@@ -213,6 +213,12 @@ Docker host, which skips the transfer when the file is already there. If you boo
 OpenTofu (`infra/opentofu/docker-bootstrap`), set `llm_model_local_path` or `llm_model_url`
 (exactly one; `llm_model_sha256` optional) instead. See `docs/rebrand/REDEPLOY-AFTER-RENAME.md` §7.
 
+The image's llama.cpp release (`LLAMA_CPP_VERSION` in `docker/llama-server/Dockerfile`, currently
+v1.1.1) must support the model's architecture. If `docker logs praxova-llm` shows
+`unknown model architecture: '<name>'` and the container restarts, raise `LLAMA_CPP_VERSION` to a
+newer release and rebuild the image (`make deploy`). A model with a new architecture (for example a
+newly released model family) usually needs a llama.cpp release from after that model came out.
+
 ---
 
 ## 4. Step 2 — Deploy the Stack

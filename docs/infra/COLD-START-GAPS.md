@@ -11,6 +11,8 @@
 - `bootstrap.sh` restarted only the agent, which kept its old environment; it now recreates the agent and the LLM server (`up -d`).
 - The LLM server kept a certificate from an older CA, and corrupted every issued PEM because it did not decode the JSON escape `\u002B` (an escaped `+`). Both are fixed in its entrypoint.
 - `make deploy` overwrote the host's bootstrap-written `PRAXOVA_API_KEY` with the workstation's; it now keeps the host's.
+- When the host's stack env file had no final newline, `bootstrap.sh` appended `PRAXOVA_API_KEY` onto the last variable's line, so the key stayed unset. Both the bootstrap and `make deploy` now make sure the file ends with a newline.
+- The LLM image pinned llama.cpp `b4677` (early 2025), which cannot load newer architectures such as `qwen35` (Qwen3.5); the server exited with `unknown model architecture`. It now builds v1.1.1, and the build fails if `llama-server` has no OpenSSL (no HTTPS).
 
 **Goal:** a fresh Claude Code session with no context of this project (isolated config dir, fresh clone, a separate target environment, and only an operator inputs file) deploys the whole framework from the repo docs with no intervention.
 
