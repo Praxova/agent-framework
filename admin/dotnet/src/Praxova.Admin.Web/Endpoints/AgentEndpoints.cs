@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.Json;
 using Praxova.Admin.Core.Entities;
 using Praxova.Admin.Core.Enums;
@@ -223,39 +224,80 @@ public static class AgentEndpoints
         }).RequireAuthorization(AuthorizationPolicies.RequireAdmin);
 
         // GET /api/agents/{id}/export - Export agent definition
+        // The export holds no secrets but does hold provider config, service-account and credential
+        // references and the full workflow, so only the agent's own key or an Admin may read it.
         group.MapGet("/{id:guid}/export", async (
             Guid id,
             IAgentExportService exportService,
+            ILogger<Program> logger,
+            ClaimsPrincipal user,
             CancellationToken ct) =>
         {
+            if (!AgentCaller.IsAgentOrAdmin(user, id))
+            {
+                LogDeniedExport(logger, user, id.ToString());
+                return AgentCaller.Forbidden();
+            }
+
             var export = await exportService.ExportAgentAsync(id, ct);
             return export is null
                 ? Results.NotFound(new { error = $"Agent with ID {id} not found" })
                 : Results.Ok(export);
         })
-        .AllowAnonymous()
         .WithName("ExportAgent")
         .WithSummary("Export complete agent definition")
-        .WithDescription("Returns all linked data (workflow, rulesets, examples) as a self-contained JSON document. Credentials are exported as references only.")
+        .WithDescription("Returns all linked data (workflow, rulesets, examples) as a self-contained JSON document. Credentials are exported as references only. Only the agent's own API key or an Admin may call it.")
         .Produces<AgentExportResponse>(200)
+        .Produces(401)
+        .Produces(403)
         .Produces(404);
 
         // GET /api/agents/by-name/{name}/export - Export agent by name
         group.MapGet("/by-name/{name}/export", async (
             string name,
             IAgentExportService exportService,
+            ILogger<Program> logger,
+            ClaimsPrincipal user,
             CancellationToken ct) =>
         {
-            var export = await exportService.ExportAgentByNameAsync(name, ct);
+            var agentId = await exportService.FindAgentIdByNameAsync(name, ct);
+
+            // An unknown name is refused like a foreign one, so non-admins cannot probe agent names.
+            if (agentId is null)
+            {
+                if (user.IsInRole(nameof(UserRole.Admin)))
+                    return Results.NotFound(new { error = $"Agent with name '{name}' not found" });
+
+                LogDeniedExport(logger, user, name);
+                return AgentCaller.Forbidden();
+            }
+
+            if (!AgentCaller.IsAgentOrAdmin(user, agentId.Value))
+            {
+                LogDeniedExport(logger, user, name);
+                return AgentCaller.Forbidden();
+            }
+
+            var export = await exportService.ExportAgentAsync(agentId.Value, ct);
             return export is null
                 ? Results.NotFound(new { error = $"Agent with name '{name}' not found" })
                 : Results.Ok(export);
         })
-        .AllowAnonymous()
         .WithName("ExportAgentByName")
         .WithSummary("Export complete agent definition by name")
+        .WithDescription("Same document as /api/agents/{id}/export. Only the agent's own API key or an Admin may call it.")
         .Produces<AgentExportResponse>(200)
+        .Produces(401)
+        .Produces(403)
         .Produces(404);
+    }
+
+    private static void LogDeniedExport(ILogger logger, ClaimsPrincipal user, string agent)
+    {
+        // The agent name comes from the URL: keep it short and free of control characters.
+        var safeAgent = new string(agent.Take(128).Select(c => char.IsControl(c) ? '_' : c).ToArray());
+        logger.LogWarning("Denied export of agent {Agent} to {Caller} (key {KeyId})",
+            safeAgent, user.Identity?.Name ?? "unknown", user.FindFirst("key_id")?.Value ?? "none");
     }
 
     private static AgentResponse MapToResponse(Agent agent) => new(

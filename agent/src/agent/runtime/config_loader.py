@@ -66,8 +66,15 @@ class ConfigLoader:
                 response = await client.get(url, headers=self._auth_headers(), timeout=30.0)
                 response.raise_for_status()
             except httpx.HTTPStatusError as e:
+                status = e.response.status_code
+                hint = ""
+                # The export is served only to the agent's own API key (or an admin).
+                if status == 401:
+                    hint = " (no valid API key: set PRAXOVA_API_KEY to this agent's key)"
+                elif status == 403:
+                    hint = f" (PRAXOVA_API_KEY does not belong to agent '{self.agent_name}')"
                 raise ConfigurationError(
-                    f"Failed to fetch agent config: HTTP {e.response.status_code}"
+                    f"Failed to fetch agent config: HTTP {status}{hint}"
                 ) from e
             except httpx.RequestError as e:
                 raise ConfigurationError(f"Failed to connect to Admin Portal: {e}") from e

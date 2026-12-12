@@ -264,8 +264,9 @@ TOKEN=$(curl -sk https://localhost:5001/api/auth/login \
 curl -sk https://localhost:5001/api/agents \
   -H "Authorization: Bearer $TOKEN" | jq
 
-# ── Agent config export (anonymous) ──────────────────────
-curl -s http://localhost:5000/api/agents/by-name/helpdesk-01/export | jq
+# ── Agent config export (agent's own key or Admin token) ─
+curl -sk https://localhost:5001/api/agents/by-name/helpdesk-01/export \
+  -H "X-API-Key: $PRAXOVA_API_KEY" | jq
 
 # ── Tool server ──────────────────────────────────────────
 curl -s http://tool01:8080/api/v1/health | jq            # HTTP

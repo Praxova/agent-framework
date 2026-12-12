@@ -522,8 +522,8 @@ GET  /api/agents/{name}/configuration     → full config: LLM, ServiceNow, assi
 # Capability routing (called at workflow runtime)
 GET  /api/capabilities/{name}/servers     → list of healthy tool servers for this capability
 
-# Workflow execution
-GET  /api/workflows/{name}/export         → WorkflowExportInfo for agent to execute
+# Agent definition (startup, enabled check, config-change polling); also /api/agents/{id}/export
+GET  /api/agents/by-name/{name}/export    → workflow, rulesets, examples, provider config; the agent's own key (or Admin) only
 
 # Approval lifecycle
 GET  /api/approvals/pending               → approvals awaiting decision (agent polls)
@@ -534,6 +534,15 @@ POST /api/agents/{name}/heartbeat
 POST /api/tool-servers/{id}/heartbeat     → tool server's own API key only (403 otherwise)
 GET  /api/tool-servers/{id}/ad-credentials → tool server's own API key only (403 otherwise)
 ```
+
+**Agent export.** `GET /api/agents/by-name/{name}/export` and `GET /api/agents/{id}/export` return the
+agent's whole definition (workflow and steps, rulesets, example sets, prompts, LLM/ServiceNow provider
+config, service-account ids/names and credential references; never a secret). They are served only to
+the agent's own API key (`agent_id` claim equals the agent, `AgentCaller`) or an Admin: anonymous callers
+get 401, any other key or login (another agent, a tool server, Operator, Viewer) gets 403. By name, an
+unknown agent is 403 for non-admins (no name probing) and 404 for an Admin. The agent sends its key as
+`X-API-Key` (`PRAXOVA_API_KEY`); without it the agent cannot load its configuration. The portal's own
+Agents page exports through the signed-in Admin's cookie.
 
 **Three-layer .NET architecture:**
 ```
