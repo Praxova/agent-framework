@@ -323,7 +323,7 @@ the REST API with Basic authentication, and ServiceNow can refuse an account the
 fine in a browser (the Basic authentication restriction, the account's identity type, multi-factor sign-in,
 SSO, or a pending password reset): the connection test then reports **Invalid credentials** (HTTP 401
 `User is not authenticated`). Create it with a background script (**System Definition → Scripts - Background**, as an admin).
-The form was not enough on a current developer instance (2026-12-12): a user created with
+The form was not enough on a Brazil-release developer instance (2026-12-12): a user created with
 **Internal Integration User** ticked got the read-only identity type **AI**, and ServiceNow refused
 its Basic authentication with 401 despite the right password and roles; the identity type could
 not be changed afterwards, so the user had to be recreated. Identity type **Machine** with **Web service access
@@ -339,7 +339,7 @@ u.setValue('identity_type', 'machine');
 u.setValue('web_service_access_only', true);
 var id = u.insert();
 // itil: incidents, work notes, user lookups. snc_basic_auth_api_access: allowed to use Basic
-// auth where the Basic authentication restriction is enforced (Yokohama, Zurich).
+// auth where the Basic authentication restriction is enforced (Yokohama and later).
 ['itil', 'snc_basic_auth_api_access'].forEach(function (name) {
     var role = new GlideRecord('sys_user_role');
     if (!role.get('name', name)) { gs.info('role not found: ' + name); return; }
