@@ -14,4 +14,16 @@ public class User : BaseEntity
     public DateTime? LastLogin { get; set; }
     public int FailedLoginAttempts { get; set; } = 0;
     public DateTime? LockoutEnd { get; set; }
+
+    /// <summary>
+    /// Random value copied into the session cookie at sign-in. Rotating it (password change,
+    /// enable/disable, role change) ends every existing portal session of this user at its next
+    /// revalidation (TD-019). Not a credential, but never log or return it.
+    /// </summary>
+    public string SecurityStamp { get; set; } = NewSecurityStamp();
+
+    /// <summary>Replaces <see cref="SecurityStamp"/>, revoking the user's existing sessions.</summary>
+    public void RotateSecurityStamp() => SecurityStamp = NewSecurityStamp();
+
+    private static string NewSecurityStamp() => Guid.NewGuid().ToString("N");
 }

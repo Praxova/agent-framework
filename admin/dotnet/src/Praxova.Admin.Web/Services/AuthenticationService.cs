@@ -89,7 +89,25 @@ public class AuthenticationService : IAuthenticationService
         }
         else
         {
-            // Update shadow user — role may have changed in AD
+            // A shadow user disabled in the portal stays locked out even though AD still accepts
+            // the password; otherwise disabling it would not revoke anything (TD-019).
+            if (!user.IsEnabled)
+            {
+                _logger.LogWarning("Login attempt for disabled AD shadow user: {Username}", user.Username);
+                return new AuthenticationResult
+                {
+                    Success = false,
+                    ErrorMessage = "Your account has been disabled."
+                };
+            }
+
+            // Update shadow user — role may have changed in AD. A role change also ends the
+            // user's other sessions (they would fail the role check anyway); a row that
+            // predates the security stamp gets its first one.
+            if (user.Role != adResult.Role || string.IsNullOrEmpty(user.SecurityStamp))
+            {
+                user.RotateSecurityStamp();
+            }
             user.Role = adResult.Role;
             user.AuthenticationSource = "ActiveDirectory";
             user.Email = adResult.Email ?? user.Email;
@@ -97,6 +115,6 @@ public class AuthenticationService : IAuthenticationService
             await _userRepository.UpdateLastLoginAsync(user.Id);
         }
 
-        return adResult with { UserId = user.Id };
+        return adResult with { UserId = user.Id, SecurityStamp = user.SecurityStamp };
     }
 }

@@ -396,6 +396,17 @@ unseal dialog behave while the portal is sealed, since data protection also prot
 
 ## TD-019: Portal cookie sessions cannot be revoked (MEDIUM)
 
+**Status: RESOLVED (2026-12-12).** The fix below was implemented: `CookieSessionRevalidation`
+(`OnValidatePrincipal`) and `RevalidatingAuthStateProvider` (open Blazor circuits) recheck every portal session
+at most every 5 minutes through `UserSessionValidator`: the `Users` row (local account or AD shadow user) must still
+exist, be enabled, and have the cookie's username, role and `SecurityStamp`. A failed check deletes the cookie and
+turns the circuit anonymous. The stamp (new column, migration `UserSecurityStamp`) rotates on password change,
+enable/disable and an AD role change, so those end the user's other sessions within 5 minutes; an AD login of a
+shadow user disabled in the portal is now refused. The migration gives existing users a random stamp (and login
+issues one to a row without); cookies issued before the upgrade have no stamp and need one re-login. Residual: an AD role change or disablement in AD itself is only seen at the user's next AD login (the
+portal does not query AD between logins: disable the shadow user in the portal to cut a session off), and API JWTs
+(60 min) are not rechecked. The entry is kept as history.
+
 **Location:** `admin/dotnet/src/Praxova.Admin.Web/Program.cs` (`AddCookie`), `Authorization/PermissionAuthorizationHandler.cs`
 **Discovered:** 2026-12-12, security review.
 
@@ -407,7 +418,7 @@ that the data-protection keys persist, it does not.
 
 **Proper Fix:**
 Add `CookieAuthenticationEvents.OnValidatePrincipal` that rechecks that the user exists, is enabled and has the same
-role (cached, e.g. every 5 minutes), and rejects the principal otherwise. Until then, to sign everyone out in an
-incident: delete `/app/data/dataprotection-keys` in the portal volume and restart the portal.
+role (cached, e.g. every 5 minutes), and rejects the principal otherwise. To sign everyone out at once in an
+incident, deleting `/app/data/dataprotection-keys` in the portal volume and restarting the portal still works.
 
 *Added: 2026-12-12*

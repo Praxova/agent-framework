@@ -13,4 +13,7 @@ public record AuthenticationResult
     public string AuthenticationMethod { get; init; } = "Local";
     public bool MustChangePassword { get; init; } = false;
     public Guid? UserId { get; init; }
+
+    /// <summary>The user's <c>SecurityStamp</c>, written into the session cookie (TD-019).</summary>
+    public string? SecurityStamp { get; init; }
 }

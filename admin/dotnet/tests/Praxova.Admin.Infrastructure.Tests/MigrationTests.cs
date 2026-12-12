@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Praxova.Admin.Infrastructure.Data;
 using Xunit;
 
@@ -40,6 +42,33 @@ public class MigrationTests : IDisposable
         {
             context.Database.Migrate();
             Assert.Empty(context.Database.GetPendingMigrations());
+        }
+    }
+
+    [Fact]
+    public void UserSecurityStamp_GivesExistingUsersDistinctStamps()
+    {
+        // TD-019: a user row without a stamp could never keep a session, so the migration fills it.
+        using (var context = CreateContext())
+        {
+            context.GetService<IMigrator>().Migrate("20260402011858_CertificateDiscovery");
+            foreach (var name in new[] { "alice", "bob" })
+            {
+                context.Database.ExecuteSqlRaw(
+                    "INSERT INTO Users (Id, Username, Email, PasswordHash, Role, IsEnabled, MustChangePassword, " +
+                    "AuthenticationSource, FailedLoginAttempts, CreatedAt, UpdatedAt) VALUES " +
+                    "({0}, {1}, {2}, 'placeholder-hash', 2, 1, 0, 'Local', 0, '2026-01-01', '2026-01-01')",
+                    Guid.NewGuid(), name, name + "@example.test");
+            }
+        }
+
+        using (var context = CreateContext())
+        {
+            context.Database.Migrate();
+            var stamps = context.Users.Select(u => u.SecurityStamp).ToList();
+            Assert.Equal(2, stamps.Count);
+            Assert.All(stamps, s => Assert.Matches("^[0-9a-f]{32}$", s));
+            Assert.NotEqual(stamps[0], stamps[1]);
         }
     }
 

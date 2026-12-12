@@ -69,6 +69,13 @@ public class LocalAuthenticationProvider : IAuthenticationProvider
             };
         }
 
+        // Rows that predate the security stamp have none; a session needs one (TD-019).
+        if (string.IsNullOrEmpty(user.SecurityStamp))
+        {
+            user.RotateSecurityStamp();
+            await _userRepository.UpdateAsync(user);
+        }
+
         // Success — update tracking
         await _userRepository.UpdateLastLoginAsync(user.Id);
         await _userRepository.ResetFailedLoginAsync(user.Id);
@@ -82,7 +89,8 @@ public class LocalAuthenticationProvider : IAuthenticationProvider
             Email = user.Email,
             Role = user.Role,
             AuthenticationMethod = "Local",
-            MustChangePassword = user.MustChangePassword
+            MustChangePassword = user.MustChangePassword,
+            SecurityStamp = user.SecurityStamp
         };
     }
 }
