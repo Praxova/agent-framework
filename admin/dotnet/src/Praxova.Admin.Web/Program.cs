@@ -530,8 +530,19 @@ using (var scope = app.Services.CreateScope())
 
         if (await pkiService.NeedsRenewalAsync(portalCertName))
         {
-            // Check if this is a renewal vs first-time issuance
-            var isRenewal = File.Exists(certPath);
+            // Renew only what this database issued. A cert file without an active record (a reset
+            // database, or one not carried over, e.g. lucid-admin.db after the rename) belongs to
+            // another CA: issue a new one instead of crashing on "no active certificate to renew".
+            bool isRenewal;
+            using (var certScope = app.Services.CreateScope())
+            {
+                var certDb = certScope.ServiceProvider.GetRequiredService<PraxovaDbContext>();
+                isRenewal = await certDb.IssuedCertificates.AnyAsync(c => c.Name == portalCertName && c.IsActive);
+            }
+            if (!isRenewal && File.Exists(certPath))
+                Log.Warning("Portal TLS certificate file {Path} has no active record in this database " +
+                            "(database reset or not migrated?) — issuing a new certificate", certPath);
+
             if (isRenewal)
             {
                 var (certPem, keyPem) = await pkiService.RenewCertificateAsync(portalCertName);
