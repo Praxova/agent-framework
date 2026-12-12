@@ -241,6 +241,10 @@ Navigate to **Service Accounts → New**.
 
 > The provider is `llm-llamacpp` (llama.cpp server, OpenAI-compatible API). The base URL must
 > end in `/v1`. Older guides used `llm-ollama`; that provider has been removed.
+>
+> `local` is the name the `llm` container serves its model under, whatever GGUF file it loaded
+> (`llama-server --alias`, set by `LLM_MODEL_ALIAS`, default `local`). The portal's connection
+> test fails with "Model '…' not found" for any other name.
 
 **OpenAI:**
 

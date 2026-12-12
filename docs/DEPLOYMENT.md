@@ -296,6 +296,10 @@ Navigate to **Service Accounts → New**.
 - Model: `local`
 - Credential storage: `none` (llama.cpp requires no credentials)
 
+> `local` is the name the `llm` container serves its model under, whatever GGUF file it loaded
+> (`llama-server --alias`, set by `LLM_MODEL_ALIAS`, default `local`). The portal's connection
+> test fails with "Model '…' not found" for any other name.
+
 **For OpenAI:**
 - Provider type: `llm-openai`
 - Name: `OpenAI GPT-4o`

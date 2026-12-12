@@ -11,6 +11,11 @@
 #   ADMIN_PORTAL_URL           — HTTPS URL for PKI API calls
 #                                (e.g., https://admin-portal:5001)
 #   PRAXOVA_API_KEY              — API key for PKI certificate issuance
+#
+# Optional:
+#   LLM_MODEL_ALIAS              — model name clients use (default: local). llama.cpp
+#                                  rejects requests for names it does not serve, and
+#                                  otherwise serves only the file path /models/model.gguf.
 # ─────────────────────────────────────────────────────────────────
 set -e
 
@@ -141,6 +146,7 @@ exec llama-server \
     --host 0.0.0.0 \
     --port 8443 \
     --model /models/model.gguf \
+    --alias "${LLM_MODEL_ALIAS:-local}" \
     --ssl-cert-file "${CERT_FILE}" \
     --ssl-key-file "${KEY_FILE}" \
     --n-gpu-layers 99 \

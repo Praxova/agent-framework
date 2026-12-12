@@ -132,7 +132,8 @@ def create_prompt_driver(
             api_key = credentials.get("api_key") or "not-needed"
 
             return OpenAiChatPromptDriver(
-                model=_get_config_value(config, "model", "llama3.1"),
+                # The Praxova llm container serves its model as "local" (llama-server --alias).
+                model=_get_config_value(config, "model", "local"),
                 api_key=api_key,
                 base_url=base_url,
                 temperature=float(_get_config_value(config, "temperature", 0.1)),

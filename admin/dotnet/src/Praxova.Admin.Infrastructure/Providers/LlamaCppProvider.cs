@@ -77,7 +77,7 @@ public class LlamaCppProvider : BaseServiceAccountProvider
             "type": "object",
             "properties": {
                 "base_url": { "type": "string", "description": "llama.cpp server URL (e.g., https://llm:8443/v1)" },
-                "model": { "type": "string", "description": "Model name (e.g., llama3.1)" },
+                "model": { "type": "string", "description": "Model name the llama.cpp server serves (the Praxova llm container uses local)" },
                 "temperature": { "type": "number", "description": "Sampling temperature (0.0 to 2.0)", "default": 0.1 }
             },
             "required": ["base_url", "model"]
@@ -90,7 +90,7 @@ public class LlamaCppProvider : BaseServiceAccountProvider
         return """
         {
             "base_url": "https://llm:8443/v1",
-            "model": "llama3.1",
+            "model": "local",
             "temperature": "0.1"
         }
         """;
