@@ -27,9 +27,11 @@ RUN dotnet publish -c Release -o /app/publish --no-restore
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
-# Install libldap for System.DirectoryServices.Protocols (AD authentication)
+# Install libldap for System.DirectoryServices.Protocols (AD authentication).
+# The .NET 10 images are Ubuntu 24.04 (noble): OpenLDAP 2.6 ships as libldap2
+# (libldap.so.2); jammy's libldap-2.5-0 does not exist there.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends libldap-2.5-0 curl && \
+    apt-get install -y --no-install-recommends libldap2 curl && \
     rm -rf /var/lib/apt/lists/*
 
 # Copy published app

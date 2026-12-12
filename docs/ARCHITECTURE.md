@@ -231,7 +231,7 @@ Browser              Admin Portal              Domain Controller
 **Implementation:**
 
 - The portal runs as a .NET 10 Blazor Server application in a Linux container.
-  AD binds use `System.DirectoryServices.Protocols` over `libldap-2.5-0`,
+  AD binds use `System.DirectoryServices.Protocols` over OpenLDAP (`libldap2`, Ubuntu 24.04),
   which is installed in the portal's Dockerfile.
 - LDAPS (port 636) is the only supported protocol. Plain LDAP (port 389) is
   rejected at configuration time. The DC's LDAPS certificate must be trusted
