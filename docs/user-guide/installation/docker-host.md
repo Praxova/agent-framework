@@ -280,19 +280,41 @@ Navigate to **Service Accounts → New**.
 
 Use a dedicated integration user for the API account, not your own or the `admin` login. The portal and the agent call
 the REST API with Basic authentication, and ServiceNow can refuse an account there that signs in
-fine in a browser (the Basic authentication restriction below, multi-factor sign-in, SSO, or a
-pending password reset): the connection test then reports **Invalid credentials** (HTTP 401
-`User is not authenticated`). In ServiceNow, **User Administration → Users → New**:
+fine in a browser (the Basic authentication restriction, the account's identity type, multi-factor sign-in,
+SSO, or a pending password reset): the connection test then reports **Invalid credentials** (HTTP 401
+`User is not authenticated`). Create it with a background script (**System Definition → Scripts - Background**, as an admin).
+The form was not enough on a current developer instance (2026-12-12): a user created with
+**Internal Integration User** ticked got the read-only identity type **AI**, and ServiceNow refused
+its Basic authentication with 401 despite the right password and roles; the identity type could
+not be changed afterwards, so the user had to be recreated. Identity type **Machine** with **Web service access
+only** works:
 
-- User ID: e.g. `praxova-integration`; tick **Web service access only** (and **Internal Integration
-  User** if your release has it)
-- Save, then **Set Password**
-- Roles: `itil` (incidents, work notes and user lookups)
-- Recent releases (Yokohama, Zurich) can restrict Basic authentication to accounts with the
-  Basic-auth exception role (`snc_basic_auth_api_access`; search the role list for `basic_auth`).
-  Without it the REST API answers 401 even with the right password. Grant it, or check
-  the Basic Auth Restriction page (type `basic auth` in the navigator).
-- An **Internal Integration User** cannot sign in to the web UI; that is expected.
+```js
+var u = new GlideRecord('sys_user');
+u.initialize();
+u.setValue('user_name', 'praxova-integration');
+u.setValue('first_name', 'Praxova');
+u.setValue('last_name', 'Integration');
+u.setValue('identity_type', 'machine');
+u.setValue('web_service_access_only', true);
+var id = u.insert();
+// itil: incidents, work notes, user lookups. snc_basic_auth_api_access: allowed to use Basic
+// auth where the Basic authentication restriction is enforced (Yokohama, Zurich).
+['itil', 'snc_basic_auth_api_access'].forEach(function (name) {
+    var role = new GlideRecord('sys_user_role');
+    if (!role.get('name', name)) { gs.info('role not found: ' + name); return; }
+    var ur = new GlideRecord('sys_user_has_role');
+    ur.initialize();
+    ur.setValue('user', id);
+    ur.setValue('role', role.getUniqueValue());
+    ur.insert();
+});
+var c = new GlideRecord('sys_user');
+if (c.get(id)) gs.info('identity_type=' + c.getValue('identity_type') + ', web_service_access_only=' + c.getValue('web_service_access_only'));
+```
+
+Expect `identity_type=machine, web_service_access_only=1`. Then open the user and **Set Password**.
+A web-service-only account cannot sign in to the web UI; that is expected.
 
 Check it from the Docker host before entering it in the portal (curl prompts for the password;
 expect `HTTP 200`):
