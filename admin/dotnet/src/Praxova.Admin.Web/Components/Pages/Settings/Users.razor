@@ -303,6 +303,9 @@
         }
 
         user.IsEnabled = !user.IsEnabled;
+        // Disabling ends the user's sessions; rotating also keeps an old cookie from coming
+        // back to life if the user is enabled again (TD-019).
+        user.RotateSecurityStamp();
         await UserRepository.UpdateAsync(user);
 
         var action = user.IsEnabled ? "enabled" : "disabled";

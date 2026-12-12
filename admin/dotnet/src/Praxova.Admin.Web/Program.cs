@@ -181,6 +181,11 @@ builder.Services.AddAuthentication(options =>
     options.ExpireTimeSpan = TimeSpan.FromHours(8);
     options.SlidingExpiration = true;
 
+    // TD-019: recheck the user (exists, enabled, same role and security stamp) at most every
+    // 5 minutes per session; a failed check deletes the cookie. Blazor circuits are rechecked
+    // by RevalidatingAuthStateProvider.
+    options.Events.OnValidatePrincipal = CookieSessionRevalidation.ValidatePrincipalAsync;
+
     // For API routes, return 401 instead of redirecting to login
     options.Events.OnRedirectToLogin = context =>
     {
@@ -256,7 +261,8 @@ builder.Services.AddSingleton<IAuthorizationHandler, ServiceAccountAccessHandler
 builder.Services.AddHttpContextAccessor();
 
 // Custom AuthenticationStateProvider for Blazor
-builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
+builder.Services.AddScoped<IUserSessionValidator, UserSessionValidator>();
+builder.Services.AddScoped<AuthenticationStateProvider, RevalidatingAuthStateProvider>();
 builder.Services.AddCascadingAuthenticationState();
 
 // Infrastructure services

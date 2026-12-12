@@ -4,6 +4,7 @@ using Praxova.Admin.Core.Entities;
 using Praxova.Admin.Core.Enums;
 using Praxova.Admin.Core.Interfaces.Repositories;
 using Praxova.Admin.Core.Interfaces.Services;
+using Praxova.Admin.Web.Authentication;
 using Praxova.Admin.Web.Services;
 using Microsoft.AspNetCore.Authentication;
 using IAuthenticationService = Praxova.Admin.Web.Services.IAuthenticationService;
@@ -78,6 +79,12 @@ public class AccountController : Controller
                 new Claim("MustChangePassword", result.MustChangePassword.ToString()),
                 new Claim("AuthenticationMethod", result.AuthenticationMethod)
             };
+
+            // Without a stamp the session fails its first revalidation (TD-019), so fail closed.
+            if (!string.IsNullOrEmpty(result.SecurityStamp))
+            {
+                claims.Add(new Claim(UserSessionValidator.SecurityStampClaimType, result.SecurityStamp));
+            }
 
             if (result.UserId.HasValue)
             {
@@ -181,6 +188,8 @@ public class AccountController : Controller
 
         user.PasswordHash = _passwordHasher.HashPassword(newPassword);
         user.MustChangePassword = false;
+        // Ends this user's other sessions; this one is re-issued below with the new stamp.
+        user.RotateSecurityStamp();
         await _userRepository.UpdateAsync(user);
 
         await _auditRepository.AddAsync(new AuditEvent
@@ -201,7 +210,8 @@ public class AccountController : Controller
             new Claim(ClaimTypes.Email, user.Email),
             new Claim(ClaimTypes.Role, user.Role.ToString()),
             new Claim("MustChangePassword", "False"),
-            new Claim("AuthenticationMethod", "Local")
+            new Claim("AuthenticationMethod", "Local"),
+            new Claim(UserSessionValidator.SecurityStampClaimType, user.SecurityStamp)
         };
 
         var claimsIdentity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);

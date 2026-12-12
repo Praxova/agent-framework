@@ -268,7 +268,13 @@ Browser              Admin Portal              Domain Controller
   data-protection keys kept in the portal data volume
   (`/app/data/dataprotection-keys`, owner-only), so sessions survive a container
   recreate. They are not encrypted at rest, like the portal TLS key and unlike
-  the KEK-encrypted CA and JWT keys (TD-018); sessions cannot yet be revoked (TD-019). Every Blazor page
+  the KEK-encrypted CA and JWT keys (TD-018). Sessions are revocable (TD-019): at most
+  every 5 minutes the cookie handler (`OnValidatePrincipal`) and, for an open Blazor
+  circuit, `RevalidatingAuthStateProvider` recheck the user's `Users` row (local or AD
+  shadow user): it must exist, be enabled and match the cookie's username, role and
+  `SecurityStamp`, or the session ends. The stamp rotates on password change,
+  enable/disable and an AD role change; a disabled shadow user cannot log in through AD.
+  AD-side changes are seen at the user's next AD login. Every Blazor page
   declares `[Authorize]` or `[AllowAnonymous]` (only login, logout and
   access-denied are anonymous), enforced by `PageAuthorizationTests`.
 - AD-authenticated users cannot change their password through the portal —
