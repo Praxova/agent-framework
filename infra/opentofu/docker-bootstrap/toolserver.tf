@@ -33,7 +33,9 @@ data "terraform_remote_state" "lab" {
 
 locals {
   toolserver_script = "${path.module}/../../../tool-server/dotnet/scripts/configure-toolserver.ps1"
-  lab               = var.toolserver_configure_enabled ? data.terraform_remote_state.lab[0].outputs : {}
+  # one() gives null when the step is disabled; the resource then has count 0 and never reads it.
+  # (A conditional with {} fails: OpenTofu needs both branches to have the same object type.)
+  lab = one(data.terraform_remote_state.lab[*].outputs)
 }
 
 resource "null_resource" "toolserver_configure" {
