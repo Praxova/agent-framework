@@ -367,3 +367,47 @@ via `/new-adr`, when it is actually designed). Related, separate item: external 
 
 *Added: 2026-12-05*
 
+
+---
+
+## TD-018: Portal data-protection keys are not encrypted at rest (MEDIUM)
+
+**Location:** `admin/dotnet/src/Praxova.Admin.Web/Program.cs` (data-protection setup), `/app/data/dataprotection-keys` in the `praxova-admin-data` volume
+**Discovered:** 2026-12-12, security review of the change that persists the keys.
+
+**Problem:**
+The ASP.NET Core data-protection keys encrypt the portal's sign-in cookie, antiforgery tokens and Blazor circuit state.
+Since 2026-12-12 they persist in the data volume (owner-only directory) so sessions survive a redeploy, but no XML
+encryptor protects them. ADR-015 says secrets are encrypted at rest; the JWT signing key and the CA key are KEK-encrypted,
+these keys are not. Anyone with a copy of the volume (backup, snapshot, volume move) can forge a cookie for any user and
+role, and use it against a running, unsealed portal without the unseal passphrase. Before the change the keys were also
+plaintext, but inside the container layer and replaced on every redeploy. The volume already holds one plaintext key
+(`certs/portal-key.pem`).
+
+**Proper Fix:**
+Write an ADR (ADR-015 amendment or new ADR, via `/new-adr`) first. Options: an `IXmlRepository` backed by `SystemSecrets`
+(KEK-encrypted), or an encryptor keyed from a secret kept off the volume. Decide how the login page and the anonymous
+unseal dialog behave while the portal is sealed, since data protection also protects antiforgery tokens.
+`ProtectKeysWithCertificate` with the portal certificate adds nothing (its key is in the same volume).
+
+*Added: 2026-12-12*
+
+---
+
+## TD-019: Portal cookie sessions cannot be revoked (MEDIUM)
+
+**Location:** `admin/dotnet/src/Praxova.Admin.Web/Program.cs` (`AddCookie`), `Authorization/PermissionAuthorizationHandler.cs`
+**Discovered:** 2026-12-12, security review.
+
+**Problem:**
+Cookie authentication trusts the claims in the cookie: there is no `OnValidatePrincipal` or security stamp. Disabling a
+user, changing their role or resetting their password does not end existing sessions, and with `SlidingExpiration`
+(8 h) a session in use never expires. Until 2026-12-12 every redeploy invalidated all sessions as a side effect; now
+that the data-protection keys persist, it does not.
+
+**Proper Fix:**
+Add `CookieAuthenticationEvents.OnValidatePrincipal` that rechecks that the user exists, is enabled and has the same
+role (cached, e.g. every 5 minutes), and rejects the principal otherwise. Until then, to sign everyone out in an
+incident: delete `/app/data/dataprotection-keys` in the portal volume and restart the portal.
+
+*Added: 2026-12-12*

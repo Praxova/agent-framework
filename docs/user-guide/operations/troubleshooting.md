@@ -52,6 +52,20 @@ You can reach the portal login page but credentials are rejected.
   self-service reset for the local account. Contact your Praxova administrator
   or rebuild the portal database (this destroys all configuration)
 
+### Portal pages load but buttons do nothing, or Firefox shows `SSL_ERROR_RX_RECORD_TOO_LONG`
+
+- Open the portal at `https://<docker-host>:5001`. Port 5000 is plain HTTP and only redirects;
+  a browser that tries HTTPS on port 5000 fails with `SSL_ERROR_RX_RECORD_TOO_LONG`.
+- If pages render but no button, menu or dialog reacts, the browser could not load
+  `/_framework/blazor.web.js`. Check with
+  `curl -sk -o /dev/null -w '%{http_code}\n' https://<docker-host>:5001/_framework/blazor.web.js`
+  (expect `200`). Images built before 2026-12-12 lacked the file; rebuild and redeploy them.
+  A browser can still run a cached copy on one address (for example the host name) and not
+  on another (the IP address).
+- The portal keeps the keys that protect its sign-in cookie in the data volume
+  (`/app/data/dataprotection-keys`), so you stay signed in across redeploys. Removing that
+  directory, or the volume, signs everyone out; sign in again.
+
 ---
 
 ## Agent Issues

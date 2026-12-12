@@ -13,6 +13,8 @@
 - `make deploy` overwrote the host's bootstrap-written `PRAXOVA_API_KEY` with the workstation's; it now keeps the host's.
 - When the host's stack env file had no final newline, `bootstrap.sh` appended `PRAXOVA_API_KEY` onto the last variable's line, so the key stayed unset. Both the bootstrap and `make deploy` now make sure the file ends with a newline.
 - The LLM image pinned llama.cpp `b4677` (early 2025), which cannot load newer architectures such as `qwen35` (Qwen3.5); the server exited with `unknown model architecture`. It now builds v1.1.1, and the build fails if `llama-server` has no OpenSSL (no HTTPS).
+- The portal image had no `_framework/blazor.web.js` since the .NET 10 retarget: the SDK adds the package that holds it only when it sees `.razor` files at restore time, and the Dockerfile restores with just the `.csproj` files. Pages rendered but nothing on them was interactive. The project now sets `RequiresAspNetWebAssets`, and the image build fails without the file.
+- The portal's cookie-encryption (data-protection) keys lived in the container and were lost on every recreate, signing everyone out; they now persist in the data volume. The Agents page had no `[Authorize]` and rendered for signed-out visitors; a test now requires every page to declare `[Authorize]` or `[AllowAnonymous]`.
 
 **Goal:** a fresh Claude Code session with no context of this project (isolated config dir, fresh clone, a separate target environment, and only an operator inputs file) deploys the whole framework from the repo docs with no intervention.
 

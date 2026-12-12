@@ -22,6 +22,10 @@ COPY admin/dotnet/src/ .
 # Build release
 WORKDIR /src/Praxova.Admin.Web
 RUN dotnet publish -c Release -o /app/publish --no-restore
+# Without blazor.web.js the UI renders but nothing on it is interactive (see
+# RequiresAspNetWebAssets in Praxova.Admin.Web.csproj).
+RUN test -f /app/publish/wwwroot/_framework/blazor.web.js \
+    || { echo "publish has no wwwroot/_framework/blazor.web.js"; exit 1; }
 
 # Stage 2: Runtime
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime

@@ -4,6 +4,11 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Praxova.Admin.Web</RootNamespace>
+    <!-- blazor.web.js comes from the Microsoft.AspNetCore.App.Internal.Assets package, which the
+         SDK restores only if it sees .razor files at restore time. The Dockerfile restores with
+         just the .csproj files (layer caching), so without this the image has no
+         _framework/blazor.web.js and no button in the portal works. -->
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
   </PropertyGroup>
 
   <ItemGroup>

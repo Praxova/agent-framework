@@ -264,7 +264,13 @@ Browser              Admin Portal              Domain Controller
   for the browser UI), with an `AuthenticationMethod` claim distinguishing
   AD-authenticated sessions from local-account sessions. The portal UI
   displays this method on every page so administrators can see which
-  identity provider is in effect.
+  identity provider is in effect. The cookie is encrypted with ASP.NET Core
+  data-protection keys kept in the portal data volume
+  (`/app/data/dataprotection-keys`, owner-only), so sessions survive a container
+  recreate. They are not encrypted at rest, like the portal TLS key and unlike
+  the KEK-encrypted CA and JWT keys (TD-018); sessions cannot yet be revoked (TD-019). Every Blazor page
+  declares `[Authorize]` or `[AllowAnonymous]` (only login, logout and
+  access-denied are anonymous), enforced by `PageAuthorizationTests`.
 - AD-authenticated users cannot change their password through the portal —
   password management is delegated to AD. Local users are required to
   change their password on first login.

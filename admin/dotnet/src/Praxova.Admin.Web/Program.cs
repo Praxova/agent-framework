@@ -20,6 +20,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Components.Server;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -131,6 +132,32 @@ builder.Services.AddSwaggerGen(c =>
         }
     });
 });
+
+// Data-protection keys encrypt the auth cookie and antiforgery tokens. By default they live in
+// the container's home directory and are lost whenever the container is recreated (every
+// deploy): everyone is signed out, and a browser that still sends the old cookie gets pages
+// whose API calls fail with 401. Keep them in the data volume. A development machine without
+// DataDirectory set has no /app/data, so it keeps the default (per-user) key store.
+// The keys are not encrypted at rest (TD-018 in docs/TECHNICAL_DEBT.md).
+var configuredDataDir = builder.Configuration.GetValue<string>("DataDirectory");
+var dataProtectionDataDir = configuredDataDir ?? "/app/data";
+if (configuredDataDir is not null || Directory.Exists(dataProtectionDataDir))
+{
+    var keysDir = Directory.CreateDirectory(Path.Combine(dataProtectionDataDir, "dataprotection-keys"));
+    if (!OperatingSystem.IsWindows())
+    {
+        // Same owner-only access as the portal's TLS key.
+        File.SetUnixFileMode(keysDir.FullName,
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+    }
+    builder.Services.AddDataProtection()
+        .SetApplicationName("Praxova.Admin")
+        .PersistKeysToFileSystem(keysDir);
+}
+else
+{
+    Log.Warning("Data directory {DataDirectory} not found; data-protection keys use the default store and sign-ins will not survive a restart in a new environment", dataProtectionDataDir);
+}
 
 // Authentication - Cookie for Blazor UI, JWT for API
 var jwtIssuer = builder.Configuration["Jwt:Issuer"] ?? "PraxovaAdmin";
