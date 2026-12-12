@@ -173,28 +173,35 @@ build-all: build build-toolserver
 .PHONY: _pre-deploy
 _pre-deploy: env-check ping
 
+# deploy-containers.sh exits 3 when the stack started but the portal health
+# check timed out (warn and continue); any other non-zero exit is a failed
+# deploy (the stack may be down), which stops make.
+DEPLOY_RC_CHECK = rc=$$?; \
+	if [ $$rc -eq 3 ]; then printf "$(YELLOW)WARNING: the stack started but the portal health check timed out. Run: make status$(RESET)\n"; \
+	elif [ $$rc -ne 0 ]; then printf "$(RED)ERROR: deploy-containers.sh failed (exit $$rc); the stack may be down. Run: make status$(RESET)\n"; exit $$rc; fi
+
 # =============================================================================
 # Deploy targets
 # =============================================================================
 .PHONY: deploy
 deploy: build _pre-deploy
 	@printf "\n$(BOLD)$(CYAN)-- Deploying TAG=$(TAG) to $(HOST) --$(RESET)\n"
-	$(SCRIPTS_DIR)/deploy-containers.sh $(HOST) $(TAG) $(ENV_FILE) || \
-		printf "$(YELLOW)WARNING: deploy-containers.sh exited non-zero.\n  Health check may have timed out. Run: make status$(RESET)\n"
+	$(SCRIPTS_DIR)/deploy-containers.sh $(HOST) $(TAG) $(ENV_FILE); \
+		$(DEPLOY_RC_CHECK)
 	@printf "$(GREEN)OK: Deploy step complete$(RESET)\n"
 
 .PHONY: deploy-only
 deploy-only: _pre-deploy
 	@printf "\n$(BOLD)$(CYAN)-- Deploying existing tarballs TAG=$(TAG) --$(RESET)\n"
-	$(SCRIPTS_DIR)/deploy-containers.sh $(HOST) $(TAG) $(ENV_FILE) || \
-		printf "$(YELLOW)WARNING: deploy-containers.sh exited non-zero. Run: make status$(RESET)\n"
+	$(SCRIPTS_DIR)/deploy-containers.sh $(HOST) $(TAG) $(ENV_FILE); \
+		$(DEPLOY_RC_CHECK)
 	@printf "$(GREEN)OK: Deploy step complete$(RESET)\n"
 
 .PHONY: deploy-skip-llm
 deploy-skip-llm: _pre-deploy
 	@printf "\n$(BOLD)$(CYAN)-- Deploying (skipping LLM server reload) --$(RESET)\n"
-	$(SCRIPTS_DIR)/deploy-containers.sh --skip-llm $(HOST) $(TAG) $(ENV_FILE) || \
-		printf "$(YELLOW)WARNING: deploy-containers.sh exited non-zero. Run: make status$(RESET)\n"
+	$(SCRIPTS_DIR)/deploy-containers.sh --skip-llm $(HOST) $(TAG) $(ENV_FILE); \
+		$(DEPLOY_RC_CHECK)
 	@printf "$(GREEN)OK: Deploy step complete$(RESET)\n"
 
 # =============================================================================
@@ -203,8 +210,8 @@ deploy-skip-llm: _pre-deploy
 .PHONY: full
 full: build _pre-deploy
 	@printf "\n$(BOLD)$(CYAN)-- Full from-scratch deploy TAG=$(TAG) --$(RESET)\n"
-	$(SCRIPTS_DIR)/deploy-containers.sh $(HOST) $(TAG) $(ENV_FILE) || \
-		printf "$(YELLOW)WARNING: Health check timed out -- continuing$(RESET)\n"
+	$(SCRIPTS_DIR)/deploy-containers.sh $(HOST) $(TAG) $(ENV_FILE); \
+		$(DEPLOY_RC_CHECK)
 	$(MAKE) pull-model
 	@printf "\n$(BOLD)$(GREEN)OK: Full deploy complete$(RESET)\n"
 	@printf "  Portal:  https://$(HOST_IP):5001\n"

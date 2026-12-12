@@ -126,6 +126,25 @@ echo ""
 echo "── Stopping existing stack ────────────────────────────────────"
 docker compose down --timeout 30 2>/dev/null || true
 
+# A network left by an older compose file carries a different
+# com.docker.compose.network label (before the rename its key was lucid-net),
+# and compose then refuses to start ("has incorrect label"). Remove it once
+# nothing is attached; compose re-creates it with the right labels.
+if docker network inspect praxova-network >/dev/null 2>&1; then
+    net_label=\$(docker network inspect -f '{{index .Labels "com.docker.compose.network"}}' praxova-network)
+    if [[ "\$net_label" != "praxova-net" ]]; then
+        attached=\$(docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' praxova-network)
+        if [[ -n "\$attached" ]]; then
+            echo "ERROR: network praxova-network has compose label '\$net_label' (expected praxova-net)" >&2
+            echo "  and is still used by: \$attached" >&2
+            echo "  Stop those containers (docker stop <name>), then re-run the deploy." >&2
+            exit 1
+        fi
+        echo "  Removing stale network praxova-network (compose label '\$net_label')"
+        docker network rm praxova-network >/dev/null
+    fi
+fi
+
 echo ""
 echo "── Starting stack ─────────────────────────────────────────────"
 docker compose up -d --no-build
@@ -160,4 +179,6 @@ done
 echo "ERROR: Admin portal health check failed after ${MAX_WAIT}s" >&2
 echo "  Dumping recent portal logs:" >&2
 ssh "$DOCKER_HOST" "cd ${REMOTE_DIR} && docker compose logs --tail=20 admin-portal" 2>/dev/null || true
-exit 1
+# 3 = the stack started but the portal is not healthy yet (the Makefile warns);
+# any other non-zero exit means the deploy itself failed.
+exit 3

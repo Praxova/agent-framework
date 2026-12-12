@@ -59,7 +59,7 @@ Do the **OpenTofu pre-flight (section 5)** before any `tofu apply`. Steps below 
    Then make sure the LLM volume has a GGUF model (section 9): `make pull-model LLM_MODEL_PATH=…` or `LLM_MODEL_URL=…`, or let the OpenTofu bootstrap do it.
 4. Carry the DB over with a **copy** (keeps rollback possible):
    `docker run --rm -v praxova-admin-data:/d alpine sh -c 'cp /d/lucid-admin.db /d/praxova-admin.db'` (also copy `lucid-admin.db-wal`/`-shm` if present, after stopping the portal).
-5. `docker compose down` (the network `lucid-net` is removed; `praxova-net` is created on `up`), then `docker compose up -d`.
+5. `docker compose down`, then `docker compose up -d`. The Docker network keeps its name `praxova-network`, but one created before the rename carries the compose label `lucid-net`, `down` does not remove it, and `up` then fails with "has incorrect label". `scripts/deploy-containers.sh` (2026-12-12) removes such a network when nothing is attached; by hand: `docker network rm praxova-network` after `down`.
 6. Unseal the portal with the same passphrase. `PRAXOVA_UNSEAL_PASSPHRASE` is **required** in `.env` (or `/etc/praxova/unseal.env`); without it the portal starts sealed (the unseal API is only a manual fallback). Verify: sign in, secrets decrypt (open a service account), `/api/health/` is healthy, agents show as registered.
 7. Agent and LLM containers pick up `PRAXOVA_API_KEY`; confirm the agent cert bootstrap log line no longer says "Skipping agent client cert bootstrap".
 8. Create the `PraxovaAdmin-*` AD groups (section 2) and test an LDAP login.
