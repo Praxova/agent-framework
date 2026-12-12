@@ -11,6 +11,12 @@ public interface IAgentExportService
 {
     Task<AgentExportResponse?> ExportAgentAsync(Guid agentId, CancellationToken ct = default);
     Task<AgentExportResponse?> ExportAgentByNameAsync(string agentName, CancellationToken ct = default);
+
+    /// <summary>
+    /// Id of the agent named <paramref name="agentName"/> (exact match), or null when there is none.
+    /// Lets the export endpoint check who is asking before it builds the export.
+    /// </summary>
+    Task<Guid?> FindAgentIdByNameAsync(string agentName, CancellationToken ct = default);
 }
 
 public class AgentExportService : IAgentExportService
@@ -39,18 +45,24 @@ public class AgentExportService : IAgentExportService
 
     public async Task<AgentExportResponse?> ExportAgentByNameAsync(string agentName, CancellationToken ct = default)
     {
-        var agentId = await _db.Agents
-            .Where(a => a.Name == agentName)
-            .Select(a => a.Id)
-            .FirstOrDefaultAsync(ct);
-
-        if (agentId == Guid.Empty)
+        var agentId = await FindAgentIdByNameAsync(agentName, ct);
+        if (agentId is null)
         {
             _logger.LogWarning("Agent with name '{AgentName}' not found for export", agentName);
             return null;
         }
 
-        return await ExportAgentAsync(agentId, ct);
+        return await ExportAgentAsync(agentId.Value, ct);
+    }
+
+    public async Task<Guid?> FindAgentIdByNameAsync(string agentName, CancellationToken ct = default)
+    {
+        var agentId = await _db.Agents
+            .Where(a => a.Name == agentName)
+            .Select(a => a.Id)
+            .FirstOrDefaultAsync(ct);
+
+        return agentId == Guid.Empty ? null : agentId;
     }
 
     private async Task<Agent?> LoadAgentWithAllRelationsAsync(Guid agentId, CancellationToken ct)

@@ -211,14 +211,12 @@
                                        Size="Size.Small"
                                        OnClick="@(() => OpenEditDialog(context))"
                                        Title="Edit" />
-                    }
-                    <MudIconButton Icon="@Icons.Material.Filled.Download"
-                                   Color="Color.Info"
-                                   Size="Size.Small"
-                                   OnClick="@(() => ExportAgent(context.Id, context.Name))"
-                                   Title="Export Agent Definition" />
-                    @if (_isAdmin)
-                    {
+                        @* The export API serves only Admins (and the agent's own key). *@
+                        <MudIconButton Icon="@Icons.Material.Filled.Download"
+                                       Color="Color.Info"
+                                       Size="Size.Small"
+                                       OnClick="@(() => ExportAgent(context.Id, context.Name))"
+                                       Title="Export Agent Definition" />
                         <MudIconButton Icon="@Icons.Material.Filled.Delete"
                                        Color="Color.Error"
                                        Size="Size.Small"

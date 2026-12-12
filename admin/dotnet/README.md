@@ -123,6 +123,9 @@ For SQL Server:
 - `POST /api/tool-servers/{id}/heartbeat` - Send heartbeat (only with that tool server's own API key; otherwise 403)
 - `GET /api/tool-servers/{id}/ad-credentials` - The tool server's AD service-account credentials (only with that tool server's own API key; otherwise 403)
 
+### Agent export
+- `GET /api/agents/{id}/export`, `GET /api/agents/by-name/{name}/export` - The agent's complete definition (workflow, rulesets, examples, provider config; credentials as references only). Only with that agent's own API key, or as Admin: anonymous 401, anyone else 403 (by name, an unknown agent is 403 for non-admins and 404 for an Admin)
+
 ### Capability Mappings
 - `GET /api/capability-mappings` - List all mappings
 - `GET /api/capability-mappings/{id}` - Get mapping by ID

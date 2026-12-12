@@ -52,13 +52,16 @@ class TestAdminPortalIntegration:
     async def test_can_fetch_agent_export(self, admin_portal_url):
         """Test fetching agent export from Admin Portal."""
         agent_name = os.environ.get("TEST_AGENT_NAME", "test-agent")
+        api_key = os.environ.get("PRAXOVA_API_KEY", "")
+        if not api_key:
+            pytest.skip("PRAXOVA_API_KEY not set (the export needs the agent's own key)")
         url = f"{admin_portal_url}/api/agents/by-name/{agent_name}/export"
 
         async with httpx.AsyncClient() as client:
-            response = await client.get(url, timeout=10.0)
+            response = await client.get(url, headers={"X-API-Key": api_key}, timeout=10.0)
 
-        # Should get export or 404 if agent doesn't exist
-        assert response.status_code in [200, 404]
+        # The agent's own key gets its export; a key for another agent (or an unknown name) gets 403
+        assert response.status_code in [200, 403]
 
         if response.status_code == 200:
             data = response.json()
@@ -74,7 +77,9 @@ class TestAdminPortalIntegration:
         agent_name = os.environ.get("TEST_AGENT_NAME", "test-agent")
 
         try:
-            loader = ConfigLoader(admin_portal_url, agent_name)
+            loader = ConfigLoader(
+                admin_portal_url, agent_name, api_key=os.environ.get("PRAXOVA_API_KEY", "")
+            )
             export = await loader.load()
 
             assert export.agent.name == agent_name

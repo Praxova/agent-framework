@@ -496,8 +496,9 @@ You should see heartbeat lines without 401s within ~30 seconds.
 # https://<vm-ip>:5001/agents
 # Status: Healthy, last heartbeat <30s ago.
 
-# Ping the agent config export anonymously (sanity check)
-curl -s http://localhost:5000/api/agents/by-name/helpdesk-01/export \
+# Fetch the agent config export with the agent's own key (sanity check; anonymous gets 401)
+curl -sk https://localhost:5001/api/agents/by-name/helpdesk-01/export \
+    -H "X-API-Key: $PRAXOVA_API_KEY" \
     | jq '.serviceNowAccount, .llmAccount, .assignmentGroup'
 ```
 
