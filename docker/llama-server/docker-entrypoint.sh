@@ -66,7 +66,24 @@ fi
 CERT_FILE="/certs/llama-server.crt"
 KEY_FILE="/certs/llama-server.key"
 
+# Keep the existing certificate only while it belongs to the portal's current CA.
+# A new portal database (or a rebuilt portal) has a new CA; the agent would then
+# reject the old certificate. /certs/ca.pem is the CA the certificate was issued
+# under; compare it (whitespace-insensitive) with the trust bundle fetched above.
+# If the trust bundle could not be fetched, keep what is there.
+pem_flat() { tr -d ' \r\n' < "$1"; }
+CERT_CURRENT=no
 if [ -f "${CERT_FILE}" ] && [ -f "${KEY_FILE}" ]; then
+    if ! grep -q "BEGIN CERTIFICATE" "${PRAXOVA_CA_FILE}" 2>/dev/null; then
+        CERT_CURRENT=yes
+    elif [ -f /certs/ca.pem ] && [ "$(pem_flat /certs/ca.pem)" = "$(pem_flat "${PRAXOVA_CA_FILE}")" ]; then
+        CERT_CURRENT=yes
+    else
+        echo "Existing TLS certificate was issued by a different CA than the portal's current one. Re-provisioning."
+    fi
+fi
+
+if [ "${CERT_CURRENT}" = "yes" ]; then
     echo "TLS certificate already exists at ${CERT_FILE}. Skipping provisioning."
 else
     # ── Step 4: Provision TLS certificate from portal PKI ────────
@@ -93,10 +110,13 @@ else
     fi
 
     # Parse JSON response with grep/sed (no jq dependency)
+    # The portal's JSON encoder escapes '+' (frequent in base64) as \u002B; json_pem
+    # turns the escapes back into PEM text.
+    json_pem() { sed 's/\\n/\n/g; s/\\u002[Bb]/+/g; s/\\u002[Ff]/\//g; s/\\\//\//g'; }
     # Extract certificatePem
-    CERT_PEM=$(echo "${RESPONSE}" | sed -n 's/.*"certificatePem"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | sed 's/\\n/\n/g')
-    KEY_PEM=$(echo "${RESPONSE}" | sed -n 's/.*"privateKeyPem"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | sed 's/\\n/\n/g')
-    CA_PEM=$(echo "${RESPONSE}" | sed -n 's/.*"caCertificatePem"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | sed 's/\\n/\n/g')
+    CERT_PEM=$(echo "${RESPONSE}" | sed -n 's/.*"certificatePem"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | json_pem)
+    KEY_PEM=$(echo "${RESPONSE}" | sed -n 's/.*"privateKeyPem"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | json_pem)
+    CA_PEM=$(echo "${RESPONSE}" | sed -n 's/.*"caCertificatePem"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | json_pem)
 
     if [ -z "${CERT_PEM}" ] || [ -z "${KEY_PEM}" ]; then
         echo "ERROR: Failed to parse certificate response. Raw response:"
