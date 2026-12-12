@@ -161,17 +161,20 @@ public class ServiceNowProvider : BaseServiceAccountProvider
 
             if (account.AccountType == "basic-auth")
             {
-                if (string.IsNullOrEmpty(config.Username))
-                    return HealthCheckResult.Unhealthy("Username not configured");
-
-                // Get password from credential service
+                // Get password (and possibly username) from credential service
                 string? password = null;
+                string? credentialUsername = null;
 
                 if (_credentialService != null)
                 {
                     var credentials = await _credentialService.GetCredentialsAsync(account, cancellationToken);
                     password = credentials?.Get(CredentialSet.Keys.Password);
+                    credentialUsername = credentials?.Get(CredentialSet.Keys.Username);
                 }
+
+                var username = ResolveUsername(credentialUsername, config.Username);
+                if (string.IsNullOrEmpty(username))
+                    return HealthCheckResult.Unhealthy("Username not configured");
 
                 // Fallback to environment variable if credential service not available or no credentials stored
                 if (string.IsNullOrEmpty(password) && !string.IsNullOrEmpty(account.CredentialReference))
@@ -182,7 +185,7 @@ public class ServiceNowProvider : BaseServiceAccountProvider
                 if (string.IsNullOrEmpty(password))
                     return HealthCheckResult.Unhealthy("Password not configured. Store credentials in the Admin Portal or set the environment variable.");
 
-                var credentialBytes = Encoding.ASCII.GetBytes($"{config.Username}:{password}");
+                var credentialBytes = Encoding.ASCII.GetBytes($"{username}:{password}");
                 httpClient.DefaultRequestHeaders.Authorization =
                     new AuthenticationHeaderValue("Basic", Convert.ToBase64String(credentialBytes));
             }
@@ -219,6 +222,14 @@ public class ServiceNowProvider : BaseServiceAccountProvider
             return HealthCheckResult.Unhealthy($"Error: {ex.Message}");
         }
     }
+
+    /// <summary>
+    /// The username used for Basic authentication: the one stored with the credentials (the
+    /// dialog's "Update Credentials" form) wins over the configuration's, as in the agent
+    /// (<c>agent/src/agent/runtime/runner.py</c>), so the connection test checks what the agent uses.
+    /// </summary>
+    public static string? ResolveUsername(string? credentialUsername, string? configUsername) =>
+        !string.IsNullOrWhiteSpace(credentialUsername) ? credentialUsername : configUsername;
 
     private class ServiceNowConfiguration
     {
