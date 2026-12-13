@@ -17,6 +17,52 @@ from .base import BaseStepExecutor
 
 logger = logging.getLogger(__name__)
 
+# Bounded vocabularies for the fields that decide what a sub-workflow does (ADR-021).
+# Anything the LLM returns outside these synonyms becomes None, and the sub-workflow's
+# allowed_values check escalates the ticket instead of guessing.
+_GROUP_ACTION_SYNONYMS: dict[str, str] = {
+    "add": "add",
+    "added": "add",
+    "grant": "add",
+    "join": "add",
+    "remove": "remove",
+    "removed": "remove",
+    "revoke": "remove",
+    "delete": "remove",
+}
+_PERMISSION_LEVEL_SYNONYMS: dict[str, str] = {
+    "read": "read",
+    "read-only": "read",
+    "readonly": "read",
+    "read only": "read",
+    "view": "read",
+    "write": "write",
+    "modify": "write",
+    "read-write": "write",
+    "readwrite": "write",
+    "read/write": "write",
+    "read write": "write",
+    "edit": "write",
+    "change": "write",
+}
+
+
+def normalize_group_action(value: Any) -> str | None:
+    """Map the classifier's group_action to "add" or "remove"; anything else to None."""
+    if not isinstance(value, str):
+        return None
+    return _GROUP_ACTION_SYNONYMS.get(value.strip().lower())
+
+
+def normalize_permission_level(value: Any) -> str | None:
+    """Map the classifier's permission_level to "read" or "write"; anything else to None.
+
+    "full control" is deliberately not mapped: the tool server grants only read or modify.
+    """
+    if not isinstance(value, str):
+        return None
+    return _PERMISSION_LEVEL_SYNONYMS.get(value.strip().lower())
+
 
 class ClassifyExecutor(BaseStepExecutor):
     """
@@ -426,6 +472,8 @@ Your response MUST be valid JSON with these fields:
 - affected_user: The AD username of the person this request is about. First, check if the ticket text names a specific person (e.g., "reset Tom Wilson's password", "Sarah Davis needs VPN access"). If it does, use that person's username. If the ticket does not name anyone specific (e.g., "I can't access...", "my password expired"), use the caller's username — most tickets are self-service requests where the caller is the affected user. Only return null if there is truly no identifiable user.
 - target_group: The AD group name (if this is a group access request, else null)
 - target_resource: The file/folder path (if this is a permission request, else null)
+- group_action: For a group membership request, "add" if the user should be added to the group or "remove" if the user should be removed from it; else null
+- permission_level: For a file/folder permission request, "read" for read-only access or "write" if the user needs to change or save files; else null
 - reasoning: Brief explanation of your classification
 
 If the ticket does not clearly match any category, use "unknown" with low confidence.
@@ -507,6 +555,8 @@ Classify this ticket and respond with ONLY the JSON object:"""
                     "affected_user": None,
                     "target_group": None,
                     "target_resource": None,
+                    "group_action": None,
+                    "permission_level": None,
                 }
 
         try:
@@ -523,6 +573,14 @@ Classify this ticket and respond with ONLY the JSON object:"""
             # Normalize confidence to float
             classification["confidence"] = float(classification["confidence"])
 
+            # Bound the fields that choose the action (ADR-021): unknown values become None
+            classification["group_action"] = normalize_group_action(
+                classification.get("group_action")
+            )
+            classification["permission_level"] = normalize_permission_level(
+                classification.get("permission_level")
+            )
+
             return classification
 
         except json.JSONDecodeError as e:
@@ -534,4 +592,6 @@ Classify this ticket and respond with ONLY the JSON object:"""
                 "affected_user": None,
                 "target_group": None,
                 "target_resource": None,
+                "group_action": None,
+                "permission_level": None,
             }
