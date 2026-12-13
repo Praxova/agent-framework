@@ -46,13 +46,12 @@ Results: 4/4 tests passed
 
 ### 2. Create Test Incidents
 
-Since your PDI has no open tickets, create some test data:
+Since your PDI has no open tickets, create some test data. Use the seed tickets (`env-setup/seed-tickets/README.md`), which create a fixed set of incidents the agent picks up:
 
 ```bash
-python connectors/create_test_incident.py
+.venv/bin/python env-setup/seed-tickets/seed_tickets.py seed --instance <instance-url> \
+  --group "<assignment group>" --share-host <dc-host> --cases pw-reset-named-user
 ```
-
-This will create a sample incident that you can use to test the full connector functionality.
 
 ### 3. Interactive Examples
 
@@ -279,10 +278,7 @@ cat .env
 
 ### No Tickets Found
 
-Create test incidents:
-```bash
-python connectors/create_test_incident.py
-```
+Create test incidents with the seed tickets (`env-setup/seed-tickets/README.md`).
 
 ### Connection Timeout
 

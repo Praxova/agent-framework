@@ -86,9 +86,9 @@ help:
 	@printf "  $(GREEN)make local-status$(RESET)        docker compose ps (local)\n"
 	@printf "  $(GREEN)make local-logs$(RESET)          Follow agent logs (local)\n"
 	@printf "\n$(BOLD)SERVICENOW TESTING$(RESET)\n"
-	@printf "  $(GREEN)make test-tickets$(RESET)        Create test tickets in ServiceNow\n"
-	@printf "  $(GREEN)make test-cleanup$(RESET)        Remove test tickets\n"
-	@printf "  $(GREEN)make test-list$(RESET)           List test tickets\n"
+	@printf "  $(GREEN)make seed-tickets$(RESET)        Create the seed tickets in ServiceNow (SNOW_INSTANCE, SNOW_GROUP, SHARE_HOST)\n"
+	@printf "  $(GREEN)make seed-verify$(RESET)         Report what the agent did with the latest seed run (PORTAL_CA, PORTAL_USER)\n"
+	@printf "  $(GREEN)make seed-cleanup$(RESET)        Cancel the latest seed run's tickets (RUN=<id> for another run)\n"
 	@printf "\n$(BOLD)CLEANUP$(RESET)\n"
 	@printf "  $(GREEN)make clean$(RESET)               Remove local build/artifacts/\n"
 	@printf "  $(GREEN)make clean-remote$(RESET)        Remove tarballs from /opt/praxova on remote\n"
@@ -343,20 +343,29 @@ local-logs:
 	docker compose logs -f agent-helpdesk-01
 
 # =============================================================================
-# ServiceNow test ticket management
+# Seed tickets: fixed ServiceNow incidents for regression tests (env-setup/seed-tickets)
+# Passwords are prompted for. Example:
+#   make seed-tickets SNOW_INSTANCE=https://dev12345.service-now.com SNOW_GROUP="Help Desk" \
+#        SHARE_HOST=dc01.montanifarms.com
 # =============================================================================
-.PHONY: test-tickets test-cleanup test-list
+.PHONY: seed-tickets seed-verify seed-cleanup
 
-test-tickets:
-	@printf "\n$(BOLD)$(CYAN)-- Creating test tickets in ServiceNow --$(RESET)\n"
-	python agent/scripts/create_test_tickets.py --all
+SEED_TOOL   := .venv/bin/python env-setup/seed-tickets/seed_tickets.py
+SNOW_USER   ?= praxova-integration
+PORTAL_URL  ?= https://$(lastword $(subst @, ,$(HOST))):5001
 
-test-cleanup:
-	@printf "\n$(BOLD)$(CYAN)-- Cleaning up test tickets --$(RESET)\n"
-	python agent/scripts/create_test_tickets.py --cleanup
+seed-tickets:
+	@test -n "$(SNOW_INSTANCE)" -a -n "$(SNOW_GROUP)" -a -n "$(SHARE_HOST)" || \
+		{ printf "Set SNOW_INSTANCE, SNOW_GROUP and SHARE_HOST (see env-setup/seed-tickets/README.md)\n"; exit 1; }
+	$(SEED_TOOL) seed --instance "$(SNOW_INSTANCE)" --username "$(SNOW_USER)" \
+		--group "$(SNOW_GROUP)" --share-host "$(SHARE_HOST)" $(if $(CASES),--cases "$(CASES)")
 
-test-list:
-	python agent/scripts/create_test_tickets.py --list
+seed-verify:
+	$(SEED_TOOL) verify --username "$(SNOW_USER)" $(if $(RUN),--run "$(RUN)") \
+		$(if $(PORTAL_CA),--portal-url "$(PORTAL_URL)" --portal-ca "$(PORTAL_CA)" --portal-username "$(PORTAL_USER)")
+
+seed-cleanup:
+	$(SEED_TOOL) cleanup --username "$(SNOW_USER)" $(if $(RUN),--run "$(RUN)")
 
 # =============================================================================
 # Convenience: build + deploy, skip LLM server (most common daily workflow)

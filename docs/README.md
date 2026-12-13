@@ -13,6 +13,7 @@ One line per folder or document. Status is taken from each document's own status
 - [WINDOWS_CONTAINERS_PRIMER.md](WINDOWS_CONTAINERS_PRIMER.md): primer on Windows containers.
 - [MCP-INFRASTRUCTURE-ANALYSIS.md](MCP-INFRASTRUCTURE-ANALYSIS.md): MCP infrastructure research (research complete, 2026-02-16).
 - [TEST-DATA-STRATEGY.md](TEST-DATA-STRATEGY.md): test data strategy (planning, 2026-02-15).
+- [../env-setup/seed-tickets/README.md](../env-setup/seed-tickets/README.md): seed tickets, the fixed ServiceNow regression set (seed, verify, cleanup; added 2026-12-13).
 - [archive/PROXMOX-LAB-LAYOUT.md](archive/PROXMOX-LAB-LAYOUT.md): archived Feb 2026 LXC/Ollama lab plan (superseded).
 - [archive/PROXMOX-SETUP-RUNBOOK.md](archive/PROXMOX-SETUP-RUNBOOK.md): archived Proxmox GPU-passthrough setup notes (Ollama LXC era).
 

@@ -295,13 +295,14 @@ ssh packer@10.0.0.51 "cd /opt/praxova && docker compose logs -f agent-helpdesk-0
 
 ## 8. Test Tickets
 
-```bash
-cd /home/alton/projects/praxova-agent-framework
-source .venv/bin/activate
+Fixed regression tickets against lab AD fixtures; details in `env-setup/seed-tickets/README.md`.
+Passwords are prompted for. First reset the fixtures on DC01 (`Reset-SeedFixtures.ps1 -Domain montanifarms.com`).
 
-python agent/scripts/create_test_tickets.py --all       # Create all test tickets
-python agent/scripts/create_test_tickets.py --list      # List current tickets
-python agent/scripts/create_test_tickets.py --cleanup   # Remove test tickets
+```bash
+make seed-tickets SNOW_INSTANCE=https://<instance>.service-now.com SNOW_GROUP="<assignment group>" \
+     SHARE_HOST=dc01.montanifarms.com          # create the 20 cases (CASES=a,b for some)
+make seed-verify PORTAL_CA=/tmp/praxova-ca.pem PORTAL_USER=<viewer>   # PASS/FAIL/KNOWN/PENDING per case
+make seed-cleanup                               # cancel only that run's tickets
 ```
 
 ---

@@ -1,7 +1,7 @@
 """ServiceNow exporter — pushes generated tickets to a ServiceNow PDI.
 
-Wraps the same REST API pattern as the existing create_test_tickets.py
-script but works with GeneratedTicket objects from the generator framework.
+Uses the ServiceNow Table API with GeneratedTicket objects from the generator framework.
+For fixed regression tickets see env-setup/seed-tickets/seed_tickets.py.
 """
 
 from __future__ import annotations

@@ -615,8 +615,8 @@ docker compose exec agent-helpdesk-01 curl -sv \
 
 # 3. End-to-end ticket
 cd /home/alton/projects/praxova-agent-framework
-source .venv/bin/activate
-python agent/scripts/create_test_tickets.py --all
+make seed-tickets SNOW_INSTANCE=https://<instance>.service-now.com SNOW_GROUP="<assignment group>" \
+     SHARE_HOST=dc01.montanifarms.com CASES=pw-reset-named-user   # env-setup/seed-tickets/README.md
 
 # 4. Watch the agent process them
 docker compose logs -f agent-helpdesk-01 | grep -E "Processing ticket|tool server|TLS|cert"

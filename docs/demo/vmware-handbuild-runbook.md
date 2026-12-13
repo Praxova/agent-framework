@@ -532,30 +532,38 @@ before continuing.
 
 ### B. Create test tickets
 
+Use the seed tickets (`env-setup/seed-tickets/README.md`). On the domain controller, reset
+their AD fixtures first (`Reset-SeedFixtures.ps1 -Domain <your domain>`), then:
+
 ```bash
 cd ~/praxova-agent-framework
 python3 -m venv .venv
-source .venv/bin/activate
-pip install httpx python-dotenv
+.venv/bin/pip install httpx
 
-python agent/scripts/create_test_tickets.py --all
+.venv/bin/python env-setup/seed-tickets/seed_tickets.py seed \
+  --instance https://<pdi>.service-now.com --username praxova-integration \
+  --group "Help Desk" --share-host <dc host>
 ```
 
-This creates seven scenarios in your PDI's Help Desk queue:
+This creates 20 cases in the agent's queue (`seed_tickets.py cases` lists them with their
+expected outcomes). A good walk-through set:
 
-| Scenario | Expected behavior |
+| Case | Expected behavior |
 |---|---|
-| `password_reset` | Happy path. Classify → validate → execute (or escalate if no TOOL01) → notify. |
-| `password_reset_admin` | Validation fails (admin deny list) → escalate. |
-| `password_reset_vague` | Low confidence → escalate. |
-| `group_access_add` | Approval gate → ToolCall → notify. |
-| `file_permission` | Workflow path through NTFS capability. |
-| `not_it_ticket` | Classify as unknown → escalate. |
-| `password_reset_multiple` | Ambiguous → escalate. |
+| `pw-reset-named-user` | Happy path: classify → approve → validate → approve → reset (or escalate without TOOL01). |
+| `pw-reset-administrator` | Protected account → escalate. |
+| `pw-reset-vague` | Low confidence → escalate or ask. |
+| `group-add` | Approval gate → `ad-group-add` → resolved. |
+| `file-read` | Workflow path through the NTFS capability. |
+| `not-it` | Out of scope → escalate. |
+| `pw-reset-several-users` | Several accounts in one ticket → escalate. |
+
+`seed_tickets.py verify --portal-url https://<vm-ip>:5001 --portal-ca <ca.pem>` reports what
+the agent did with each one.
 
 ### C. Walk one ticket end-to-end
 
-Pick the `password_reset` ticket. Watch it travel through the system:
+Pick the `pw-reset-named-user` ticket. Watch it travel through the system:
 
 ```bash
 # Terminal 1 — agent log (most informative)
@@ -592,8 +600,8 @@ events — most often a config issue. See "If things break."
 ### E. Clean up before the real demo
 
 ```bash
-# Close out the test tickets in ServiceNow
-python agent/scripts/create_test_tickets.py --cleanup
+# Cancel the seed run's tickets in ServiceNow (only that run's)
+.venv/bin/python env-setup/seed-tickets/seed_tickets.py cleanup
 ```
 
 You'll create fresh tickets live during the demo for narrative impact.
@@ -632,16 +640,17 @@ in your tab bar):
 4. Portal Approvals page: `https://<vm-ip>:5001/approvals`
 5. Portal Audit Log page: `https://<vm-ip>:5001/audit`
 
-**One last thing:** create one fresh `password_reset` ticket *just before*
+**One last thing:** create one fresh password-reset ticket *just before*
 you start, so you can demo the live flow without waiting 30 seconds for
 the next poll cycle:
 
 ```bash
-python agent/scripts/create_test_tickets.py --type password_reset
+.venv/bin/python env-setup/seed-tickets/seed_tickets.py seed --instance https://<pdi>.service-now.com \
+  --group "Help Desk" --share-host <dc host> --cases pw-reset-named-user
 ```
 
-If you want to demo the approval gate live, create a `group_access_add`
-instead (that workflow has an approval step).
+If you want to demo the approval gate live, seed `--cases group-add` instead (every workflow
+stops at an approval unless the classification confidence is 0.99 or higher).
 
 ---
 
@@ -874,7 +883,7 @@ this is *not* what you want to be doing.
 | `packaging/demo/verify-demo.sh` | Phase 6 / day-of readiness checker. |
 | `.env.example` | Phase 4 `.env` template (repo root) — copy to `.env` and fill in placeholders. |
 | `scripts/build-containers.sh` | Builds the portal/agent/llm images. |
-| `agent/scripts/create_test_tickets.py` | Phase 6 test ticket generator. |
+| `env-setup/seed-tickets/` | Seed tickets: fixed test incidents, AD fixtures, verify and cleanup. |
 | `docs/ARCHITECTURE.md` | Topology, security model, AD delegation table. |
 | `docs/DEV-QUICKREF.md` | Port map, build commands, healthcheck endpoints. |
 | `ROADMAP.md` | What's in v1.0 vs deferred — sets demo-day expectations. |

@@ -34,6 +34,11 @@ python3 -m test_data_generator generate --preset smoke_test --snow
 python3 -m test_data_generator cleanup
 ```
 
+> **Regression runs:** use `env-setup/seed-tickets/` instead. It creates a fixed set of cases
+> against lab AD fixtures, checks the outcomes, and cleans up only its own run. Note that this
+> generator's `cleanup` closes **every** open incident in the assignment group, not just
+> generated ones, and its random slot filling can produce impossible requests.
+
 ## Architecture
 
 ```

@@ -101,6 +101,11 @@ docker compose logs -f admin-portal
 This is the definitive test. You will create a real ticket in ServiceNow
 and watch Praxova classify and resolve it.
 
+> To test every workflow at once (password reset, group membership, file permissions,
+> software install and the escalation paths), use the seed tickets instead:
+> `env-setup/seed-tickets/README.md` in the repository. They create a fixed set of incidents
+> and report what the agent did with each.
+
 ### 4.1 Create the Test Ticket
 
 In your ServiceNow instance, create a new Incident:

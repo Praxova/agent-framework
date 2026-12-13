@@ -29,10 +29,7 @@ Expected: **4/4 tests passed** ✅
 
 ### 3. Create Test Data (Optional)
 
-```bash
-# Create a test incident in your PDI
-python connectors/create_test_incident.py
-```
+Create test incidents with the seed tickets: see `env-setup/seed-tickets/README.md`.
 
 ### 4. See Examples
 
@@ -190,7 +187,7 @@ await conn.close()
 | `ImportError: No module named 'connectors'` | Run from project root, or add to PYTHONPATH |
 | `Missing environment variables` | Check `.env` file exists and has SERVICENOW_* vars |
 | `Authentication failed` | Verify credentials in `.env` are correct |
-| `No tickets found` | Run `create_test_incident.py` to create test data |
+| `No tickets found` | Create test incidents with `env-setup/seed-tickets` |
 | `Connection timeout` | Check PDI instance is accessible via browser |
 
 ## Next Steps

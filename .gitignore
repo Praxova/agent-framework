@@ -275,3 +275,6 @@ infra/**/*.tgz
 # ---------------------------------------------------------------------------
 *.log
 **/logs/
+
+# Seed-ticket run manifests (env-setup/seed-tickets)
+env-setup/seed-tickets/runs/

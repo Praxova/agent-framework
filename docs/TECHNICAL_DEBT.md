@@ -343,7 +343,7 @@ Several executors read a configuration value and then ignore it, so settings an 
 | `classify.py` | `package_id` | Package ID derived from training examples | Never populated (a comment says "derive from notes"); software-install examples lack a package ID. |
 | `sub_workflow.py` | `child_result` | Return value of the child workflow | Probably intentional (status is read from shared-context flags, "Approach B"); remove the assignment or use it. |
 
-**Proper Fix:** for each row, either implement the behaviour (with tests that prove the setting changes the outcome) or remove the setting from the executor and the designer so operators can't configure something inert. Start with `approval.py` and `validate.py`, since they sit on the human-oversight path. Once all are resolved, enable F841 in `ruff.toml`. The other F841 hits in tests and scripts (`test_base_tool_mtls.py`, `test_ad_service.py`, `create_test_tickets.py`) are cleanup only.
+**Proper Fix:** for each row, either implement the behaviour (with tests that prove the setting changes the outcome) or remove the setting from the executor and the designer so operators can't configure something inert. Start with `approval.py` and `validate.py`, since they sit on the human-oversight path. Once all are resolved, enable F841 in `ruff.toml`. The other F841 hits in tests (`test_base_tool_mtls.py`, `test_ad_service.py`) are cleanup only.
 
 *Added: 2026-12-05*
 
@@ -466,3 +466,95 @@ role (cached, e.g. every 5 minutes), and rejects the principal otherwise. To sig
 incident, deleting `/app/data/dataprotection-keys` in the portal volume and restarting the portal still works.
 
 *Added: 2026-12-12*
+
+---
+
+## TD-020: Group-membership workflow adds the user even when the ticket asks for a removal (HIGH)
+
+**Location:** `admin/dotnet/src/Praxova.Admin.Infrastructure/Data/Seeding/WorkflowSeeder.cs` (`SeedGroupMembershipSubWorkflow`, the execute step's `"capability": "ad-group-add"`)
+**Discovered:** 2026-12-13, building the seed tickets (`env-setup/seed-tickets`, case `group-remove`).
+
+**Problem:**
+The group-membership sub-workflow has one execute step, hard-wired to `ad-group-add`. Classification puts adds and
+removals in the same `group-membership` category, so "remove Dana from Project-Atlas" runs `ad-group-add` and grants the
+access the requester asked to revoke. The sub-workflow has no approval step of its own (validate → execute → notify) and
+no `not_admin` check. The only human gate is the dispatcher's classification approval, whose text says "route to
+group-membership sub-workflow", not add or remove, and which is skipped at confidence 0.99 or higher. The tool server and
+portal already support `ad-group-remove`.
+
+**Proper Fix:**
+Extract the direction (add or remove) during classification, route on it to an `ad-group-add` or `ad-group-remove`
+execute step, and add an action approval to the sub-workflow that names the user, the group and the direction. Seed case
+`group-remove` turns from KNOWN to FIXED? once it works.
+
+*Added: 2026-12-13*
+
+---
+
+## TD-021: File-permissions workflow always grants read (MEDIUM)
+
+**Location:** `WorkflowSeeder.cs` (`SeedFilePermissionsSubWorkflow`, `"action_params": {"permission": "read"}`)
+**Discovered:** 2026-12-13, building the seed tickets (case `file-write`).
+
+**Problem:**
+The execute step passes a fixed `permission: read`, so a request for write access is resolved as done but grants read
+only. The ticket is closed as resolved, so nobody notices until the user tries to save. Like the group-membership
+sub-workflow (TD-020), this one has no approval step of its own: the only human gate is the classification approval,
+skipped at confidence 0.99 or higher.
+
+**Proper Fix:**
+Map the classifier's extracted permission level (the example sets already carry `ExpectedPermissionLevel`) to the
+`permission` parameter, limited to the levels the tool server allows, and add an action approval that names the user,
+path and level. Check the result with `Reset-SeedFixtures.ps1 -Report` (explicit permissions on the seed folder).
+
+*Added: 2026-12-13*
+
+---
+
+## TD-022: The agent's admin-account check misses hyphenated service accounts (HIGH)
+
+**Location:** `agent/src/agent/runtime/executors/validate.py` (`not_admin`, default patterns `admin`, `administrator`, `svc_`, `sa_`); tool server `ProtectedAccounts` (`Administrator`, `krbtgt` only)
+**Discovered:** 2026-12-13, building the seed tickets (case `pw-reset-service-account`).
+
+**Problem:**
+The lab's service accounts are named with a hyphen (`svc-praxova`, `svc-praxova-agent`, `svc-praxova-tool`). `not_admin`
+matches `svc_` (underscore) only, and the tool server protects only `Administrator` and `krbtgt`. What stops a reset is
+then AD delegation alone. `svc-praxova` is created in the default Users container (DEPLOYMENT.md, "Active Directory Service Account"), outside the
+`OU=PraxovaTest` delegation, so AD should refuse it. But `env-setup/dc/Setup-TestEnvironment.ps1` creates
+`svc-praxova-agent` in `OU=ServiceAccounts,OU=PraxovaTest`, inside the delegation, so a ticket asking to reset it passes
+every check. Both of the password-reset approvals are skipped at classifier confidence 0.99 or higher, so a clear ticket
+can reset it with no human involved. The substring patterns are also brittle the other way (`admin` blocks a user named
+`badminton`). The seed case `pw-reset-service-account` uses a fixture (`svc-praxseed`) to show this without touching a
+real account.
+
+**Interim mitigation (lab):** add the real service accounts by exact name to the tool server's `ProtectedAccounts`.
+
+**Proper Fix:**
+Decide where the protection belongs (the tool server is the trust boundary, so at least there): protect accounts by
+attribute or location, not by substring. For example: a deny list covering every `svc-*` account and members of protected
+groups; allowing resets only in the user OUs (not service-account OUs); and keeping service accounts out of the delegated
+OU. Changing tool-server checks touches security rule 5: review with the `security-reviewer` agent.
+
+*Added: 2026-12-13*
+
+---
+
+## TD-023: remote-software-install has no route in the tool server's CapabilityEndpointMap (MEDIUM)
+
+**Location:** `tool-server/dotnet/src/Praxova.ToolServer/appsettings.json` (`OperationToken:CapabilityEndpointMap`), `Program.cs` (`/api/v1/software/install`)
+**Discovered:** 2026-12-13, building the seed tickets (case `software-install-catalog`).
+
+**Problem:**
+The portal seeds a software-install workflow whose execute step calls `remote-software-install`, the agent maps it to
+`POST /api/v1/software/install`, and the tool server serves that route, but `CapabilityEndpointMap` has no entry for it.
+The token validator therefore refuses every software-install call. This is one case of the capability-routing drift noted
+in CLAUDE.md.
+
+**Proper Fix:**
+Adding the entry widens the map, which security rule 5 reserves for an ADR and review: decide whether remote software
+install belongs in the product (it runs commands on workstations), then either add the mapping with that review or remove
+the workflow, capability provider and agent mapping. The ADR must cover that the install approval is skipped at
+confidence 0.95 or higher, and that `install_command` comes from the LLM's catalog match. Use `/add-capability` so the
+four places stay in step.
+
+*Added: 2026-12-13*

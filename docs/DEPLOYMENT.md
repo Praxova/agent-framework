@@ -602,6 +602,9 @@ docker compose logs -f agent-helpdesk-01
 You should see the ticket classified, routed to the password-reset sub-workflow,
 and either resolved (if AD delegation is correct) or escalated with a clear error.
 
+For a repeatable check of every workflow (20 fixed cases against lab AD fixtures, with a
+`verify` report per case), use the seed tickets: `env-setup/seed-tickets/README.md`.
+
 ### 8.3 Check the Audit Log
 
 In the portal, navigate to **Audit Log** to see the full record of what the agent did.
