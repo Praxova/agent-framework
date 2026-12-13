@@ -78,9 +78,9 @@ public class ServiceNowProviderTests
             => Task.FromResult<CredentialSet?>(set);
         public Task<CredentialSet?> GetCredentialsAsync(Guid serviceAccountId, CancellationToken ct = default)
             => Task.FromResult<CredentialSet?>(set);
-        public Task<CredentialStoreResult> StoreCredentialsAsync(Guid id, CredentialSet c, CancellationToken ct = default)
+        public Task<CredentialStoreResult> StoreCredentialsAsync(Guid id, CredentialSet c, CancellationToken ct = default, string? performedBy = null)
             => throw new NotSupportedException();
-        public Task<bool> DeleteCredentialsAsync(Guid id, CancellationToken ct = default)
+        public Task<bool> DeleteCredentialsAsync(Guid id, CancellationToken ct = default, string? performedBy = null)
             => throw new NotSupportedException();
         public Task<bool> HasCredentialsAsync(Guid id, CancellationToken ct = default)
             => Task.FromResult(true);

@@ -262,6 +262,7 @@ builder.Services.AddHttpContextAccessor();
 
 // Custom AuthenticationStateProvider for Blazor
 builder.Services.AddScoped<IUserSessionValidator, UserSessionValidator>();
+builder.Services.AddScoped<IPasswordChangeService, PasswordChangeService>();
 builder.Services.AddScoped<AuthenticationStateProvider, RevalidatingAuthStateProvider>();
 builder.Services.AddCascadingAuthenticationState();
 

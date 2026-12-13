@@ -16,17 +16,18 @@
 - The portal image had no `_framework/blazor.web.js` since the .NET 10 retarget: the SDK adds the package that holds it only when it sees `.razor` files at restore time, and the Dockerfile restores with just the `.csproj` files. Pages rendered but nothing on them was interactive. The project now sets `RequiresAspNetWebAssets`, and the image build fails without the file.
 - The portal's cookie-encryption (data-protection) keys lived in the container and were lost on every recreate, signing everyone out; they now persist in the data volume. The Agents page had no `[Authorize]` and rendered for signed-out visitors; a test now requires every page to declare `[Authorize]` or `[AllowAnonymous]`.
 
+**Fixed (2026-12-13), portal configuration after a rebuild:** a new portal database no longer needs the portal UI. `infra/opentofu/docker-bootstrap/portal.tf` sets the admin password (`null_resource.portal_admin_password`, through the new `POST /api/auth/change-password`) before the agent and tool-server steps log in, then (`null_resource.portal_configure`) creates or updates the `local-llm` and `servicenow` service accounts (ServiceNow credentials from the new sensitive tfvars, stored in the portal's encrypted store), assigns them and the assignment group to `helpdesk-01` (its API keys follow), registers `svc-praxova` as the AD service account with its password, maps the tool server's capabilities to it (so `ad-credentials` no longer returns 404 `NoAdMapping`), runs each account's connectivity test and restarts the agent. Admin users may now store credentials through `PUT /api/v1/service-accounts/{id}/credentials` (reading them stays API-key-only). The tool-server step (old item 1) has run on the lab: `toolserver_configure` applied and `tofu plan` shows no changes.
+
 **Goal:** a fresh Claude Code session with no context of this project (isolated config dir, fresh clone, a separate target environment, and only an operator inputs file) deploys the whole framework from the repo docs with no intervention.
 
 ## Blockers
 
-1. **Tool-server portal settings (addressed, pending a lab run):** `tool-server/dotnet/scripts/configure-toolserver.ps1` (run by `infra/opentofu/docker-bootstrap/toolserver.tf` on TOOL01) registers the tool server, creates its portal API key, issues its TLS cert and writes Portal URL, tool-server ID, API key, SelfUrl and the domain into `appsettings.json`. ADR-016 now notes that the tool server's own key to the portal is separate from the removed agent → tool-server key. Documented in `docs/DEPLOYMENT.md` §6.2 and the Windows infra runbook §3. Not yet run against the lab; `adConnected: true` also needs item 3.
 2. **Tool-server artifact is ambiguous.**
    - There are three install artifacts (zip, MSI, Setup EXE).
    - The build process isn't documented: the Windows build host (build01) and WiX.
    - It's unclear whether `install-service.ps1` ships in the zip.
    - `tool01_deploy_toolserver` (MSI install over SSH) first ran on the lab 2026-12-11 and failed with 1603. `build/artifacts/PraxovaToolServer.msi` dated from 2026-02-24 and held a framework-dependent .NET 8 build: the WiX project harvested the project's build output, not the self-contained publish the build scripts make. Fixed in the repo (the MSI now packages `publish/win-service` and refuses a framework-dependent one; `build-toolserver.sh` fails if the MSI copy-back fails; the deploy step prints the MSI's real error). The MSI rebuild then failed on build01 with NETSDK1045: build01 had only the .NET 8 SDK, and the code targets `net10.0` (the February MSI predates the move to .NET 10). After installing the .NET 10 SDK on build01, the rebuilt MSI installed on TOOL01 through `tool01_deploy_toolserver` and the service runs (LocalSystem, HTTP only: no TLS certificates yet; `toolserver_configure` now provides them, see item 1).
-3. **No LDAPS certificate step for DC01.** Infra never creates `svc-praxova`, and the docs use three different names for that account.
+3. **No LDAPS certificate step for DC01.** Infra never creates `svc-praxova` in AD (the docker-bootstrap only registers it in the portal, with the password from `ad_service_account_password`), and the docs use three different names for that account. Until DC01 serves LDAPS, `portal_configure` reports the AD connectivity test as a warning.
 
 ## Defaults tied to Alton's workstation or lab
 
@@ -44,7 +45,6 @@
     - the image build;
     - the model install;
     - the browser CA trust import;
-    - service-account tests;
     - the end-to-end ticket, whose success criteria are undefined.
 12. The mTLS agent-certificate bootstrap isn't described.
 13. Three deployment paths (manual, `make deploy`, OpenTofu bootstrap) are never reconciled. The GPU is described as both optional and required.
@@ -61,5 +61,6 @@
 - docker-bootstrap model upload: the OpenTofu `file` provisioner can't resume an interrupted copy. Key auth would allow rsync.
 - The tool-server TLS certificate is not auto-renewed (ADR-014 promises renewal); until then, re-run `configure-toolserver.ps1` / `toolserver_configure` before it expires (365 days).
 - The portal certificate has no SAN for the Docker host's name or IP; `configure-toolserver.ps1` and the tool server's portal client validate only the chain to the Praxova CA, not the host name.
-- A new portal database starts with `admin`/`admin` (password change forced in the UI). Setting it to `portal_admin_password` is a manual step before docker-bootstrap; `bootstrap.sh` detects the default password and says so. There is no API to change it.
-- `svc-praxova`, the capability mappings and DC01 LDAPS are still manual; until a mapping with an AD service account exists, the tool server's `ad-credentials` fetch returns 404 `NoAdMapping`.
+- The assignment group name disagrees: the portal seeds `helpdesk-01` with `Helpdesk` (`WorkflowSeeder.cs`), the docs and test-ticket scripts use `Help Desk`, and the lab's real ServiceNow group name is not recorded in the repo. `agent_assignment_group` (default `Help Desk`) sets it, and `portal_configure` fails if ServiceNow has no group with that exact name.
+- The agent's workflow is not set by the bootstrap: a new database links `helpdesk-01` to the seeded `customer-it-dispatch` workflow, and `portal_configure` keeps whatever is assigned (it warns if none).
+- `ad-computer-lookup` (used by the agent's software-install path) is not in the tool server's `CapabilityEndpointMap`, so it is not in the default `toolserver_capabilities`; the DEPLOYMENT.md table listed `ad-account-unlock`, which the portal does not define (it has `ad-user-unlock`). See the capability-routing drift note in CLAUDE.md.

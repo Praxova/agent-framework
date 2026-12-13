@@ -18,6 +18,9 @@
 # No depends_on null_resource.docker_bootstrap: the two are independent (the
 # portal is already running), and a dependency would make
 # `-target=null_resource.toolserver_configure` re-run the agent bootstrap too.
+# It depends only on null_resource.portal_admin_password (portal.tf), which sets
+# the admin password it logs in with; that step is quick and idempotent.
+# null_resource.portal_configure runs after it and adds the capability mappings.
 #
 # Re-runs when TOOL01 is re-cloned (tool01_instance_id), when deployment_tag
 # changes (a redeployed portal may have a new CA) or when the script changes.
@@ -48,6 +51,8 @@ resource "null_resource" "toolserver_configure" {
     toolserver_name    = var.toolserver_name
     portal_host        = var.docker_host_ip
   }
+
+  depends_on = [null_resource.portal_admin_password]
 
   connection {
     type            = "ssh"

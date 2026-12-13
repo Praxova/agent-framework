@@ -112,6 +112,14 @@ Every secret retrieval is logged: which secret, which process, which host, what 
 Not just "someone changed the password" but "the agent process on host X retrieved
 the LDAP bind credential at timestamp Y via API call Z."
 
+> **Note (2026-12-13):** `PUT`/`DELETE /api/v1/service-accounts/{id}/credentials` now also
+> accept a signed-in Admin user (JWT or browser session), not only API keys with
+> `credentials:write`, so the docker-bootstrap can store the lab's credentials the same way
+> the portal UI does. The write path is unchanged (`CredentialService`, envelope
+> encryption), it stays write-only (no role can read credentials back through the API), and
+> the `CredentialUpdated`/`CredentialDeleted` audit row now names the caller (the user, or
+> `api-key:<prefix>`) instead of `System`. Decision unchanged.
+
 ### Secrets Have Defined Lifetimes
 
 Every secret has an expiration, even if it's long (e.g., 1 year for API keys). This

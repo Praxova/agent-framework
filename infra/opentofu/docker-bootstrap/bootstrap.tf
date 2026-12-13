@@ -103,7 +103,8 @@ resource "null_resource" "docker_bootstrap" {
     }
   }
 
-  depends_on = [null_resource.llm_model_upload]
+  # portal_admin_password (portal.tf) first: this step logs in with that password.
+  depends_on = [null_resource.llm_model_upload, null_resource.portal_admin_password]
 
   connection {
     type     = "ssh"

@@ -155,6 +155,7 @@ public static class CredentialEndpoints
         [FromBody] StoreCredentialsRequest request,
         ICredentialService credentialService,
         IServiceAccountRepository repository,
+        ClaimsPrincipal user,
         CancellationToken ct)
     {
         var account = await repository.GetByIdAsync(id, ct);
@@ -169,7 +170,7 @@ public static class CredentialEndpoints
         }
 
         var credentialSet = new CredentialSet(request.Credentials);
-        var result = await credentialService.StoreCredentialsAsync(id, credentialSet, ct);
+        var result = await credentialService.StoreCredentialsAsync(id, credentialSet, ct, CallerName(user));
 
         if (!result.Success)
         {
@@ -187,6 +188,7 @@ public static class CredentialEndpoints
         Guid id,
         ICredentialService credentialService,
         IServiceAccountRepository repository,
+        ClaimsPrincipal user,
         CancellationToken ct)
     {
         var account = await repository.GetByIdAsync(id, ct);
@@ -195,11 +197,20 @@ public static class CredentialEndpoints
             return Results.NotFound(new { error = "Service account not found" });
         }
 
-        var result = await credentialService.DeleteCredentialsAsync(id, ct);
+        var result = await credentialService.DeleteCredentialsAsync(id, ct, CallerName(user));
 
         return result
             ? Results.NoContent()
             : Results.BadRequest(new { error = "Failed to delete credentials" });
+    }
+
+    /// <summary>Who wrote the credentials, for the audit event: the user, or the API key's prefix.</summary>
+    private static string CallerName(ClaimsPrincipal user)
+    {
+        var keyPrefix = user.FindFirst("key_prefix")?.Value;
+        if (keyPrefix != null)
+            return $"api-key:{keyPrefix}";
+        return user.Identity?.Name ?? "unknown";
     }
 
     private static async Task<IResult> TestCredentials(

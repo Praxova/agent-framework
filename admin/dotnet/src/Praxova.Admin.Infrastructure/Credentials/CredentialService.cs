@@ -31,7 +31,8 @@ public class CredentialService : ICredentialService
     public async Task<CredentialStoreResult> StoreCredentialsAsync(
         Guid serviceAccountId,
         CredentialSet credentials,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? performedBy = null)
     {
         var account = await _repository.GetByIdAsync(serviceAccountId, ct);
         if (account == null)
@@ -61,7 +62,7 @@ public class CredentialService : ICredentialService
         await _auditRepository.AddAsync(new AuditEvent
         {
             Action = AuditAction.CredentialUpdated,
-            PerformedBy = "System", // TODO: Get from current user context
+            PerformedBy = performedBy ?? "System",
             TargetResource = account.Name,
             Success = result.Success,
             ErrorMessage = result.ErrorMessage,
@@ -129,7 +130,8 @@ public class CredentialService : ICredentialService
 
     public async Task<bool> DeleteCredentialsAsync(
         Guid serviceAccountId,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? performedBy = null)
     {
         var account = await _repository.GetByIdAsync(serviceAccountId, ct);
         if (account == null)
@@ -149,7 +151,7 @@ public class CredentialService : ICredentialService
         await _auditRepository.AddAsync(new AuditEvent
         {
             Action = AuditAction.CredentialDeleted,
-            PerformedBy = "System", // TODO: Get from current user context
+            PerformedBy = performedBy ?? "System",
             TargetResource = account.Name,
             Success = result,
             DetailsJson = System.Text.Json.JsonSerializer.Serialize(new

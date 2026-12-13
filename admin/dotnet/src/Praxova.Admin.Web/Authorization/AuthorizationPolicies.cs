@@ -57,8 +57,14 @@ public static class AuthorizationPolicies
         options.AddPolicy(CanReadCredentials, policy =>
             policy.Requirements.Add(new PermissionRequirement(Permissions.CredentialsRead)));
 
+        // API keys carry permission claims; portal users (JWT, cookie) carry only a role. An Admin
+        // user may store or delete credentials through the API as the Service Accounts page does
+        // through CredentialService (docker-bootstrap uses this). Writing never returns a secret;
+        // reading (CanAccessServiceAccountCredentials) stays permission-only.
         options.AddPolicy(CanWriteCredentials, policy =>
-            policy.Requirements.Add(new PermissionRequirement(Permissions.CredentialsWrite)));
+            policy.RequireAssertion(context =>
+                context.User.HasClaim("permission", Permissions.CredentialsWrite) ||
+                context.User.IsInRole("Admin")));
 
         options.AddPolicy(CanReadServiceAccounts, policy =>
             policy.Requirements.Add(new PermissionRequirement(Permissions.ServiceAccountsRead)));

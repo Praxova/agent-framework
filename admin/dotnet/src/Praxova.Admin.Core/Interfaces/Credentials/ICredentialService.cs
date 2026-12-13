@@ -8,12 +8,14 @@ namespace Praxova.Admin.Core.Interfaces.Credentials;
 public interface ICredentialService
 {
     /// <summary>
-    /// Store credentials for a service account
+    /// Store credentials for a service account. <paramref name="performedBy"/> names the caller in
+    /// the audit event (default "System").
     /// </summary>
     Task<CredentialStoreResult> StoreCredentialsAsync(
         Guid serviceAccountId,
         CredentialSet credentials,
-        CancellationToken ct = default);
+        CancellationToken ct = default,
+        string? performedBy = null);
 
     /// <summary>
     /// Retrieve credentials for a service account.
@@ -32,11 +34,13 @@ public interface ICredentialService
         CancellationToken ct = default);
 
     /// <summary>
-    /// Delete credentials for a service account
+    /// Delete credentials for a service account. <paramref name="performedBy"/> names the caller in
+    /// the audit event (default "System").
     /// </summary>
     Task<bool> DeleteCredentialsAsync(
         Guid serviceAccountId,
-        CancellationToken ct = default);
+        CancellationToken ct = default,
+        string? performedBy = null);
 
     /// <summary>
     /// Check if a service account has credentials stored
