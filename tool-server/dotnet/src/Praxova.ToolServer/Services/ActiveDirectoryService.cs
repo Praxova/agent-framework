@@ -1,5 +1,6 @@
 using System.DirectoryServices;
 using System.DirectoryServices.AccountManagement;
+using System.Security.Principal;
 using Praxova.ToolServer.Configuration;
 using Praxova.ToolServer.Exceptions;
 using Praxova.ToolServer.Models.Responses;
@@ -15,6 +16,7 @@ public class ActiveDirectoryService : IActiveDirectoryService
     private readonly ToolServerSettings _settings;
     private readonly ILogger<ActiveDirectoryService> _logger;
     private readonly IPortalCredentialService? _portalCredentialService;
+    private readonly ProtectedPrincipalPolicy _policy;
     private bool _loggedCredentialSource;
 
     public ActiveDirectoryService(
@@ -27,6 +29,7 @@ public class ActiveDirectoryService : IActiveDirectoryService
         _settings = settings.Value;
         _logger = logger;
         _portalCredentialService = portalCredentialService;
+        _policy = new ProtectedPrincipalPolicy(_settings);
     }
 
     /// <inheritdoc />
@@ -36,12 +39,8 @@ public class ActiveDirectoryService : IActiveDirectoryService
         {
             _logger.LogInformation("Attempting password reset for user: {Username}", username);
 
-            // Check protected accounts
-            if (_settings.ProtectedAccounts.Contains(username, StringComparer.OrdinalIgnoreCase))
-            {
-                _logger.LogWarning("Attempted password reset on protected account: {Username}", username);
-                throw new PermissionDeniedException($"Account '{username}' is protected and cannot be modified");
-            }
+            // Name check before any directory call; the resolved account is checked again below (ADR-021)
+            EnsureAccountNameNotProtected(username);
 
             try
             {
@@ -53,6 +52,8 @@ public class ActiveDirectoryService : IActiveDirectoryService
                     _logger.LogWarning("User not found: {Username}", username);
                     throw new UserNotFoundException($"User '{username}' not found in Active Directory");
                 }
+
+                EnsureUserModifiable(context, user, username);
 
                 var userDn = user.DistinguishedName;
 
@@ -127,12 +128,9 @@ public class ActiveDirectoryService : IActiveDirectoryService
         {
             _logger.LogInformation("Adding user {Username} to group {GroupName}", username, groupName);
 
-            // Check protected groups
-            if (_settings.ProtectedGroups.Contains(groupName, StringComparer.OrdinalIgnoreCase))
-            {
-                _logger.LogWarning("Attempted modification of protected group: {GroupName}", groupName);
-                throw new PermissionDeniedException($"Group '{groupName}' is protected and cannot be modified");
-            }
+            // Name checks before any directory call; the resolved objects are checked again below (ADR-021)
+            EnsureGroupNameNotProtected(groupName);
+            EnsureAccountNameNotProtected(username);
 
             try
             {
@@ -152,6 +150,9 @@ public class ActiveDirectoryService : IActiveDirectoryService
                     _logger.LogWarning("Group not found: {GroupName}", groupName);
                     throw new GroupNotFoundException($"Group '{groupName}' not found in Active Directory");
                 }
+
+                EnsureUserModifiable(context, user, username);
+                EnsureGroupModifiable(group, groupName);
 
                 // Check if user is already a member
                 if (group.Members.Contains(user))
@@ -195,12 +196,9 @@ public class ActiveDirectoryService : IActiveDirectoryService
         {
             _logger.LogInformation("Removing user {Username} from group {GroupName}", username, groupName);
 
-            // Check protected groups
-            if (_settings.ProtectedGroups.Contains(groupName, StringComparer.OrdinalIgnoreCase))
-            {
-                _logger.LogWarning("Attempted modification of protected group: {GroupName}", groupName);
-                throw new PermissionDeniedException($"Group '{groupName}' is protected and cannot be modified");
-            }
+            // Name checks before any directory call; the resolved objects are checked again below (ADR-021)
+            EnsureGroupNameNotProtected(groupName);
+            EnsureAccountNameNotProtected(username);
 
             try
             {
@@ -220,6 +218,9 @@ public class ActiveDirectoryService : IActiveDirectoryService
                     _logger.LogWarning("Group not found: {GroupName}", groupName);
                     throw new GroupNotFoundException($"Group '{groupName}' not found in Active Directory");
                 }
+
+                EnsureUserModifiable(context, user, username);
+                EnsureGroupModifiable(group, groupName);
 
                 // Check if user is a member
                 if (!group.Members.Contains(user))
@@ -676,6 +677,209 @@ public class ActiveDirectoryService : IActiveDirectoryService
             return DateTime.FromFileTimeUtc(fileTime).ToString("o");
         }
         catch { return null; }
+    }
+
+    /// <inheritdoc />
+    public async Task<ResolvedUser> ResolveModifiableUserAsync(string username)
+    {
+        return await Task.Run(async () =>
+        {
+            EnsureAccountNameNotProtected(username);
+
+            try
+            {
+                using var context = await CreatePrincipalContextAsync();
+                using var user = FindUserByMultipleStrategies(context, username);
+
+                if (user == null)
+                {
+                    _logger.LogWarning("User not found: {Username}", username);
+                    throw new UserNotFoundException($"User '{username}' not found in Active Directory");
+                }
+
+                EnsureUserModifiable(context, user, username);
+
+                if (user.Sid == null || string.IsNullOrEmpty(user.SamAccountName))
+                {
+                    throw new PermissionDeniedException(
+                        $"Account '{username}' is protected and cannot be modified: its SID could not be read (fail closed)");
+                }
+
+                return new ResolvedUser(user.SamAccountName, user.Sid.Value, user.DistinguishedName);
+            }
+            catch (Exception ex) when (ex is not UserNotFoundException && ex is not PermissionDeniedException)
+            {
+                _logger.LogError(ex, "Error resolving user: {Username}", username);
+                throw new AdOperationException($"Failed to resolve user: {ex.Message}", ex);
+            }
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Protected principals (ADR-021, TD-022)
+    // ------------------------------------------------------------------
+
+    private void EnsureAccountNameNotProtected(string username)
+    {
+        var reason = _policy.CheckAccountName(username);
+        if (reason == null)
+            return;
+        _logger.LogWarning("Refused change to protected account {Username}: {Reason}", username, reason);
+        throw new PermissionDeniedException($"Account '{username}' is protected and cannot be modified: {reason}");
+    }
+
+    private void EnsureGroupNameNotProtected(string groupName)
+    {
+        var reason = _policy.CheckGroupName(groupName);
+        if (reason == null)
+            return;
+        _logger.LogWarning("Refused change to protected group {GroupName}: {Reason}", groupName, reason);
+        throw new PermissionDeniedException($"Group '{groupName}' is protected and cannot be modified: {reason}");
+    }
+
+    /// <summary>
+    /// Checks the account the directory resolved, not the string that was requested: the lookup also
+    /// matches display names, UPNs and partial names, so a harmless-looking request can resolve to a
+    /// protected account.
+    /// </summary>
+    private void EnsureUserModifiable(PrincipalContext context, UserPrincipal user, string requested)
+    {
+        var facts = ReadFacts(user, requireTokenGroups: true);
+        var reason = _policy.CheckUser(facts, ResolveProtectedGroupSids(context));
+        if (reason == null)
+            return;
+        _logger.LogWarning("Refused change to protected account {Requested} (resolved {Sam}): {Reason}",
+            requested, facts.SamAccountName, reason);
+        throw new PermissionDeniedException($"Account '{requested}' is protected and cannot be modified: {reason}");
+    }
+
+    private void EnsureGroupModifiable(GroupPrincipal group, string requested)
+    {
+        // tokenGroups on a group is best effort: nesting into a protected group is also caught by adminCount,
+        // which SDProp sets on nested groups. adminCount and objectSid are required.
+        var facts = ReadFacts(group, requireTokenGroups: false);
+        var reason = _policy.CheckGroup(facts);
+        if (reason == null)
+            return;
+        _logger.LogWarning("Refused change to protected group {Requested} (resolved {Sam}): {Reason}",
+            requested, facts.SamAccountName, reason);
+        throw new PermissionDeniedException($"Group '{requested}' is protected and cannot be modified: {reason}");
+    }
+
+    /// <summary>
+    /// Reads the protection-relevant attributes of a resolved principal. Any failure yields
+    /// <c>FactsComplete = false</c>, which the policy treats as protected.
+    /// </summary>
+    private DirectoryPrincipalFacts ReadFacts(Principal principal, bool requireTokenGroups)
+    {
+        var sam = principal.SamAccountName ?? string.Empty;
+        try
+        {
+            if (principal.GetUnderlyingObject() is not DirectoryEntry entry)
+            {
+                _logger.LogWarning("No directory entry for {Sam}; treating it as protected", sam);
+                return new DirectoryPrincipalFacts { SamAccountName = sam, FactsComplete = false };
+            }
+
+            entry.RefreshCache(new[] { "adminCount", "servicePrincipalName", "objectClass", "objectSid" });
+
+            var groupSids = new List<string>();
+            var complete = true;
+            try
+            {
+                entry.RefreshCache(new[] { "tokenGroups" });
+                foreach (var raw in entry.Properties["tokenGroups"])
+                {
+                    if (raw is byte[] bytes)
+                        groupSids.Add(new SecurityIdentifier(bytes, 0).Value);
+                }
+            }
+            catch (Exception ex) when (!requireTokenGroups)
+            {
+                _logger.LogDebug(ex, "tokenGroups not readable for {Sam}; relying on adminCount", sam);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "tokenGroups not readable for {Sam}; treating it as protected", sam);
+                complete = false;
+            }
+
+            // Every user's tokenGroups holds at least its primary group (Domain Users). An empty result
+            // means the attribute was not readable (e.g. access denied without an exception): fail closed.
+            if (requireTokenGroups && complete && groupSids.Count == 0)
+            {
+                _logger.LogWarning("tokenGroups empty for {Sam}; treating it as protected", sam);
+                complete = false;
+            }
+
+            var adminCountValue = entry.Properties["adminCount"].Value;
+            var adminCount = adminCountValue != null && Convert.ToInt32(adminCountValue) == 1;
+            var hasSpn = entry.Properties["servicePrincipalName"].Count > 0;
+            var objectClasses = entry.Properties["objectClass"].Cast<object>()
+                .Select(o => o?.ToString() ?? string.Empty)
+                .ToArray();
+            if (objectClasses.Length == 0)
+                complete = false; // attributes not readable
+            var isMsa = objectClasses.Any(c =>
+                c.Equals("msDS-ManagedServiceAccount", StringComparison.OrdinalIgnoreCase) ||
+                c.Equals("msDS-GroupManagedServiceAccount", StringComparison.OrdinalIgnoreCase) ||
+                c.Equals("msDS-DelegatedManagedServiceAccount", StringComparison.OrdinalIgnoreCase));
+
+            var sid = principal.Sid?.Value;
+            if (sid == null && entry.Properties["objectSid"].Value is byte[] sidBytes)
+                sid = new SecurityIdentifier(sidBytes, 0).Value;
+
+            return new DirectoryPrincipalFacts
+            {
+                SamAccountName = sam,
+                DistinguishedName = principal.DistinguishedName,
+                Sid = sid,
+                AdminCount = adminCount,
+                HasServicePrincipalName = hasSpn,
+                IsManagedServiceAccount = isMsa,
+                GroupSids = groupSids,
+                FactsComplete = complete && sid != null,
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not read directory attributes for {Sam}; treating it as protected", sam);
+            return new DirectoryPrincipalFacts { SamAccountName = sam, FactsComplete = false };
+        }
+    }
+
+    /// <summary>
+    /// Resolves the names in ProtectedGroups to SIDs. A name that does not exist is skipped with a warning
+    /// (a typo must not block every change); a lookup error refuses the operation (fail closed).
+    /// </summary>
+    private IReadOnlyCollection<string> ResolveProtectedGroupSids(PrincipalContext context)
+    {
+        var sids = new List<string>();
+        foreach (var name in _settings.ProtectedGroups ?? Array.Empty<string>())
+        {
+            if (string.IsNullOrWhiteSpace(name))
+                continue;
+            GroupPrincipal? group;
+            try
+            {
+                group = GroupPrincipal.FindByIdentity(context, IdentityType.SamAccountName, name);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Protected group {GroupName} could not be looked up; refusing the change", name);
+                throw new PermissionDeniedException(
+                    "The account cannot be modified: the protected groups could not be resolved (fail closed)");
+            }
+
+            using (group)
+            {
+                if (group?.Sid != null)
+                    sids.Add(group.Sid.Value);
+                else
+                    _logger.LogWarning("Protected group {GroupName} was not found in the directory", name);
+            }
+        }
+        return sids;
     }
 
     /// <summary>

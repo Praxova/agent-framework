@@ -32,6 +32,7 @@ One line per folder or document. Status is taken from each document's own status
 - [ADR-018](adr/adr-018-log-anomaly-agent.md): Log anomaly agent. Proposed.
 - [ADR-019](adr/ADR-019-agent-quality-evaluation-loop.md): Agent quality evaluation loop. Proposed.
 - [ADR-020](adr/ADR-020-asymmetric-operation-token-signing.md): Asymmetric operation-token signing, separate from the session JWT key. Proposed.
+- [ADR-021](adr/ADR-021-protected-principals-and-action-approvals.md): Protected principals at the tool server (by directory attributes), and explicit action approvals for group and file changes (TD-020/021/022). Proposed; implemented, awaiting lab run.
 
 ## Folders
 

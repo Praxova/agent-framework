@@ -469,7 +469,16 @@ incident, deleting `/app/data/dataprotection-keys` in the portal volume and rest
 
 ---
 
-## TD-020: Group-membership workflow adds the user even when the ticket asks for a removal (HIGH)
+## TD-020: Group-membership workflow adds the user even when the ticket asks for a removal (HIGH) — RESOLVED
+
+**Status: RESOLVED in code (2026-12-13, ADR-021); lab seed run pending.** The classifier extracts `group_action`
+(normalised to `add`/`remove`, else null) and the examples carry it (`Examples.ExpectedGroupAction`, migration
+`ExampleExpectedGroupAction`). `group-membership-sub` 2.0.0 validates `user_exists`, `group_exists`, `not_admin`,
+`requester_authorized` and `allowed_values` (`group_action` in add/remove, else escalate), then an always-human
+approval that names the direction, user and group, then routes `add` → `ad-group-add` and `remove` → `ad-group-remove`
+(an approved unknown direction escalates). The tool server also refuses protected users and groups (TD-022). The
+seeder upgrades existing 1.0.0 workflows and their `customer-` copies in place; an edited copy is left alone with a
+warning. Seed case `group-remove` no longer carries `known_issue`.
 
 **Location:** `admin/dotnet/src/Praxova.Admin.Infrastructure/Data/Seeding/WorkflowSeeder.cs` (`SeedGroupMembershipSubWorkflow`, the execute step's `"capability": "ad-group-add"`)
 **Discovered:** 2026-12-13, building the seed tickets (`env-setup/seed-tickets`, case `group-remove`).
@@ -491,7 +500,15 @@ execute step, and add an action approval to the sub-workflow that names the user
 
 ---
 
-## TD-021: File-permissions workflow always grants read (MEDIUM)
+## TD-021: File-permissions workflow always grants read (MEDIUM) — RESOLVED
+
+**Status: RESOLVED in code (2026-12-13, ADR-021); lab seed run pending.** The classifier extracts `permission_level`
+(normalised to `read`/`write`; `full control` and anything else become null). `file-permissions-sub` 2.0.0 has no fixed
+`permission`: it maps `permission_level` to the tool server's `permission`, validates it with `allowed_values`
+(read/write, else escalate) and `not_admin`, and asks a human every time with the user, path and level. The tool server
+answers 400 for any other level and grants to the resolved user's SID after the protected-principal checks, so a group
+such as `Everyone` cannot be the grantee. The dispatcher examples gain a write example (`file-permissions-write`).
+Seed case `file-write` no longer carries `known_issue`; check the ACL with `Reset-SeedFixtures.ps1 -Report`.
 
 **Location:** `WorkflowSeeder.cs` (`SeedFilePermissionsSubWorkflow`, `"action_params": {"permission": "read"}`)
 **Discovered:** 2026-12-13, building the seed tickets (case `file-write`).
@@ -511,7 +528,18 @@ path and level. Check the result with `Reset-SeedFixtures.ps1 -Report` (explicit
 
 ---
 
-## TD-022: The agent's admin-account check misses hyphenated service accounts (HIGH)
+## TD-022: The agent's admin-account check misses hyphenated service accounts (HIGH) — RESOLVED
+
+**Status: RESOLVED in code (2026-12-13, ADR-021); lab seed run pending.** The tool server (`ProtectedPrincipalPolicy`)
+checks the *resolved* account, not the requested string (the lookup also matches display names and partial names):
+exact `ProtectedAccounts`, anchored `ProtectedAccountPatterns` (`admin*`, `*admin`, `adm-*`, `adm_*`, `adm.*`, `svc-*`, `svc_*`, `sa-*`, `sa_*`, `krbtgt*`, `*$`),
+`adminCount`, `servicePrincipalName`, managed service accounts, transitive membership (`tokenGroups`) of built-in
+privileged groups by SID or of `ProtectedGroups`, `ProtectedOus` (`OU=ServiceAccounts`, which covers
+`svc-praxova-agent`, and `OU=Domain Controllers`) and the optional `AllowedUserOus` allow-list; unreadable attributes
+fail closed. It applies to password reset, group add/remove and the NTFS grantee. The agent's `not_admin` uses the
+same anchored patterns (`admin.jdoe` and `sysadmin` are still caught, `badminton` no longer is; a custom pattern without a wildcard keeps its old substring meaning) and is advisory. Residual: moving service accounts out of
+the delegated OU is still recommended; the 0.99 auto-approve on password resets is unchanged (the tool server now
+refuses the accounts that made it dangerous). Seed case `pw-reset-service-account` no longer carries `known_issue`.
 
 **Location:** `agent/src/agent/runtime/executors/validate.py` (`not_admin`, default patterns `admin`, `administrator`, `svc_`, `sa_`); tool server `ProtectedAccounts` (`Administrator`, `krbtgt` only)
 **Discovered:** 2026-12-13, building the seed tickets (case `pw-reset-service-account`).

@@ -22,4 +22,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Praxova.Admin.Core\Praxova.Admin.Core.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Praxova.Admin.Infrastructure.Tests" />
+  </ItemGroup>
 </Project>

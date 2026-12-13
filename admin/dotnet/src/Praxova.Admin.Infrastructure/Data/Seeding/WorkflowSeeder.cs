@@ -39,6 +39,7 @@ public class WorkflowSeeder
 
         await FixTransitionOutputIndexes();
         await CreateCustomerCopiesAsync();
+        await UpgradeLegacySubWorkflowsAsync();
         await _context.SaveChangesAsync();
     }
 
@@ -984,25 +985,62 @@ public class WorkflowSeeder
         return workflow;
     }
 
+    // ------------------------------------------------------------------
+    // Group-membership and file-permissions sub-workflows (ADR-021: TD-020, TD-021)
+    // ------------------------------------------------------------------
+
+    internal const string GroupMembershipSubName = "group-membership-sub";
+    internal const string FilePermissionsSubName = "file-permissions-sub";
+    internal const string ActionGuardedVersion = "2.0.0";
+
+    /// <summary>
+    /// The 1.0.0 seed of the group-membership sub-workflow: (step name, step type, configuration JSON).
+    /// A workflow whose steps still match this exactly is rebuilt by <see cref="UpgradeLegacySubWorkflowsAsync"/>.
+    /// </summary>
+    internal static readonly (string Name, StepType Type, string Config)[] LegacyGroupMembershipSteps =
+    {
+        ("validate-request", StepType.Validate, """{"checks": ["user_exists", "group_exists", "requester_authorized"]}"""),
+        ("execute-group-change", StepType.Execute, """{"capability": "ad-group-add", "param_mapping": {"username": "affected_user", "group_name": "target_group", "ticket_number": "ticket_id"}}"""),
+        ("notify-user", StepType.Notify, """{"template": "group-membership-success", "channel": "ticket-comment"}"""),
+        ("escalate", StepType.Escalate, """{"targetGroup": "Level 2 Support", "preserveWorkNotes": true}"""),
+        ("end-success", StepType.End, """{"status": "resolved", "resolution_code": "Automated - Group Membership Change"}"""),
+        ("end-escalated", StepType.End, """{"status": "pending", "resolution_code": "Escalated"}"""),
+    };
+
+    /// <summary>The 1.0.0 seed of the file-permissions sub-workflow (see <see cref="LegacyGroupMembershipSteps"/>).</summary>
+    internal static readonly (string Name, StepType Type, string Config)[] LegacyFilePermissionsSteps =
+    {
+        ("validate-request", StepType.Validate, """{"checks": ["user_exists", "path_exists", "requester_authorized"]}"""),
+        ("execute-permissions", StepType.Execute, """{"capability": "ntfs-permission-grant", "action_params": {"permission": "read"}, "param_mapping": {"username": "affected_user", "path": "target_resource", "ticket_number": "ticket_id"}}"""),
+        ("notify-user", StepType.Notify, """{"template": "file-permissions-success", "channel": "ticket-comment"}"""),
+        ("escalate", StepType.Escalate, """{"targetGroup": "Level 2 Support", "preserveWorkNotes": true}"""),
+        ("end-success", StepType.End, """{"status": "resolved", "resolution_code": "Automated - File Permissions Change"}"""),
+        ("end-escalated", StepType.End, """{"status": "pending", "resolution_code": "Escalated"}"""),
+    };
+
+    /// <summary>The 1.0.0 transitions shared by both legacy sub-workflows: (from, to, condition).</summary>
+    private static (string From, string To, string? Condition)[] LegacyTransitions(string executeStep) => new (string, string, string?)[]
+    {
+        ("validate-request", executeStep, "valid == true"),
+        ("validate-request", "escalate", "valid == false"),
+        (executeStep, "notify-user", "success == true"),
+        (executeStep, "escalate", "success == false"),
+        ("notify-user", "end-success", null),
+        ("escalate", "end-escalated", null),
+    };
+
     private async Task<WorkflowDefinition?> SeedGroupMembershipSubWorkflow()
     {
-        const string name = "group-membership-sub";
-
         var existing = await _context.WorkflowDefinitions
-            .FirstOrDefaultAsync(w => w.Name == name);
+            .FirstOrDefaultAsync(w => w.Name == GroupMembershipSubName);
         if (existing != null) return existing;
-
-        var securityRules = await _context.Rulesets
-            .FirstOrDefaultAsync(r => r.Name == "security-rules");
-        var communicationRules = await _context.Rulesets
-            .FirstOrDefaultAsync(r => r.Name == "communication-rules");
 
         var workflow = new WorkflowDefinition
         {
-            Name = name,
+            Name = GroupMembershipSubName,
             DisplayName = "Group Membership (Sub-Workflow)",
-            Description = "Specialized group membership logic. Used as sub-workflow in dispatcher — no Trigger or Classify steps.",
-            Version = "1.0.0",
+            Description = GroupMembershipDescription,
+            Version = ActionGuardedVersion,
             IsActive = true,
             IsBuiltIn = true
         };
@@ -1010,132 +1048,91 @@ public class WorkflowSeeder
         _context.WorkflowDefinitions.Add(workflow);
         await _context.SaveChangesAsync();
 
-        var validate = new WorkflowStep
-        {
-            Name = "validate-request",
-            DisplayName = "Validate Group Request",
-            StepType = StepType.Validate,
-            ConfigurationJson = """{"checks": ["user_exists", "group_exists", "requester_authorized"]}""",
-            PositionX = 100,
-            PositionY = 200,
-            SortOrder = 1,
-            WorkflowDefinitionId = workflow.Id
-        };
+        await AddGroupMembershipStepsAsync(workflow);
+        _logger.LogInformation("Seeded sub-workflow: {Name} {Version}", GroupMembershipSubName, ActionGuardedVersion);
+        return workflow;
+    }
 
-        var execute = new WorkflowStep
-        {
-            Name = "execute-group-change",
-            DisplayName = "Modify Group Membership",
-            StepType = StepType.Execute,
-            ConfigurationJson = """{"capability": "ad-group-add", "param_mapping": {"username": "affected_user", "group_name": "target_group", "ticket_number": "ticket_id"}}""",
-            PositionX = 350,
-            PositionY = 200,
-            SortOrder = 2,
-            WorkflowDefinitionId = workflow.Id
-        };
+    private const string GroupMembershipDescription =
+        "Adds a user to, or removes a user from, an AD group, as the classification's group_action says. " +
+        "A human approves every change (ADR-021). Used as sub-workflow in dispatcher — no Trigger or Classify steps.";
 
-        var notify = new WorkflowStep
-        {
-            Name = "notify-user",
-            DisplayName = "Notify User",
-            StepType = StepType.Notify,
-            ConfigurationJson = """{"template": "group-membership-success", "channel": "ticket-comment"}""",
-            PositionX = 600,
-            PositionY = 200,
-            SortOrder = 3,
-            WorkflowDefinitionId = workflow.Id
-        };
+    private const string FilePermissionsDescription =
+        "Grants read or write (modify) access on a folder, as the classification's permission_level says. " +
+        "A human approves every grant (ADR-021). Used as sub-workflow in dispatcher — no Trigger or Classify steps.";
 
-        var escalate = new WorkflowStep
-        {
-            Name = "escalate",
-            DisplayName = "Escalate",
-            StepType = StepType.Escalate,
-            ConfigurationJson = """{"targetGroup": "Level 2 Support", "preserveWorkNotes": true}""",
-            PositionX = 350,
-            PositionY = 400,
-            SortOrder = 4,
-            WorkflowDefinitionId = workflow.Id
-        };
+    /// <summary>
+    /// Steps of group-membership-sub 2.0.0:
+    /// Validate → Approve → (add) Execute ad-group-add | (remove) Execute ad-group-remove → Notify → End;
+    /// invalid, rejected, unknown direction or failure → Escalate.
+    /// </summary>
+    private async Task AddGroupMembershipStepsAsync(WorkflowDefinition workflow)
+    {
+        var securityRules = await _context.Rulesets.FirstOrDefaultAsync(r => r.Name == "security-rules");
+        var communicationRules = await _context.Rulesets.FirstOrDefaultAsync(r => r.Name == "communication-rules");
 
-        var endSuccess = new WorkflowStep
-        {
-            Name = "end-success",
-            DisplayName = "Completed",
-            StepType = StepType.End,
-            ConfigurationJson = """{"status": "resolved", "resolution_code": "Automated - Group Membership Change"}""",
-            PositionX = 850,
-            PositionY = 200,
-            SortOrder = 5,
-            WorkflowDefinitionId = workflow.Id
-        };
+        var validate = Step(workflow, "validate-request", "Validate Group Request", StepType.Validate, 100, 200, 1,
+            """{"checks": ["user_exists", "group_exists", "not_admin", "requester_authorized", "allowed_values"], "allowed_values": {"group_action": ["add", "remove"]}}""");
 
-        var endEscalated = new WorkflowStep
-        {
-            Name = "end-escalated",
-            DisplayName = "Escalated",
-            StepType = StepType.End,
-            ConfigurationJson = """{"status": "pending", "resolution_code": "Escalated"}""",
-            PositionX = 600,
-            PositionY = 400,
-            SortOrder = 6,
-            WorkflowDefinitionId = workflow.Id
-        };
+        // No auto_approve_threshold: always a human (ADR-013 "week 1", ADR-021). Lower it in the customer copy if wanted.
+        var approve = Step(workflow, "approve-group-change", "Approve Group Change", StepType.Approval, 250, 200, 2,
+            """{"description_template": "Group change: {{group_action}} user {{affected_user}} - group {{target_group}} (add grants membership, remove revokes it). Tool: ad-group-{{group_action}}.", "timeout_minutes": 60, "timeout_action": "escalate", "context_fields_to_display": ["group_action", "affected_user", "target_group", "ticket_type", "confidence"]}""");
 
-        _context.WorkflowSteps.AddRange(new[] { validate, execute, notify, escalate, endSuccess, endEscalated });
+        var executeAdd = Step(workflow, "execute-group-add", "Add To Group", StepType.Execute, 450, 120, 3,
+            """{"capability": "ad-group-add", "param_mapping": {"username": "affected_user", "group_name": "target_group", "ticket_number": "ticket_id"}}""");
+
+        var executeRemove = Step(workflow, "execute-group-remove", "Remove From Group", StepType.Execute, 450, 280, 4,
+            """{"capability": "ad-group-remove", "param_mapping": {"username": "affected_user", "group_name": "target_group", "ticket_number": "ticket_id"}}""");
+
+        var notify = Step(workflow, "notify-user", "Notify User", StepType.Notify, 700, 200, 5,
+            """{"template": "group-membership-success", "channel": "ticket-comment"}""");
+
+        var escalate = Step(workflow, "escalate", "Escalate", StepType.Escalate, 450, 450, 6,
+            """{"targetGroup": "Level 2 Support", "preserveWorkNotes": true}""");
+
+        var endSuccess = Step(workflow, "end-success", "Completed", StepType.End, 950, 200, 7,
+            """{"status": "resolved", "resolution_code": "Automated - Group Membership Change"}""");
+
+        var endEscalated = Step(workflow, "end-escalated", "Escalated", StepType.End, 700, 450, 8,
+            """{"status": "pending", "resolution_code": "Escalated"}""");
+
+        _context.WorkflowSteps.AddRange(new[] { validate, approve, executeAdd, executeRemove, notify, escalate, endSuccess, endEscalated });
         await _context.SaveChangesAsync();
 
-        var transitions = new List<StepTransition>
+        _context.StepTransitions.AddRange(new List<StepTransition>
         {
-            new() { FromStepId = validate.Id, ToStepId = execute.Id, Condition = "valid == true", Label = "valid", OutputIndex = 0 },
+            new() { FromStepId = validate.Id, ToStepId = approve.Id, Condition = "valid == true", Label = "valid", OutputIndex = 0 },
             new() { FromStepId = validate.Id, ToStepId = escalate.Id, Condition = "valid == false", Label = "invalid", OutputIndex = 1 },
-            new() { FromStepId = execute.Id, ToStepId = notify.Id, Condition = "success == true", Label = "success", OutputIndex = 0 },
-            new() { FromStepId = execute.Id, ToStepId = escalate.Id, Condition = "success == false", Label = "failed", OutputIndex = 1 },
+            new() { FromStepId = approve.Id, ToStepId = executeAdd.Id, Condition = "outcome == 'approved' and group_action == 'add'", Label = "add", OutputIndex = 0, SortOrder = 0 },
+            new() { FromStepId = approve.Id, ToStepId = executeRemove.Id, Condition = "outcome == 'approved' and group_action == 'remove'", Label = "remove", OutputIndex = 0, SortOrder = 1 },
+            // Rejected, or approved with an unknown direction: escalate rather than fall through to "completed".
+            // One transition, because (FromStepId, ToStepId, OutputIndex) is unique.
+            new() { FromStepId = approve.Id, ToStepId = escalate.Id, Condition = "outcome == 'rejected' or outcome == 'approved' and group_action != 'add' and group_action != 'remove'", Label = "rejected", OutputIndex = 1, SortOrder = 2 },
+            new() { FromStepId = executeAdd.Id, ToStepId = notify.Id, Condition = "success == true", Label = "success", OutputIndex = 0 },
+            new() { FromStepId = executeAdd.Id, ToStepId = escalate.Id, Condition = "success == false", Label = "failed", OutputIndex = 1 },
+            new() { FromStepId = executeRemove.Id, ToStepId = notify.Id, Condition = "success == true", Label = "success", OutputIndex = 0 },
+            new() { FromStepId = executeRemove.Id, ToStepId = escalate.Id, Condition = "success == false", Label = "failed", OutputIndex = 1 },
             new() { FromStepId = notify.Id, ToStepId = endSuccess.Id, Label = "done", OutputIndex = 0 },
             new() { FromStepId = escalate.Id, ToStepId = endEscalated.Id, Label = "escalated", OutputIndex = 0 },
-        };
+        });
 
-        _context.StepTransitions.AddRange(transitions);
-
-        if (securityRules != null)
-        {
-            _context.StepRulesetMappings.AddRange(new[]
-            {
-                new StepRulesetMapping { WorkflowStepId = validate.Id, RulesetId = securityRules.Id, Priority = 100, IsEnabled = true },
-                new StepRulesetMapping { WorkflowStepId = execute.Id, RulesetId = securityRules.Id, Priority = 100, IsEnabled = true },
-            });
-        }
-        if (communicationRules != null)
-        {
-            _context.StepRulesetMappings.Add(
-                new StepRulesetMapping { WorkflowStepId = notify.Id, RulesetId = communicationRules.Id, Priority = 100, IsEnabled = true }
-            );
-        }
-
+        MapStepRulesets(securityRules, validate, executeAdd, executeRemove);
+        MapStepRulesets(communicationRules, notify);
         await _context.SaveChangesAsync();
-        _logger.LogInformation("Seeded sub-workflow: {Name} with 6 steps", name);
-        return workflow;
     }
 
     private async Task<WorkflowDefinition?> SeedFilePermissionsSubWorkflow()
     {
-        const string name = "file-permissions-sub";
-
         var existing = await _context.WorkflowDefinitions
-            .FirstOrDefaultAsync(w => w.Name == name);
+            .FirstOrDefaultAsync(w => w.Name == FilePermissionsSubName);
         if (existing != null) return existing;
-
-        var securityRules = await _context.Rulesets
-            .FirstOrDefaultAsync(r => r.Name == "security-rules");
-        var communicationRules = await _context.Rulesets
-            .FirstOrDefaultAsync(r => r.Name == "communication-rules");
 
         var workflow = new WorkflowDefinition
         {
-            Name = name,
+            Name = FilePermissionsSubName,
             DisplayName = "File Permissions (Sub-Workflow)",
-            Description = "Specialized file permissions logic. Used as sub-workflow in dispatcher — no Trigger or Classify steps.",
-            Version = "1.0.0",
+            Description = FilePermissionsDescription,
+            Version = ActionGuardedVersion,
             IsActive = true,
             IsBuiltIn = true
         };
@@ -1143,111 +1140,250 @@ public class WorkflowSeeder
         _context.WorkflowDefinitions.Add(workflow);
         await _context.SaveChangesAsync();
 
-        var validate = new WorkflowStep
-        {
-            Name = "validate-request",
-            DisplayName = "Validate Permissions Request",
-            StepType = StepType.Validate,
-            ConfigurationJson = """{"checks": ["user_exists", "path_exists", "requester_authorized"]}""",
-            PositionX = 100,
-            PositionY = 200,
-            SortOrder = 1,
-            WorkflowDefinitionId = workflow.Id
-        };
+        await AddFilePermissionsStepsAsync(workflow);
+        _logger.LogInformation("Seeded sub-workflow: {Name} {Version}", FilePermissionsSubName, ActionGuardedVersion);
+        return workflow;
+    }
 
-        var execute = new WorkflowStep
-        {
-            Name = "execute-permissions",
-            DisplayName = "Set File Permissions",
-            StepType = StepType.Execute,
-            ConfigurationJson = """{"capability": "ntfs-permission-grant", "action_params": {"permission": "read"}, "param_mapping": {"username": "affected_user", "path": "target_resource", "ticket_number": "ticket_id"}}""",
-            PositionX = 350,
-            PositionY = 200,
-            SortOrder = 2,
-            WorkflowDefinitionId = workflow.Id
-        };
+    /// <summary>
+    /// Steps of file-permissions-sub 2.0.0:
+    /// Validate (level read|write) → Approve → Execute ntfs-permission-grant (permission ← permission_level) → Notify → End;
+    /// invalid, rejected or failure → Escalate.
+    /// </summary>
+    private async Task AddFilePermissionsStepsAsync(WorkflowDefinition workflow)
+    {
+        var securityRules = await _context.Rulesets.FirstOrDefaultAsync(r => r.Name == "security-rules");
+        var communicationRules = await _context.Rulesets.FirstOrDefaultAsync(r => r.Name == "communication-rules");
 
-        var notify = new WorkflowStep
-        {
-            Name = "notify-user",
-            DisplayName = "Notify User",
-            StepType = StepType.Notify,
-            ConfigurationJson = """{"template": "file-permissions-success", "channel": "ticket-comment"}""",
-            PositionX = 600,
-            PositionY = 200,
-            SortOrder = 3,
-            WorkflowDefinitionId = workflow.Id
-        };
+        var validate = Step(workflow, "validate-request", "Validate Permissions Request", StepType.Validate, 100, 200, 1,
+            """{"checks": ["user_exists", "path_exists", "not_admin", "requester_authorized", "allowed_values"], "allowed_values": {"permission_level": ["read", "write"]}}""");
 
-        var escalate = new WorkflowStep
-        {
-            Name = "escalate",
-            DisplayName = "Escalate",
-            StepType = StepType.Escalate,
-            ConfigurationJson = """{"targetGroup": "Level 2 Support", "preserveWorkNotes": true}""",
-            PositionX = 350,
-            PositionY = 400,
-            SortOrder = 4,
-            WorkflowDefinitionId = workflow.Id
-        };
+        // No auto_approve_threshold: always a human (ADR-013 "week 1", ADR-021).
+        var approve = Step(workflow, "approve-permission-grant", "Approve Permission Grant", StepType.Approval, 250, 200, 2,
+            """{"description_template": "Grant {{permission_level}} access on {{target_resource}} to user {{affected_user}} (read = read-only, write = modify). Tool: ntfs-permission-grant.", "timeout_minutes": 60, "timeout_action": "escalate", "context_fields_to_display": ["permission_level", "target_resource", "affected_user", "ticket_type", "confidence"]}""");
 
-        var endSuccess = new WorkflowStep
-        {
-            Name = "end-success",
-            DisplayName = "Completed",
-            StepType = StepType.End,
-            ConfigurationJson = """{"status": "resolved", "resolution_code": "Automated - File Permissions Change"}""",
-            PositionX = 850,
-            PositionY = 200,
-            SortOrder = 5,
-            WorkflowDefinitionId = workflow.Id
-        };
+        // No static "permission": the level comes from the classification and the validate step bounds it
+        var execute = Step(workflow, "execute-permissions", "Set File Permissions", StepType.Execute, 450, 200, 3,
+            """{"capability": "ntfs-permission-grant", "param_mapping": {"username": "affected_user", "path": "target_resource", "permission": "permission_level", "ticket_number": "ticket_id"}}""");
 
-        var endEscalated = new WorkflowStep
-        {
-            Name = "end-escalated",
-            DisplayName = "Escalated",
-            StepType = StepType.End,
-            ConfigurationJson = """{"status": "pending", "resolution_code": "Escalated"}""",
-            PositionX = 600,
-            PositionY = 400,
-            SortOrder = 6,
-            WorkflowDefinitionId = workflow.Id
-        };
+        var notify = Step(workflow, "notify-user", "Notify User", StepType.Notify, 700, 200, 4,
+            """{"template": "file-permissions-success", "channel": "ticket-comment"}""");
 
-        _context.WorkflowSteps.AddRange(new[] { validate, execute, notify, escalate, endSuccess, endEscalated });
+        var escalate = Step(workflow, "escalate", "Escalate", StepType.Escalate, 450, 400, 5,
+            """{"targetGroup": "Level 2 Support", "preserveWorkNotes": true}""");
+
+        var endSuccess = Step(workflow, "end-success", "Completed", StepType.End, 950, 200, 6,
+            """{"status": "resolved", "resolution_code": "Automated - File Permissions Change"}""");
+
+        var endEscalated = Step(workflow, "end-escalated", "Escalated", StepType.End, 700, 400, 7,
+            """{"status": "pending", "resolution_code": "Escalated"}""");
+
+        _context.WorkflowSteps.AddRange(new[] { validate, approve, execute, notify, escalate, endSuccess, endEscalated });
         await _context.SaveChangesAsync();
 
-        var transitions = new List<StepTransition>
+        _context.StepTransitions.AddRange(new List<StepTransition>
         {
-            new() { FromStepId = validate.Id, ToStepId = execute.Id, Condition = "valid == true", Label = "valid", OutputIndex = 0 },
+            new() { FromStepId = validate.Id, ToStepId = approve.Id, Condition = "valid == true", Label = "valid", OutputIndex = 0 },
             new() { FromStepId = validate.Id, ToStepId = escalate.Id, Condition = "valid == false", Label = "invalid", OutputIndex = 1 },
+            new() { FromStepId = approve.Id, ToStepId = execute.Id, Condition = "outcome == 'approved'", Label = "approved", OutputIndex = 0 },
+            new() { FromStepId = approve.Id, ToStepId = escalate.Id, Condition = "outcome == 'rejected'", Label = "rejected", OutputIndex = 1 },
             new() { FromStepId = execute.Id, ToStepId = notify.Id, Condition = "success == true", Label = "success", OutputIndex = 0 },
             new() { FromStepId = execute.Id, ToStepId = escalate.Id, Condition = "success == false", Label = "failed", OutputIndex = 1 },
             new() { FromStepId = notify.Id, ToStepId = endSuccess.Id, Label = "done", OutputIndex = 0 },
             new() { FromStepId = escalate.Id, ToStepId = endEscalated.Id, Label = "escalated", OutputIndex = 0 },
+        });
+
+        MapStepRulesets(securityRules, validate, execute);
+        MapStepRulesets(communicationRules, notify);
+        await _context.SaveChangesAsync();
+    }
+
+    private static WorkflowStep Step(WorkflowDefinition workflow, string name, string displayName, StepType type,
+        int x, int y, int sortOrder, string configurationJson) => new()
+        {
+            Name = name,
+            DisplayName = displayName,
+            StepType = type,
+            ConfigurationJson = configurationJson,
+            PositionX = x,
+            PositionY = y,
+            SortOrder = sortOrder,
+            WorkflowDefinitionId = workflow.Id
         };
 
-        _context.StepTransitions.AddRange(transitions);
-
-        if (securityRules != null)
+    private void MapStepRulesets(Ruleset? ruleset, params WorkflowStep[] steps)
+    {
+        if (ruleset == null) return;
+        foreach (var step in steps)
         {
-            _context.StepRulesetMappings.AddRange(new[]
+            _context.StepRulesetMappings.Add(new StepRulesetMapping
             {
-                new StepRulesetMapping { WorkflowStepId = validate.Id, RulesetId = securityRules.Id, Priority = 100, IsEnabled = true },
-                new StepRulesetMapping { WorkflowStepId = execute.Id, RulesetId = securityRules.Id, Priority = 100, IsEnabled = true },
+                WorkflowStepId = step.Id,
+                RulesetId = ruleset.Id,
+                Priority = 100,
+                IsEnabled = true
             });
         }
-        if (communicationRules != null)
+    }
+
+    /// <summary>
+    /// Brings databases seeded before ADR-021 up to the 2.0.0 group-membership and file-permissions
+    /// sub-workflows. Covers the built-in workflow and its "customer-" copy (which the agent runs).
+    /// A workflow is rebuilt only while its steps and transitions are still exactly the 1.0.0 seed;
+    /// one an operator has edited is left alone and a warning is logged. The workflow row and its id
+    /// are kept, so dispatcher SubWorkflow references stay valid.
+    /// </summary>
+    internal async Task UpgradeLegacySubWorkflowsAsync()
+    {
+        await UpgradeIfLegacyAsync(GroupMembershipSubName, LegacyGroupMembershipSteps, "execute-group-change",
+            GroupMembershipDescription, AddGroupMembershipStepsAsync);
+        await UpgradeIfLegacyAsync(FilePermissionsSubName, LegacyFilePermissionsSteps, "execute-permissions",
+            FilePermissionsDescription, AddFilePermissionsStepsAsync);
+    }
+
+    private async Task UpgradeIfLegacyAsync(
+        string builtInName,
+        (string Name, StepType Type, string Config)[] legacySteps,
+        string legacyExecuteStep,
+        string description,
+        Func<WorkflowDefinition, Task> addSteps)
+    {
+        // What the 1.0.0 seed mapped: security-rules on validate and execute, communication-rules on notify
+        var securityRules = await _context.Rulesets.FirstOrDefaultAsync(r => r.Name == "security-rules");
+        var communicationRules = await _context.Rulesets.FirstOrDefaultAsync(r => r.Name == "communication-rules");
+        var legacyMappings = new Dictionary<string, Guid?>
         {
-            _context.StepRulesetMappings.Add(
-                new StepRulesetMapping { WorkflowStepId = notify.Id, RulesetId = communicationRules.Id, Priority = 100, IsEnabled = true }
-            );
+            ["validate-request"] = securityRules?.Id,
+            [legacyExecuteStep] = securityRules?.Id,
+            ["notify-user"] = communicationRules?.Id,
+        };
+
+        foreach (var name in new[] { builtInName, $"customer-{builtInName}" })
+        {
+            var workflow = await _context.WorkflowDefinitions
+                .Include(w => w.Steps).ThenInclude(s => s.OutgoingTransitions).ThenInclude(t => t.ToStep)
+                .Include(w => w.Steps).ThenInclude(s => s.RulesetMappings)
+                .FirstOrDefaultAsync(w => w.Name == name);
+            if (workflow == null || workflow.Version == ActionGuardedVersion)
+                continue;
+
+            if (!MatchesLegacy(workflow, legacySteps, LegacyTransitions(legacyExecuteStep), legacyMappings))
+            {
+                _logger.LogWarning(
+                    "Workflow {Name} differs from the 1.0.0 seed, so it was not upgraded to {Version}. " +
+                    "Review it against ADR-021 (TD-020/TD-021): it may add on removal requests, grant read on write " +
+                    "requests, and has no action approval.", name, ActionGuardedVersion);
+                continue;
+            }
+
+            // One transaction per workflow where the provider supports it: a failure leaves the 1.0.0 workflow,
+            // never a half-built one. Version is written last, so a partial in-memory run is not marked done.
+            await using var tx = _context.Database.IsRelational()
+                ? await _context.Database.BeginTransactionAsync()
+                : null;
+
+            var steps = workflow.Steps.ToList();
+            var stepIds = steps.Select(s => s.Id).ToHashSet();
+            var transitions = await _context.StepTransitions
+                .Where(t => stepIds.Contains(t.FromStepId) || stepIds.Contains(t.ToStepId))
+                .ToListAsync();
+            _context.StepTransitions.RemoveRange(transitions);
+            _context.StepRulesetMappings.RemoveRange(steps.SelectMany(s => s.RulesetMappings));
+            await _context.SaveChangesAsync();
+            _context.WorkflowSteps.RemoveRange(steps);
+            await _context.SaveChangesAsync();
+
+            await addSteps(workflow);
+
+            workflow.Version = ActionGuardedVersion;
+            workflow.Description = description;
+            workflow.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            if (tx != null)
+                await tx.CommitAsync();
+            _logger.LogInformation("Upgraded workflow {Name} to {Version} (ADR-021)", name, ActionGuardedVersion);
+        }
+    }
+
+    private static bool MatchesLegacy(
+        WorkflowDefinition workflow,
+        (string Name, StepType Type, string Config)[] legacySteps,
+        (string From, string To, string? Condition)[] legacyTransitions,
+        IReadOnlyDictionary<string, Guid?> legacyMappings)
+    {
+        if (workflow.Steps.Count != legacySteps.Length)
+            return false;
+
+        foreach (var (name, type, config) in legacySteps)
+        {
+            var step = workflow.Steps.FirstOrDefault(s => s.Name == name);
+            if (step == null || step.StepType != type || !JsonEquivalent(step.ConfigurationJson, config))
+                return false;
+
+            // An added, removed or disabled ruleset counts as an operator edit
+            legacyMappings.TryGetValue(name, out var expectedRuleset);
+            var mappings = step.RulesetMappings.ToList();
+            if (expectedRuleset == null)
+            {
+                if (mappings.Count != 0)
+                    return false;
+            }
+            else if (mappings.Count != 1 || mappings[0].RulesetId != expectedRuleset
+                     || !mappings[0].IsEnabled || mappings[0].Priority != 100)
+            {
+                return false;
+            }
         }
 
-        await _context.SaveChangesAsync();
-        _logger.LogInformation("Seeded sub-workflow: {Name} with 6 steps", name);
-        return workflow;
+        var actual = workflow.Steps
+            .SelectMany(s => s.OutgoingTransitions.Select(t => (From: s.Name, To: t.ToStep?.Name ?? "", Condition: NormaliseCondition(t.Condition))))
+            .OrderBy(t => t.From).ThenBy(t => t.To).ThenBy(t => t.Condition)
+            .ToList();
+        var expected = legacyTransitions
+            .Select(t => (t.From, t.To, Condition: NormaliseCondition(t.Condition)))
+            .OrderBy(t => t.From).ThenBy(t => t.To).ThenBy(t => t.Condition)
+            .ToList();
+        return actual.SequenceEqual(expected);
+    }
+
+    private static string NormaliseCondition(string? condition) =>
+        string.IsNullOrWhiteSpace(condition) ? string.Empty : condition.Trim();
+
+    /// <summary>Compares two JSON documents structurally (whitespace and property order ignored).</summary>
+    private static bool JsonEquivalent(string? a, string? b)
+    {
+        if (string.IsNullOrWhiteSpace(a) || string.IsNullOrWhiteSpace(b))
+            return string.IsNullOrWhiteSpace(a) && string.IsNullOrWhiteSpace(b);
+        try
+        {
+            using var da = JsonDocument.Parse(a);
+            using var db = JsonDocument.Parse(b);
+            return JsonElementEquals(da.RootElement, db.RootElement);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static bool JsonElementEquals(JsonElement a, JsonElement b)
+    {
+        if (a.ValueKind != b.ValueKind) return false;
+        switch (a.ValueKind)
+        {
+            case JsonValueKind.Object:
+                var pa = a.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal).ToList();
+                var pb = b.EnumerateObject().OrderBy(p => p.Name, StringComparer.Ordinal).ToList();
+                return pa.Count == pb.Count
+                    && pa.Zip(pb).All(x => x.First.Name == x.Second.Name && JsonElementEquals(x.First.Value, x.Second.Value));
+            case JsonValueKind.Array:
+                var ea = a.EnumerateArray().ToList();
+                var eb = b.EnumerateArray().ToList();
+                return ea.Count == eb.Count && ea.Zip(eb).All(x => JsonElementEquals(x.First, x.Second));
+            default:
+                return a.GetRawText() == b.GetRawText();
+        }
     }
 
     private async Task<WorkflowDefinition?> SeedSoftwareInstallSubWorkflow()

@@ -934,6 +934,10 @@ namespace Praxova.Admin.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ExpectedGroupAction")
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ExpectedPermissionLevel")
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");

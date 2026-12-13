@@ -12,6 +12,42 @@ from .base import BaseStepExecutor
 
 logger = logging.getLogger(__name__)
 
+# Anchored, case-insensitive globs for accounts the agent must not touch (ADR-021, TD-022).
+# Advisory only: the tool server enforces protection on the resolved account (ProtectedPrincipalPolicy).
+# Keep these in step with the tool server's ProtectedAccountPatterns defaults (appsettings.json).
+# "admin*" / "*admin" cover administrator, admin.jdoe, jdoe-admin, sysadmin; not badminton.
+DEFAULT_ADMIN_PATTERNS: tuple[str, ...] = (
+    "admin*",
+    "*admin",
+    "adm-*",
+    "adm_*",
+    "adm.*",
+    "svc-*",
+    "svc_*",
+    "sa-*",
+    "sa_*",
+    "krbtgt*",
+    "*$",
+)
+
+
+def _glob_match(value: str, pattern: str) -> bool:
+    """Anchored, case-insensitive glob match ("*" = any run of characters, "?" = one character).
+
+    A pattern with no wildcard keeps the pre-ADR-021 meaning of ``admin_patterns`` (a substring
+    match), so an operator's existing configuration is not silently narrowed.
+    """
+    if "*" not in pattern and "?" not in pattern:
+        return pattern.strip().lower() in value.lower()
+    regex = re.escape(pattern.strip().lower()).replace(r"\*", ".*").replace(r"\?", ".")
+    return re.fullmatch(regex, value.lower()) is not None
+
+
+def _account_part(username: str) -> str:
+    """Strip a DOMAIN\\ prefix or an @domain suffix."""
+    name = username.strip().rsplit("\\", 1)[-1]
+    return name.split("@", 1)[0] if "@" in name[1:] else name
+
 
 class ValidateExecutor(BaseStepExecutor):
     """
@@ -110,16 +146,35 @@ class ValidateExecutor(BaseStepExecutor):
             return {"passed": False, "reason": "Cannot verify user exists - no username"}
 
         elif check == "not_admin":
-            # Check if user is not an admin account
+            # Advisory early refusal of admin and service accounts; the tool server is the
+            # enforcement point and checks the resolved account's directory attributes.
             affected_user = context.get_variable("affected_user")
-            admin_patterns = config.get("admin_patterns", ["admin", "administrator", "svc_", "sa_"])
+            admin_patterns = config.get("admin_patterns", DEFAULT_ADMIN_PATTERNS)
             if affected_user:
+                account = _account_part(str(affected_user))
                 for pattern in admin_patterns:
-                    if pattern.lower() in affected_user.lower():
+                    if _glob_match(account, pattern):
                         return {
                             "passed": False,
-                            "reason": f"User '{affected_user}' appears to be an admin account",
+                            "reason": f"User '{affected_user}' appears to be an admin or service "
+                            f"account (matches '{pattern}')",
                         }
+            return {"passed": True, "reason": ""}
+
+        elif check == "allowed_values":
+            # {"allowed_values": {"group_action": ["add", "remove"]}}: each variable must be
+            # present and one of the listed values. Missing or unknown values fail (fail closed).
+            allowed = config.get("allowed_values") or {}
+            if not isinstance(allowed, dict) or not allowed:
+                return {"passed": False, "reason": "allowed_values check has no configuration"}
+            for var_name, values in allowed.items():
+                value = context.get_variable(var_name)
+                permitted = {str(v).lower() for v in (values or [])}
+                if value is None or str(value).strip().lower() not in permitted:
+                    return {
+                        "passed": False,
+                        "reason": f"'{var_name}' is {value!r}; expected one of {sorted(permitted)}",
+                    }
             return {"passed": True, "reason": ""}
 
         elif check == "requester_authorized":

@@ -81,6 +81,15 @@
                           Class="mt-3"
                           T="string" />
 
+            <MudSelect T="string" @bind-Value="_model.ExpectedGroupAction"
+                       Label="Expected Group Action"
+                       HelperText="For group membership examples: add or remove"
+                       Clearable="true"
+                       Class="mt-3">
+                <MudSelectItem T="string" Value="@("add")">add</MudSelectItem>
+                <MudSelectItem T="string" Value="@("remove")">remove</MudSelectItem>
+            </MudSelect>
+
             <MudSwitch T="bool"
                        @bind-Value="_model.ExpectedShouldEscalate"
                        Label="Should Escalate"
@@ -166,6 +175,7 @@
                 ExpectedTargetGroup = Example.ExpectedTargetGroup,
                 ExpectedTargetResource = Example.ExpectedTargetResource,
                 ExpectedPermissionLevel = Example.ExpectedPermissionLevel,
+                ExpectedGroupAction = Example.ExpectedGroupAction,
                 ExpectedShouldEscalate = Example.ExpectedShouldEscalate,
                 ExpectedEscalationReason = Example.ExpectedEscalationReason,
                 Notes = Example.Notes,

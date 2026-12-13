@@ -175,6 +175,20 @@ These permissions are granted via AD delegation, not by placing `svc-praxova` in
 privileged groups. The delegation should be scoped to the specific OUs that contain
 the users Praxova manages — not the entire directory.
 
+**Protected principals (ADR-021).** Delegation is not the only guard: before changing a user
+(password reset, group add/remove) or granting NTFS access to one, the tool server resolves the
+account and refuses it if any of these holds: its `sAMAccountName` is in `ProtectedAccounts` or matches
+an anchored glob in `ProtectedAccountPatterns` (`admin*`, `*admin`, `adm-*`, `adm_*`, `adm.*`, `svc-*`, `svc_*`, `sa-*`, `sa_*`, `krbtgt*`, `*$`);
+`adminCount` is 1; it has a `servicePrincipalName` or is a managed service account; its transitive
+groups (`tokenGroups`) include a built-in privileged group (by well-known SID, e.g. Domain Admins
+`-512`, Account Operators `S-1-5-32-548`) or a group in `ProtectedGroups`; it is under an OU in
+`ProtectedOus` (`OU=ServiceAccounts`, `OU=Domain Controllers`); or `AllowedUserOus` is set and it is
+under none of them. Target groups are refused by name, privileged SID or `adminCount`. Attributes
+that cannot be read count as protected. NTFS grants name the resolved user's SID, and the level
+must be `read` or `write` (anything else is a 400). The agent's `not_admin` validation uses the same
+anchored patterns, but it is advisory: the tool server is the enforcement point. The service account
+must be able to read `tokenGroups` on managed users.
+
 **LDAPS requirement:** The tool server connects to AD on port 636 (LDAPS) with TLS.
 Plain LDAP (port 389) is not acceptable for connections carrying credentials.
 The DC's LDAPS certificate must be trusted by the tool server — either by being
@@ -468,7 +482,10 @@ Agent approval poller detects decision
 3. CLASSIFY  (runs once)
    TicketClassifier sends ticket to LLM (via configured PromptDriver)
    Few-shot prompting with organization-specific training examples
-   Returns: { ticket_type, confidence, affected_user, target_resource, ... }
+   Returns: { ticket_type, confidence, affected_user, target_group, target_resource,
+              group_action, permission_level, ... }
+   group_action (add|remove) and permission_level (read|write) are normalised in code;
+   anything else becomes null and the sub-workflow escalates (ADR-021).
 
    If confidence < threshold → route directly to Escalate
    If ticket_type == "unknown" → route to Escalate
@@ -488,6 +505,11 @@ Agent approval poller detects decision
 6. APPROVE  (if workflow has an Approval step)
    Execution pauses — see Human Approval Gates above
    Resumes after human decision
+   Seeded gates: the dispatcher's classification approval and the password-reset and
+   software-install approvals auto-approve at high confidence; the group-membership and
+   file-permissions approvals (which name user, group/path and add/remove or read/write)
+   have no threshold and always go to a human (ADR-021). The group sub-workflow then
+   routes add → ad-group-add and remove → ad-group-remove.
 
 7. EXECUTE
    ToolCall step → CapabilityRouter resolves tool server URL

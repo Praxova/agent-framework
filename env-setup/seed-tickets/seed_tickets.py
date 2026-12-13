@@ -78,6 +78,8 @@ ESCALATION_MARKERS = (
 )
 TICKET_TYPE_NOTE = re.compile(r"Ticket Type: (\S+)")
 APPROVAL_CLASSIFIED = re.compile(r"Classified as (\S+)")
+# Action approvals name their tool (WorkflowSeeder): "... Tool: ad-group-remove."
+APPROVAL_TOOL = re.compile(r"Tool: ([\w-]+)")
 
 
 # --------------------------------------------------------------------------------------------
@@ -451,6 +453,10 @@ def approval_hint(approval: dict[str, Any], case: dict[str, Any]) -> str:
             f"case expects {want_type or 'no automated action'}: reject to test the escalation path"
         )
     if want_resolved:
+        tool = APPROVAL_TOOL.search(approval.get("proposedAction") or "")
+        want_cap = case["expect"].get("capability")
+        if tool and want_cap and tool.group(1) != want_cap:
+            return f"proposes {tool.group(1)} but the case expects {want_cap}: reject"
         return "case expects the action to run: approve if the proposed action is right"
     return "case expects no automated action: reject"
 

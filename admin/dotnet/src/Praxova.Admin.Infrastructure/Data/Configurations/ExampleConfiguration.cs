@@ -44,6 +44,9 @@ public class ExampleConfiguration : IEntityTypeConfiguration<Example>
         builder.Property(e => e.ExpectedPermissionLevel)
             .HasMaxLength(50);
 
+        builder.Property(e => e.ExpectedGroupAction)
+            .HasMaxLength(20);
+
         builder.Property(e => e.ExpectedEscalationReason)
             .HasMaxLength(500);
 

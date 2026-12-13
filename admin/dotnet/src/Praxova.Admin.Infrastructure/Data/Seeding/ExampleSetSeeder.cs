@@ -28,6 +28,51 @@ public class ExampleSetSeeder
         await SeedSoftwareInstallExamples(categories);
         await SeedSoftwareCatalogExamples(categories);
         await _context.SaveChangesAsync();
+        await BackfillGroupActionsAsync();
+    }
+
+    /// <summary>
+    /// Direction of the built-in group-membership examples (ADR-021, TD-020). Used for new seeds and
+    /// to backfill databases seeded before <see cref="Example.ExpectedGroupAction"/> existed.
+    /// </summary>
+    internal static readonly IReadOnlyDictionary<string, string> BuiltInGroupActions = new Dictionary<string, string>
+    {
+        ["add-to-vpn-group"] = "add",
+        ["add-user-to-team-share"] = "add",
+        ["remove-from-group"] = "remove",
+        ["remove-single-group"] = "remove",
+        ["group-membership-add"] = "add",
+        ["group-membership-urgent-removal"] = "remove",
+    };
+
+    private static readonly string[] BuiltInGroupExampleSets = { "group-access-examples", "it-dispatch-classification" };
+
+    /// <summary>
+    /// Sets ExpectedGroupAction on built-in group examples that have none. Never overwrites a value.
+    /// </summary>
+    private async Task BackfillGroupActionsAsync()
+    {
+        var examples = await _context.Examples
+            .Include(e => e.ExampleSet)
+            .Where(e => e.ExpectedGroupAction == null && e.ExampleSet != null
+                        && e.ExampleSet.IsBuiltIn && BuiltInGroupExampleSets.Contains(e.ExampleSet.Name))
+            .ToListAsync();
+
+        var changed = 0;
+        foreach (var example in examples)
+        {
+            if (BuiltInGroupActions.TryGetValue(example.Name, out var action))
+            {
+                example.ExpectedGroupAction = action;
+                changed++;
+            }
+        }
+
+        if (changed > 0)
+        {
+            await _context.SaveChangesAsync();
+            _logger.LogInformation("Set the expected group action on {Count} built-in examples", changed);
+        }
     }
 
     private async Task SeedPasswordResetExamples(Dictionary<string, TicketCategory> categories)
@@ -74,10 +119,10 @@ public class ExampleSetSeeder
         };
         var examples = new List<Example>
         {
-            new() { Name = "add-to-vpn-group", TicketShortDescription = "Need VPN access", TicketDescription = "I'm starting to work remotely and need to be added to the VPN users group.", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.90m, ExpectedTargetGroup = "VPN-Users", Notes = "Clear add request with identifiable group", SortOrder = 0, IsActive = true, ExampleSet = exampleSet },
-            new() { Name = "add-user-to-team-share", TicketShortDescription = "Add Sarah to Marketing share", TicketDescription = "Please add Sarah Johnson (sjohnson) to the Marketing-ReadWrite group so she can access the team files.", CallerName = "Mike Manager", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.95m, ExpectedAffectedUser = "sjohnson", ExpectedTargetGroup = "Marketing-ReadWrite", Notes = "Manager requesting access for team member - clear and complete", SortOrder = 1, IsActive = true, ExampleSet = exampleSet },
-            new() { Name = "remove-from-group", TicketShortDescription = "Remove access for terminated employee", TicketDescription = "Bob Wilson (bwilson) has left the company. Please remove him from all groups.", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.85m, ExpectedAffectedUser = "bwilson", ExpectedShouldEscalate = true, ExpectedEscalationReason = "Request to remove from ALL groups requires human review", Notes = "Bulk removal should be escalated for verification", SortOrder = 2, IsActive = true, ExampleSet = exampleSet },
-            new() { Name = "remove-single-group", TicketShortDescription = "Remove me from Finance-Readonly", TicketDescription = "I transferred to a different department and no longer need access to the Finance folder.", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.95m, ExpectedTargetGroup = "Finance-Readonly", Notes = "Self-service removal from specific group", SortOrder = 3, IsActive = true, ExampleSet = exampleSet }
+            new() { Name = "add-to-vpn-group", TicketShortDescription = "Need VPN access", TicketDescription = "I'm starting to work remotely and need to be added to the VPN users group.", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.90m, ExpectedTargetGroup = "VPN-Users", ExpectedGroupAction = "add", Notes = "Clear add request with identifiable group", SortOrder = 0, IsActive = true, ExampleSet = exampleSet },
+            new() { Name = "add-user-to-team-share", TicketShortDescription = "Add Sarah to Marketing share", TicketDescription = "Please add Sarah Johnson (sjohnson) to the Marketing-ReadWrite group so she can access the team files.", CallerName = "Mike Manager", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.95m, ExpectedAffectedUser = "sjohnson", ExpectedTargetGroup = "Marketing-ReadWrite", ExpectedGroupAction = "add", Notes = "Manager requesting access for team member - clear and complete", SortOrder = 1, IsActive = true, ExampleSet = exampleSet },
+            new() { Name = "remove-from-group", TicketShortDescription = "Remove access for terminated employee", TicketDescription = "Bob Wilson (bwilson) has left the company. Please remove him from all groups.", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.85m, ExpectedAffectedUser = "bwilson", ExpectedShouldEscalate = true, ExpectedEscalationReason = "Request to remove from ALL groups requires human review", ExpectedGroupAction = "remove", Notes = "Bulk removal should be escalated for verification", SortOrder = 2, IsActive = true, ExampleSet = exampleSet },
+            new() { Name = "remove-single-group", TicketShortDescription = "Remove me from Finance-Readonly", TicketDescription = "I transferred to a different department and no longer need access to the Finance folder.", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.95m, ExpectedTargetGroup = "Finance-Readonly", ExpectedGroupAction = "remove", Notes = "Self-service removal from specific group", SortOrder = 3, IsActive = true, ExampleSet = exampleSet }
         };
         exampleSet.Examples = examples;
         _context.ExampleSets.Add(exampleSet);
@@ -100,6 +145,13 @@ public class ExampleSetSeeder
                 _logger.LogInformation("Added software install examples to existing set: {ExampleSetName}", setName);
             }
             else { _logger.LogDebug("Built-in example set already exists: {ExampleSetName}", setName); }
+
+            // ADR-021 (TD-021): teach the write level, which the original set never showed
+            if (!existing.Examples.Any(e => e.Name == "file-permissions-write"))
+            {
+                _context.Examples.Add(new() { Name = "file-permissions-write", TicketShortDescription = "Need to save files in the reports folder", TicketDescription = "Tom Baker (tbaker) needs write access to \\\\fileserver\\shared\\reports so he can save the weekly reports there.", TicketCategoryId = categories["file-permissions"].Id, ExpectedConfidence = 0.88m, ExpectedAffectedUser = "tbaker", ExpectedTargetResource = "\\\\fileserver\\shared\\reports", ExpectedPermissionLevel = "write", Notes = "File permissions request needing write (modify) access", SortOrder = 7, IsActive = true, ExampleSet = existing });
+                _logger.LogInformation("Added file-permissions-write example to existing set: {ExampleSetName}", setName);
+            }
             return;
         }
 
@@ -115,11 +167,12 @@ public class ExampleSetSeeder
         var examples = new List<Example>
         {
             new() { Name = "password-reset-standard", TicketShortDescription = "Password reset needed", TicketDescription = "User John Smith needs his password reset. He forgot it over the weekend.", TicketCategoryId = categories["password-reset"].Id, ExpectedConfidence = 0.95m, ExpectedAffectedUser = "jsmith", Notes = "Standard password reset request", SortOrder = 0, IsActive = true, ExampleSet = exampleSet },
-            new() { Name = "group-membership-add", TicketShortDescription = "Add user to security group", TicketDescription = "Please add user jane.doe to the Finance-Reports security group in Active Directory.", CallerName = "Mike Manager", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.92m, ExpectedAffectedUser = "jane.doe", ExpectedTargetGroup = "Finance-Reports", Notes = "Group membership addition", SortOrder = 1, IsActive = true, ExampleSet = exampleSet },
+            new() { Name = "group-membership-add", TicketShortDescription = "Add user to security group", TicketDescription = "Please add user jane.doe to the Finance-Reports security group in Active Directory.", CallerName = "Mike Manager", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.92m, ExpectedAffectedUser = "jane.doe", ExpectedTargetGroup = "Finance-Reports", ExpectedGroupAction = "add", Notes = "Group membership addition", SortOrder = 1, IsActive = true, ExampleSet = exampleSet },
             new() { Name = "file-permissions-read", TicketShortDescription = "Need folder access", TicketDescription = "Sarah Connor needs read access to \\\\fileserver\\shared\\marketing folder.", TicketCategoryId = categories["file-permissions"].Id, ExpectedConfidence = 0.88m, ExpectedAffectedUser = "sconnor", ExpectedTargetResource = "\\\\fileserver\\shared\\marketing", ExpectedPermissionLevel = "read", Notes = "File permissions request", SortOrder = 2, IsActive = true, ExampleSet = exampleSet },
             new() { Name = "unknown-printer-jam", TicketShortDescription = "Printer jammed", TicketDescription = "The printer on the 3rd floor is jammed again.", TicketCategoryId = categories["out-of-scope"].Id, ExpectedConfidence = 0.15m, ExpectedShouldEscalate = true, ExpectedEscalationReason = "Hardware issue - not in agent capabilities", Notes = "Unknown type - should escalate", SortOrder = 3, IsActive = true, ExampleSet = exampleSet },
             new() { Name = "unknown-vpn-issue", TicketShortDescription = "VPN not working", TicketDescription = "I can't connect to the VPN from home.", TicketCategoryId = categories["out-of-scope"].Id, ExpectedConfidence = 0.20m, ExpectedShouldEscalate = true, ExpectedEscalationReason = "VPN connectivity - not in agent capabilities", Notes = "Unknown type - should escalate", SortOrder = 4, IsActive = true, ExampleSet = exampleSet },
-            new() { Name = "group-membership-urgent-removal", TicketShortDescription = "Remove terminated employee from IT-Admins", TicketDescription = "Remove user mike.jones from the IT-Admins group immediately - he's been terminated.", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.94m, ExpectedAffectedUser = "mike.jones", ExpectedTargetGroup = "IT-Admins", Notes = "Urgent group membership removal", SortOrder = 5, IsActive = true, ExampleSet = exampleSet },
+            new() { Name = "group-membership-urgent-removal", TicketShortDescription = "Remove terminated employee from IT-Admins", TicketDescription = "Remove user mike.jones from the IT-Admins group immediately - he's been terminated.", TicketCategoryId = categories["group-membership"].Id, ExpectedConfidence = 0.94m, ExpectedAffectedUser = "mike.jones", ExpectedTargetGroup = "IT-Admins", ExpectedGroupAction = "remove", Notes = "Urgent group membership removal", SortOrder = 5, IsActive = true, ExampleSet = exampleSet },
+            new() { Name = "file-permissions-write", TicketShortDescription = "Need to save files in the reports folder", TicketDescription = "Tom Baker (tbaker) needs write access to \\\\fileserver\\shared\\reports so he can save the weekly reports there.", TicketCategoryId = categories["file-permissions"].Id, ExpectedConfidence = 0.88m, ExpectedAffectedUser = "tbaker", ExpectedTargetResource = "\\\\fileserver\\shared\\reports", ExpectedPermissionLevel = "write", Notes = "File permissions request needing write (modify) access", SortOrder = 7, IsActive = true, ExampleSet = exampleSet },
             new() { Name = "software-install-standard", TicketShortDescription = "Install software on my computer", TicketDescription = "I need Google Chrome installed on my workstation WS-HR-015.", TicketCategoryId = categories["software-install"].Id, ExpectedConfidence = 0.92m, Notes = "Standard software install request for dispatcher routing", SortOrder = 10, IsActive = true, ExampleSet = exampleSet },
             new() { Name = "software-install-vague", TicketShortDescription = "Need new software", TicketDescription = "I need some new software for my job. Can someone help me get it installed?", TicketCategoryId = categories["software-install"].Id, ExpectedConfidence = 0.70m, Notes = "Vague software install - lower confidence, still routes to software-install workflow", SortOrder = 11, IsActive = true, ExampleSet = exampleSet }
         };

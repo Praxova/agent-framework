@@ -26,8 +26,10 @@ public class FilePermissionService : IFilePermissionService
     }
 
     /// <inheritdoc />
-    public void GrantPermission(string path, string username, PermissionLevel permission)
+    public void GrantPermission(string path, ResolvedUser grantee, PermissionLevel permission)
     {
+        ArgumentNullException.ThrowIfNull(grantee);
+        var username = grantee.SamAccountName;
         _logger.LogInformation("Granting {Permission} permission to {Username} on {Path}", permission, username, path);
 
         ValidatePath(path);
@@ -49,7 +51,7 @@ public class FilePermissionService : IFilePermissionService
                 : FileSystemRights.Read;
 
             var rule = new FileSystemAccessRule(
-                username,
+                new SecurityIdentifier(grantee.Sid),
                 rights,
                 InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
                 PropagationFlags.None,

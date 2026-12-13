@@ -619,6 +619,7 @@ public class AgentExportService : IAgentExportService
             ["target_group"] = example.ExpectedTargetGroup,
             ["target_resource"] = example.ExpectedTargetResource,
             ["permission_level"] = example.ExpectedPermissionLevel,
+            ["group_action"] = example.ExpectedGroupAction,
             ["should_escalate"] = example.ExpectedShouldEscalate,
             ["escalation_reason"] = example.ExpectedEscalationReason
         };

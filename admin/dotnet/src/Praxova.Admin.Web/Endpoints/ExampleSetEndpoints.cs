@@ -52,7 +52,7 @@ public static class ExampleSetEndpoints
                     e.TicketShortDescription, e.TicketDescription, e.CallerName,
                     e.TicketCategoryId, e.TicketCategory?.Name, e.ExpectedConfidence,
                     e.ExpectedAffectedUser, e.ExpectedTargetGroup,
-                    e.ExpectedTargetResource, e.ExpectedPermissionLevel,
+                    e.ExpectedTargetResource, e.ExpectedPermissionLevel, e.ExpectedGroupAction,
                     e.ExpectedShouldEscalate, e.ExpectedEscalationReason,
                     e.Notes, e.SortOrder, e.IsActive
                 )).ToList(),
@@ -185,6 +185,7 @@ public static class ExampleSetEndpoints
                     ExpectedTargetGroup = e.ExpectedTargetGroup,
                     ExpectedTargetResource = e.ExpectedTargetResource,
                     ExpectedPermissionLevel = e.ExpectedPermissionLevel,
+                    ExpectedGroupAction = e.ExpectedGroupAction,
                     ExpectedShouldEscalate = e.ExpectedShouldEscalate,
                     ExpectedEscalationReason = e.ExpectedEscalationReason,
                     Notes = e.Notes,
@@ -233,6 +234,7 @@ public static class ExampleSetEndpoints
                 ExpectedTargetGroup = request.ExpectedTargetGroup,
                 ExpectedTargetResource = request.ExpectedTargetResource,
                 ExpectedPermissionLevel = request.ExpectedPermissionLevel,
+                ExpectedGroupAction = request.ExpectedGroupAction,
                 ExpectedShouldEscalate = request.ExpectedShouldEscalate,
                 ExpectedEscalationReason = request.ExpectedEscalationReason,
                 Notes = request.Notes,
@@ -276,6 +278,7 @@ public static class ExampleSetEndpoints
             if (request.ExpectedTargetGroup is not null) example.ExpectedTargetGroup = request.ExpectedTargetGroup;
             if (request.ExpectedTargetResource is not null) example.ExpectedTargetResource = request.ExpectedTargetResource;
             if (request.ExpectedPermissionLevel is not null) example.ExpectedPermissionLevel = request.ExpectedPermissionLevel;
+            if (request.ExpectedGroupAction is not null) example.ExpectedGroupAction = request.ExpectedGroupAction;
             if (request.ExpectedShouldEscalate.HasValue) example.ExpectedShouldEscalate = request.ExpectedShouldEscalate.Value;
             if (request.ExpectedEscalationReason is not null) example.ExpectedEscalationReason = request.ExpectedEscalationReason;
             if (request.Notes is not null) example.Notes = request.Notes;
@@ -338,7 +341,7 @@ public static class ExampleSetEndpoints
         e.TicketShortDescription, e.TicketDescription, e.CallerName,
         e.TicketCategoryId, e.TicketCategory?.Name, e.ExpectedConfidence,
         e.ExpectedAffectedUser, e.ExpectedTargetGroup,
-        e.ExpectedTargetResource, e.ExpectedPermissionLevel,
+        e.ExpectedTargetResource, e.ExpectedPermissionLevel, e.ExpectedGroupAction,
         e.ExpectedShouldEscalate, e.ExpectedEscalationReason,
         e.Notes, e.SortOrder, e.IsActive
     );
@@ -370,6 +373,8 @@ public static class ExampleSetEndpoints
             output["target_resource"] = e.ExpectedTargetResource;
         if (!string.IsNullOrEmpty(e.ExpectedPermissionLevel))
             output["permission_level"] = e.ExpectedPermissionLevel;
+        if (!string.IsNullOrEmpty(e.ExpectedGroupAction))
+            output["group_action"] = e.ExpectedGroupAction;
         if (e.ExpectedShouldEscalate)
         {
             output["should_escalate"] = true;

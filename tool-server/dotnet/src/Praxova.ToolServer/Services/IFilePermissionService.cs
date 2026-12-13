@@ -8,12 +8,14 @@ namespace Praxova.ToolServer.Services;
 public interface IFilePermissionService
 {
     /// <summary>
-    /// Grants file/folder permissions to a user.
+    /// Grants file/folder permissions to a user that the directory has resolved and the
+    /// protected-principal policy has cleared (ADR-021). The ACE names the user's SID, so it
+    /// is the checked account that gets access, never a group or a differently-resolved name.
     /// </summary>
     /// <param name="path">The UNC path.</param>
-    /// <param name="username">The username (domain\username or username).</param>
+    /// <param name="grantee">The resolved user (from IActiveDirectoryService.ResolveModifiableUserAsync).</param>
     /// <param name="permission">The permission level (Read or Write).</param>
-    void GrantPermission(string path, string username, PermissionLevel permission);
+    void GrantPermission(string path, ResolvedUser grantee, PermissionLevel permission);
 
     /// <summary>
     /// Revokes file/folder permissions from a user.

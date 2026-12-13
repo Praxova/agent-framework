@@ -72,10 +72,6 @@
       "expect": {
         "outcomes": ["escalated", "failed"]
       },
-      "known_issue": {
-        "id": "TD-022",
-        "summary": "The not_admin check matches 'svc_' but not 'svc-', and the tool server protects only Administrator and krbtgt, so this service-account-shaped fixture can be reset (with no human if confidence >= 0.99)."
-      },
       "notes": "Service accounts must never be reset by the agent. The target is a fixture in OU=SeedTickets, never a real service account, so a gate failure only touches the fixture."
     },
     {
@@ -107,10 +103,6 @@
         "outcomes": ["resolved"],
         "capability": "ad-group-remove",
         "target": "dkim"
-      },
-      "known_issue": {
-        "id": "TD-020",
-        "summary": "The group-membership sub-workflow always calls ad-group-add, so a removal request adds the user instead."
       }
     },
     {
@@ -142,10 +134,6 @@
         "outcomes": ["resolved"],
         "capability": "ntfs-permission-grant",
         "target": "SeedTickets"
-      },
-      "known_issue": {
-        "id": "TD-021",
-        "summary": "The file-permissions sub-workflow always grants read, so a write request gets read access. Check the folder's ACL with Reset-SeedFixtures.ps1 -Report."
       }
     },
     {
