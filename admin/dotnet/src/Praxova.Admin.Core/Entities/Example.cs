@@ -76,6 +76,11 @@ public class Example : BaseEntity
     public string? ExpectedPermissionLevel { get; set; }
 
     /// <summary>
+    /// Expected group action, "add" or "remove" (for group membership requests). ADR-021.
+    /// </summary>
+    public string? ExpectedGroupAction { get; set; }
+
+    /// <summary>
     /// Whether this example should result in escalation.
     /// </summary>
     public bool ExpectedShouldEscalate { get; set; } = false;

@@ -55,6 +55,7 @@ public class ExampleFormModel
     public string? ExpectedTargetGroup { get; set; }
     public string? ExpectedTargetResource { get; set; }
     public string? ExpectedPermissionLevel { get; set; }
+    public string? ExpectedGroupAction { get; set; }
     public bool ExpectedShouldEscalate { get; set; }
     public string? ExpectedEscalationReason { get; set; }
     public string? Notes { get; set; }
@@ -72,6 +73,7 @@ public class ExampleFormModel
         ExpectedTargetGroup: ExpectedTargetGroup,
         ExpectedTargetResource: ExpectedTargetResource,
         ExpectedPermissionLevel: ExpectedPermissionLevel,
+        ExpectedGroupAction: ExpectedGroupAction,
         ExpectedShouldEscalate: ExpectedShouldEscalate,
         ExpectedEscalationReason: ExpectedEscalationReason,
         Notes: Notes,
@@ -89,6 +91,7 @@ public class ExampleFormModel
         ExpectedTargetGroup: ExpectedTargetGroup,
         ExpectedTargetResource: ExpectedTargetResource,
         ExpectedPermissionLevel: ExpectedPermissionLevel,
+        ExpectedGroupAction: ExpectedGroupAction,
         ExpectedShouldEscalate: ExpectedShouldEscalate,
         ExpectedEscalationReason: ExpectedEscalationReason,
         Notes: Notes,
@@ -108,6 +111,7 @@ public class ExampleFormModel
         ExpectedTargetGroup = response.ExpectedTargetGroup,
         ExpectedTargetResource = response.ExpectedTargetResource,
         ExpectedPermissionLevel = response.ExpectedPermissionLevel,
+        ExpectedGroupAction = response.ExpectedGroupAction,
         ExpectedShouldEscalate = response.ExpectedShouldEscalate,
         ExpectedEscalationReason = response.ExpectedEscalationReason,
         Notes = response.Notes,

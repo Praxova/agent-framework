@@ -43,6 +43,7 @@ public record ExampleResponse(
     string? ExpectedTargetGroup,
     string? ExpectedTargetResource,
     string? ExpectedPermissionLevel,
+    string? ExpectedGroupAction,
     bool ExpectedShouldEscalate,
     string? ExpectedEscalationReason,
     // Metadata
