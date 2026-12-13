@@ -13,6 +13,7 @@ output "bootstrap_summary" {
 
       The PRAXOVA_API_KEY has been written to ${var.remote_stack_dir}/.env
       on the remote host and the agent has been restarted.
+      Portal configured: ${var.portal_configure_enabled ? "${var.llm_account_name}, ${var.servicenow_account_name}${var.toolserver_configure_enabled ? ", ${var.ad_service_account_name} + capability mappings on ${var.toolserver_name}" : ""}; group ${var.agent_assignment_group}" : "skipped (portal_configure_enabled = false)"}
 
       To verify:
         ssh ${var.docker_host_user}@${var.docker_host_ip} \\

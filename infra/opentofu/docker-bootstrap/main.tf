@@ -25,9 +25,13 @@ terraform {
 #   - Containers deployed via scripts/deploy-containers.sh
 #
 # This config handles everything after that:
+#   - Portal admin password: replaces the seeded admin/admin (portal.tf)
 #   - GGUF model provisioning (llama.cpp LLM volume)
 #   - Agent entity creation in the portal
 #   - API key generation and injection into .env
 #   - Agent container restart
 #   - Tool server configuration on TOOL01 (toolserver.tf): portal registration,
 #     TLS certificate, mTLS trust, operation-token key, appsettings.json
+#   - Portal configuration (portal.tf): LLM, ServiceNow and AD service accounts
+#     with stored credentials, the agent's accounts and assignment group,
+#     capability mappings, connectivity tests

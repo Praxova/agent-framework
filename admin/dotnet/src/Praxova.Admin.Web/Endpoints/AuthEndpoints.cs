@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 using System.DirectoryServices.Protocols;
 using Praxova.Admin.Core.Entities;
 using Praxova.Admin.Core.Enums;
@@ -8,6 +10,8 @@ using Praxova.Admin.Core.Interfaces.Services;
 using Praxova.Admin.Web.Authorization;
 using Praxova.Admin.Web.Models;
 using Praxova.Admin.Web.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using IAuthenticationService = Praxova.Admin.Web.Services.IAuthenticationService;
 using Microsoft.Extensions.Options;
@@ -72,6 +76,44 @@ public static class AuthEndpoints
                 ExpiresAt: expiresAt
             ));
         });
+
+        // POST /api/auth/change-password — the caller changes their OWN local password, as the
+        // UI's change-password form does (same service: enabled/lockout checks, policy, stamp
+        // rotation, audit; wrong current passwords count towards the login lockout). It lets
+        // automation (docker-bootstrap) replace the seeded admin/admin. Bearer (JWT) only: API keys
+        // are not users, and browser sessions use /account/change-password.
+        group.MapPost("/change-password", async (
+            [FromBody] ChangePasswordRequest request,
+            ClaimsPrincipal user,
+            IPasswordChangeService passwordChangeService) =>
+        {
+            var subject = user.FindFirstValue(ClaimTypes.NameIdentifier)
+                ?? user.FindFirstValue(JwtRegisteredClaimNames.Sub);
+            if (!Guid.TryParse(subject, out var userId))
+            {
+                return Results.Unauthorized();
+            }
+
+            if (string.IsNullOrEmpty(request.CurrentPassword) || string.IsNullOrEmpty(request.NewPassword))
+            {
+                return Results.BadRequest(new { error = "invalid_request", message = "current_password and new_password are required." });
+            }
+
+            var result = await passwordChangeService.ChangeOwnPasswordAsync(
+                userId, request.CurrentPassword, request.NewPassword, "api");
+
+            return result.Status switch
+            {
+                PasswordChangeStatus.Changed => Results.NoContent(),
+                PasswordChangeStatus.UserNotFound => Results.Unauthorized(),
+                PasswordChangeStatus.Disabled => Results.Json(new { error = "account_disabled", message = result.Error }, statusCode: StatusCodes.Status403Forbidden),
+                PasswordChangeStatus.LockedOut => Results.Json(new { error = "account_locked", message = result.Error }, statusCode: StatusCodes.Status403Forbidden),
+                PasswordChangeStatus.NotLocalAccount => Results.BadRequest(new { error = "not_local_account", message = result.Error }),
+                PasswordChangeStatus.WrongCurrentPassword => Results.BadRequest(new { error = "current_password_incorrect", message = result.Error }),
+                PasswordChangeStatus.SameAsCurrent => Results.BadRequest(new { error = "password_unchanged", message = result.Error }),
+                _ => Results.BadRequest(new { error = "password_policy", message = result.Error })
+            };
+        }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme });
 
         group.MapPost("/users", async (
             [FromBody] CreateUserRequest request,

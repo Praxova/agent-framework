@@ -108,8 +108,8 @@ AUTH_RESPONSE=$("${PCURL[@]}" "${PORTAL_HTTPS_URL}/api/auth/login" \
      "${PCURL[@]}" "${PORTAL_HTTPS_URL}/api/auth/login" -H "Content-Type: application/json" \
        -d '{"username":"admin","password":"admin"}' > /dev/null 2>&1; then
     log "  This portal still has the default admin password (new database)."
-    log "  Log in at https://<docker-host>:5001 as admin/admin and set the password to"
-    log "  portal_admin_password from the docker-bootstrap tfvars, then re-run."
+    log "  null_resource.portal_admin_password sets it; re-run with"
+    log "  tofu apply -replace=null_resource.portal_admin_password -replace=null_resource.docker_bootstrap"
   else
     log "  Check portal_admin_user/portal_admin_password in the docker-bootstrap tfvars."
   fi
@@ -182,9 +182,9 @@ fi
 KEY_PREFIX=$(echo "$KEY_RESPONSE" | jq -r '.key.keyPrefix // "???"')
 log "  Key created (prefix: ${KEY_PREFIX})"
 log "  This is the only time the full key will be available."
-log "  The key may read the service accounts assigned to '${AGENT_NAME}'. If none are assigned"
-log "  yet, assign the LLM and ServiceNow accounts in the portal (Agents → Edit); the key"
-log "  picks them up when the agent is saved. Keys never read AD, Linux or cloud accounts."
+log "  The key may read the service accounts assigned to '${AGENT_NAME}'. null_resource.portal_configure"
+log "  assigns the LLM and ServiceNow accounts next; the key follows when the agent is saved."
+log "  Keys never read AD, Linux or cloud accounts."
 
 # ── Step 6: Write API key to .env ───────────────────────────────
 ENV_FILE="${STACK_DIR}/.env"

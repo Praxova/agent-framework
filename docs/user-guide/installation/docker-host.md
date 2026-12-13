@@ -214,6 +214,11 @@ not recognize yet. You can safely proceed past the warning for now.
 
 ## Step 7 — Initial Portal Configuration
 
+> **Scripting it instead:** every step below has an API equivalent (`POST /api/auth/change-password`,
+> `/api/v1/service-accounts` and its `/credentials`, `/api/agents`, `/api/capability-mappings`) callable
+> as the portal admin. `infra/opentofu/docker-bootstrap/portal.tf` and its `scripts/configure-portal.sh`
+> are a worked example (the reference lab uses them instead of the UI).
+
 ### 7.1 Change the Default Admin Password
 
 Log in with username `admin` and password `admin`. The portal will immediately

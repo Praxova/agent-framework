@@ -120,3 +120,92 @@ variable "toolserver_ca_fingerprint" {
   type        = string
   default     = ""
 }
+
+# ── Portal configuration (portal.tf) ────────────────────────────
+variable "portal_configure_enabled" {
+  description = "Configure the portal through its API after the bootstrap (service accounts, credentials, agent assignment, capability mappings, connectivity tests)"
+  type        = bool
+  default     = true
+}
+
+variable "agent_compose_service" {
+  description = "docker compose service of the agent (restarted after its accounts are assigned)"
+  type        = string
+  default     = "agent-helpdesk-01"
+}
+
+variable "agent_assignment_group" {
+  description = "ServiceNow assignment group the agent polls: the exact group name in ServiceNow (portal_configure checks it exists). The portal seeds helpdesk-01 with \"Helpdesk\"; the docs and test-ticket scripts use \"Help Desk\"."
+  type        = string
+  default     = "Help Desk"
+}
+
+variable "llm_account_name" {
+  description = "Name of the LLM service account (provider llm-llamacpp, no credentials)"
+  type        = string
+  default     = "local-llm"
+}
+
+variable "llm_base_url" {
+  description = "llama.cpp server URL as the portal and agent containers see it"
+  type        = string
+  default     = "https://llm:8443/v1"
+}
+
+variable "llm_model" {
+  description = "Model name the llm container serves (its llama-server --alias, LLM_MODEL_ALIAS)"
+  type        = string
+  default     = "local"
+}
+
+variable "servicenow_account_name" {
+  description = "Name of the ServiceNow service account (Basic auth, credentials stored encrypted in the portal)"
+  type        = string
+  default     = "servicenow"
+}
+
+variable "servicenow_instance_url" {
+  description = "ServiceNow instance URL, e.g. https://dev12345.service-now.com"
+  type        = string
+
+  validation {
+    condition     = can(regex("^https://", var.servicenow_instance_url))
+    error_message = "servicenow_instance_url must start with https://."
+  }
+}
+
+variable "servicenow_username" {
+  description = "ServiceNow integration user for Basic auth (e.g. praxova-integration; see docs/DEPLOYMENT.md 5.3)"
+  type        = string
+  sensitive   = true
+}
+
+variable "servicenow_password" {
+  description = "Password of servicenow_username; stored in the portal's encrypted credential store"
+  type        = string
+  sensitive   = true
+}
+
+variable "ad_service_account_name" {
+  description = "sAMAccountName of the AD account the tool server uses (it must already exist in AD)"
+  type        = string
+  default     = "svc-praxova"
+}
+
+variable "ad_service_account_password" {
+  description = "Password of ad_service_account_name; stored in the portal's encrypted credential store and fetched by the tool server"
+  type        = string
+  sensitive   = true
+}
+
+variable "toolserver_capabilities" {
+  description = "Capabilities mapped on the tool server to the AD account. Each must exist in the portal and in the tool server's CapabilityEndpointMap."
+  type        = list(string)
+  default = [
+    "ad-password-reset",
+    "ad-group-add",
+    "ad-group-remove",
+    "ntfs-permission-grant",
+    "ntfs-permission-revoke",
+  ]
+}

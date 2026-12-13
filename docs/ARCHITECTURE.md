@@ -567,6 +567,13 @@ GET  /api/tool-servers/{id}/ad-credentials → tool server's own API key only (4
   is refused (403) if the agent is bound to anything but an LLM and a ServiceNow account.
 - Denied credential and configuration reads are written to the audit chain (`CredentialAccessed`,
   `Success = false`, caller key id and role; never the secret).
+- Writing credentials (`PUT`/`DELETE /api/v1/service-accounts/{id}/credentials`) needs the
+  `credentials:write` permission claim (Admin API keys) or the Admin role (portal users: JWT or cookie),
+  the API equivalent of the Service Accounts page. Writes go through `CredentialService` (envelope
+  encryption, `CredentialUpdated` audit event) and never return a secret; reading stays API-key-only.
+  The lab's `infra/opentofu/docker-bootstrap/portal.tf` uses this, with `POST /api/auth/change-password`
+  (the caller's own local password, bearer JWT only, same policy and audit as the UI form), to configure
+  a new portal database without the UI.
 
 **Agent export.** `GET /api/agents/by-name/{name}/export` and `GET /api/agents/{id}/export` return the
 agent's whole definition (workflow and steps, rulesets, example sets, prompts, LLM/ServiceNow provider

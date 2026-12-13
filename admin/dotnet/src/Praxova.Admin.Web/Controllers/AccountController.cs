@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Text.RegularExpressions;
 using Praxova.Admin.Core.Entities;
 using Praxova.Admin.Core.Enums;
 using Praxova.Admin.Core.Interfaces.Repositories;
@@ -18,23 +17,20 @@ namespace Praxova.Admin.Web.Controllers;
 public class AccountController : Controller
 {
     private readonly IAuthenticationService _authService;
-    private readonly IUserRepository _userRepository;
-    private readonly IPasswordHasher _passwordHasher;
+    private readonly IPasswordChangeService _passwordChangeService;
     private readonly IAuditEventRepository _auditRepository;
     private readonly RecoveryKeyPresenter _recoveryKeyPresenter;
     private readonly ILogger<AccountController> _logger;
 
     public AccountController(
         IAuthenticationService authService,
-        IUserRepository userRepository,
-        IPasswordHasher passwordHasher,
+        IPasswordChangeService passwordChangeService,
         IAuditEventRepository auditRepository,
         RecoveryKeyPresenter recoveryKeyPresenter,
         ILogger<AccountController> logger)
     {
         _authService = authService;
-        _userRepository = userRepository;
-        _passwordHasher = passwordHasher;
+        _passwordChangeService = passwordChangeService;
         _auditRepository = auditRepository;
         _recoveryKeyPresenter = recoveryKeyPresenter;
         _logger = logger;
@@ -159,48 +155,17 @@ public class AccountController : Controller
             return Redirect("/change-password?error=" + Uri.EscapeDataString("Unable to identify current user."));
         }
 
-        var user = await _userRepository.GetByIdAsync(userId);
-        if (user == null)
-        {
-            return Redirect("/change-password?error=" + Uri.EscapeDataString("User not found."));
-        }
-
-        if (!_passwordHasher.VerifyPassword(currentPassword, user.PasswordHash))
-        {
-            return Redirect("/change-password?error=" + Uri.EscapeDataString("Current password is incorrect."));
-        }
-
         if (newPassword != confirmPassword)
         {
             return Redirect("/change-password?error=" + Uri.EscapeDataString("New passwords do not match."));
         }
 
-        if (currentPassword == newPassword)
+        var result = await _passwordChangeService.ChangeOwnPasswordAsync(userId, currentPassword, newPassword, "ui");
+        if (!result.Success)
         {
-            return Redirect("/change-password?error=" + Uri.EscapeDataString("New password must be different from current password."));
+            return Redirect("/change-password?error=" + Uri.EscapeDataString(result.Error ?? "Password change failed."));
         }
-
-        var policyError = ValidatePasswordPolicy(newPassword, user.Username);
-        if (policyError != null)
-        {
-            return Redirect("/change-password?error=" + Uri.EscapeDataString(policyError));
-        }
-
-        user.PasswordHash = _passwordHasher.HashPassword(newPassword);
-        user.MustChangePassword = false;
-        // Ends this user's other sessions; this one is re-issued below with the new stamp.
-        user.RotateSecurityStamp();
-        await _userRepository.UpdateAsync(user);
-
-        await _auditRepository.AddAsync(new AuditEvent
-        {
-            Action = AuditAction.PasswordChanged,
-            PerformedBy = user.Username,
-            TargetResource = user.Username,
-            Success = true
-        });
-
-        _logger.LogInformation("User {Username} changed their password", user.Username);
+        var user = result.User!;
 
         // Re-sign-in with updated claims
         var claims = new List<Claim>
@@ -245,50 +210,5 @@ public class AccountController : Controller
         _logger.LogInformation("User {Username} logged out", username);
 
         return Redirect("/login");
-    }
-
-    private static readonly Lazy<HashSet<string>> _commonPasswords = new(() =>
-    {
-        var assembly = typeof(AccountController).Assembly;
-        using var stream = assembly.GetManifestResourceStream("Praxova.Admin.Web.Resources.CommonPasswords.txt");
-        if (stream == null) return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        using var reader = new System.IO.StreamReader(stream);
-        var passwords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string? line;
-        while ((line = reader.ReadLine()) != null)
-        {
-            var trimmed = line.Trim();
-            if (trimmed.Length > 0)
-                passwords.Add(trimmed);
-        }
-        return passwords;
-    });
-
-    internal static string? ValidatePasswordPolicy(string password, string username)
-    {
-        if (password.Length > 128)
-            return "Password must be no longer than 128 characters.";
-        if (password.Length < 12)
-            return "Password must be at least 12 characters long.";
-
-        var complexityScore = 0;
-        if (Regex.IsMatch(password, @"[A-Z]")) complexityScore++;
-        if (Regex.IsMatch(password, @"[a-z]")) complexityScore++;
-        if (Regex.IsMatch(password, @"[0-9]")) complexityScore++;
-        if (Regex.IsMatch(password, @"[!@#$%^&*()\-_+=\[\]{}|;':"",./<>?\\]")) complexityScore++;
-
-        if (complexityScore < 3)
-            return "Password must contain at least 3 of: uppercase letter, lowercase letter, number, special character.";
-
-        if (password.Contains("admin", StringComparison.OrdinalIgnoreCase))
-            return "Password cannot contain the word 'admin'.";
-        if (username.Length >= 3 && password.Contains(username, StringComparison.OrdinalIgnoreCase))
-            return "Password cannot contain your username.";
-
-        if (_commonPasswords.Value.Contains(password))
-            return "This password is too commonly used — please choose a different password.";
-
-        return null;
     }
 }

@@ -277,10 +277,27 @@ curl -s http://localhost:5000/api/pki/trust-bundle -o praxova-ca.pem
 # Firefox: Settings → Privacy → Certificates → Import
 ```
 
+> **Lab (OpenTofu):** `infra/opentofu/docker-bootstrap` does Sections 5.1–5.6 and 6.3 through the
+> portal API (`portal.tf`, `null_resource.portal_admin_password` and `null_resource.portal_configure`):
+> it sets the admin password, creates or updates the LLM, ServiceNow and AD service accounts with their
+> credentials, assigns the accounts and assignment group to the agent, creates its API key, maps the
+> tool server's capabilities and runs the connectivity tests. Fill in its `terraform.tfvars`
+> (`portal_admin_password`, `servicenow_instance_url`, `servicenow_username`, `servicenow_password`,
+> `ad_service_account_password`; see `terraform.tfvars.example`) and skip to Section 8.
+> The AD account itself (`svc-praxova`) and DC01 LDAPS are still yours to create.
+
 ### 5.1 Change the Default Admin Password
 
 Log in with `admin` / `admin`. You will be redirected to a mandatory password change screen
 before any other portal operations are available.
+
+Automation can do the same with the API: log in (`POST /api/auth/login`) and send
+`POST /api/auth/change-password` with `{"current_password": "...", "new_password": "..."}` and the
+bearer token. It changes only the caller's own local password, applies the same policy (12+ characters,
+3 of upper/lower/digit/symbol, not containing `admin` or the username), refuses disabled and
+locked-out accounts, counts a wrong current password towards the login lockout, ends the user's other
+browser sessions (API tokens already issued stay valid until they expire, up to 60 minutes) and is
+audited (`PasswordChanged`). API keys cannot call it.
 
 > **Important:** The local `admin` account is the break-glass recovery account. Store its
 > password securely — it is the only way to access the portal if Active Directory is unreachable.
@@ -497,18 +514,21 @@ account exists, the tool server's AD credential fetch returns 404 (`NoAdMapping`
 ### 6.3 Capability Mappings
 
 The script registers the tool server (**Tool Servers** shows `tool01` with a recent heartbeat);
-no manual registration or `appsettings.json` editing is needed. Capability mappings are still manual.
+no manual registration or `appsettings.json` editing is needed. In the lab, docker-bootstrap's
+`null_resource.portal_configure` also creates the mappings below (variable `toolserver_capabilities`).
 
-Then navigate to **Capability Mappings** and create mappings:
+Otherwise navigate to **Capability Mappings** and create mappings:
 
 | Capability | Tool Server | Service Account |
 |------------|-------------|-----------------|
 | `ad-password-reset` | tool01 | AD svc-praxova |
 | `ad-group-add` | tool01 | AD svc-praxova |
 | `ad-group-remove` | tool01 | AD svc-praxova |
-| `ad-account-unlock` | tool01 | AD svc-praxova |
 | `ntfs-permission-grant` | tool01 | AD svc-praxova |
 | `ntfs-permission-revoke` | tool01 | AD svc-praxova |
+
+Map only capabilities the portal defines and the tool server's `CapabilityEndpointMap` routes
+(`ad-account-unlock` is routed by the tool server but not defined in the portal).
 
 ---
 

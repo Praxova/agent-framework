@@ -15,7 +15,9 @@
 docker_host_password = "<DOCKER_HOST_PASSWORD>"
 # Admin portal username
 # portal_admin_user = "admin"
-# Admin portal password
+# Admin portal password. On a new portal database (seeded admin/admin) the bootstrap sets it
+# (null_resource.portal_admin_password). Portal policy: 12+ characters, 3 of upper/lower/
+# digit/symbol, must not contain "admin" or the username.
 portal_admin_password = "<PORTAL_ADMIN_PASSWORD>"
 # Name of the Praxova agent to create/bootstrap
 # agent_name = "helpdesk-01"   # must equal AGENT_NAME in docker-compose.yml
@@ -46,3 +48,32 @@ tool01_admin_password = "<WINDOWS_ADMIN_PASSWORD>"
 # toolserver_name = "tool01"
 # Optional SHA-256 fingerprint (hex) the portal CA must match; empty = trust on first use
 # toolserver_ca_fingerprint = ""
+
+# --- Portal configuration (portal.tf) -------------------------------
+# Service accounts with credentials (stored encrypted in the portal), the agent's accounts and
+# assignment group, capability mappings and connectivity tests: replaces the portal UI steps.
+# ServiceNow instance and its Basic-auth integration user (docs/DEPLOYMENT.md 5.3)
+servicenow_instance_url = "https://<INSTANCE>.service-now.com"
+servicenow_username     = "<SERVICENOW_USERNAME>" # e.g. praxova-integration
+servicenow_password     = "<SERVICENOW_PASSWORD>"
+# Password of the AD account the tool server uses (it must exist in AD; docs/DEPLOYMENT.md
+# "Active Directory Service Account"). Required even with toolserver_configure_enabled = false.
+ad_service_account_password = "<AD_SERVICE_ACCOUNT_PASSWORD>"
+# Set false to skip this step
+# portal_configure_enabled = true
+# ServiceNow assignment group the agent polls: the exact name of a group in your instance (checked
+# by portal_configure). The portal seeds "Helpdesk"; the docs and test-ticket scripts use "Help Desk".
+# agent_assignment_group = "Help Desk"
+# docker compose service of the agent (restarted at the end)
+# agent_compose_service = "agent-helpdesk-01"
+# LLM service account (the llm container; llm_model = its LLM_MODEL_ALIAS)
+# llm_account_name = "local-llm"
+# llm_base_url     = "https://llm:8443/v1"
+# llm_model        = "local"
+# servicenow_account_name = "servicenow"
+# AD account (sAMAccountName)
+# ad_service_account_name = "svc-praxova"
+# Capabilities mapped on the tool server to the AD account (skipped when
+# toolserver_configure_enabled = false); each must exist in the portal and in the tool
+# server's CapabilityEndpointMap
+# toolserver_capabilities = ["ad-password-reset", "ad-group-add", "ad-group-remove", "ntfs-permission-grant", "ntfs-permission-revoke"]

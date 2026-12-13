@@ -397,12 +397,13 @@ Internal PKI initialized — CA generated and stored encrypted
 Admin portal TLS certificate issued
 ```
 
-After reset you must:
-- Change the default admin password (admin/admin) at first login
-- Re-create service accounts (ServiceNow, LLM, AD) in the portal UI
-- Re-create tool server registrations + capability mappings
-- Re-generate the agent API key (old one is gone)
-- Re-provision tool server TLS cert (old CA is gone)
+After reset you must (in the lab, `infra/opentofu/docker-bootstrap` does all of this: change
+`deployment_tag` and `tofu apply` there):
+- Change the default admin password (admin/admin): `null_resource.portal_admin_password`, or at first login
+- Re-create service accounts (ServiceNow, LLM, AD) and assign them to the agent: `null_resource.portal_configure`, or the portal UI
+- Re-create tool server registrations + capability mappings: `null_resource.toolserver_configure` + `portal_configure`
+- Re-generate the agent API key (old one is gone): `null_resource.docker_bootstrap`
+- Re-provision tool server TLS cert (old CA is gone): `null_resource.toolserver_configure`
 
 > LLM models persist in a separate volume (`praxova-llm-models`) — not affected by reset.
 > LLM server certs (`praxova-llm-certs`) will be re-provisioned automatically on next startup.
