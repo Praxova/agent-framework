@@ -11,9 +11,28 @@ public class ToolServerSettings
     public string[] ProtectedGroups { get; set; } = Array.Empty<string>();
 
     /// <summary>
-    /// Active Directory accounts that cannot be modified.
+    /// Active Directory accounts (sAMAccountName, exact match) that cannot be modified.
+    /// See also <see cref="ProtectedAccountPatterns"/> and the attribute checks in ProtectedPrincipalPolicy.
     /// </summary>
     public string[] ProtectedAccounts { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Anchored, case-insensitive globs ("*" and "?") matched against the resolved sAMAccountName of a
+    /// user the tool server is asked to modify (ADR-021). Example: "svc-*" protects every svc- account.
+    /// </summary>
+    public string[] ProtectedAccountPatterns { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// OUs whose users cannot be modified (ADR-021). A one-component entry ("OU=ServiceAccounts")
+    /// matches that OU at any depth; a full DN matches that subtree only.
+    /// </summary>
+    public string[] ProtectedOus { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// When non-empty, only users under one of these OUs (same matching as <see cref="ProtectedOus"/>)
+    /// can be modified (ADR-021). Empty means no OU allow-list.
+    /// </summary>
+    public string[] AllowedUserOus { get; set; } = Array.Empty<string>();
 
     /// <summary>
     /// Allowed UNC paths for file permission operations.

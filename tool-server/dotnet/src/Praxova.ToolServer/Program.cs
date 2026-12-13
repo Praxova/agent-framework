@@ -620,9 +620,10 @@ api.MapGet("/groups/search", async (
 });
 
 // Grant file permissions
-api.MapPost("/permissions/grant", (
+api.MapPost("/permissions/grant", async (
     FilePermissionRequest request,
-    IFilePermissionService fileService) =>
+    IFilePermissionService fileService,
+    IActiveDirectoryService adService) =>
 {
     if (string.IsNullOrWhiteSpace(request.Username) || string.IsNullOrWhiteSpace(request.Path) || string.IsNullOrWhiteSpace(request.Permission))
     {
@@ -633,22 +634,33 @@ api.MapPost("/permissions/grant", (
         ));
     }
 
-    var permissionLevel = request.Permission.ToLowerInvariant() switch
+    // Only these levels exist; anything else is refused before touching the directory or the ACL (ADR-021)
+    PermissionLevel? permissionLevel = request.Permission.Trim().ToLowerInvariant() switch
     {
         "read" => PermissionLevel.Read,
         "write" => PermissionLevel.Write,
-        _ => throw new ArgumentException($"Invalid permission level: {request.Permission}")
+        _ => null
     };
+    if (permissionLevel is null)
+    {
+        return Results.BadRequest(new ErrorResponse(
+            Error: "ValidationError",
+            Message: "Permission must be 'read' or 'write'",
+            Detail: null
+        ));
+    }
 
-    fileService.GrantPermission(request.Path, request.Username, permissionLevel);
+    // The grantee must resolve to a user the tool server may modify; the ACE then names that user's SID
+    var grantee = await adService.ResolveModifiableUserAsync(request.Username);
+    fileService.GrantPermission(request.Path, grantee, permissionLevel.Value);
 
     return Results.Ok(new FilePermissionResponse(
         Success: true,
-        Username: request.Username,
+        Username: grantee.SamAccountName,
         Path: request.Path,
         Action: "granted",
         Permission: request.Permission,
-        Message: $"{request.Permission} permission granted to {request.Username} on {request.Path}"
+        Message: $"{permissionLevel.Value.ToString().ToLowerInvariant()} permission granted to {grantee.SamAccountName} on {request.Path}"
     ));
 });
 

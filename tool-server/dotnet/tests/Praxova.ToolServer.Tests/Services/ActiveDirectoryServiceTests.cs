@@ -84,6 +84,42 @@ public class ActiveDirectoryServiceTests
         Assert.Contains("protected", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Theory]
+    [InlineData("svc-praxova-agent")]
+    [InlineData("svc-praxseed")]
+    [InlineData("Administrator@example.test")]
+    public async Task ResetPassword_ServiceOrQualifiedProtectedName_RefusedBeforeDirectory(string username)
+    {
+        var settings = new ToolServerSettings
+        {
+            ProtectedAccounts = new[] { "Administrator", "krbtgt" },
+            ProtectedAccountPatterns = new[] { "svc-*", "svc_*" },
+        };
+        var service = new ActiveDirectoryService(Options.Create(settings), _loggerMock.Object);
+
+        var exception = await Assert.ThrowsAsync<PermissionDeniedException>(
+            () => service.ResetPasswordAsync(username, "NewPass123!"));
+        Assert.Contains("protected", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task GroupChanges_ProtectedUser_RefusedBeforeDirectory()
+    {
+        var settings = new ToolServerSettings
+        {
+            ProtectedAccounts = new[] { "Administrator" },
+            ProtectedAccountPatterns = new[] { "svc-*" },
+        };
+        var service = new ActiveDirectoryService(Options.Create(settings), _loggerMock.Object);
+
+        await Assert.ThrowsAsync<PermissionDeniedException>(
+            () => service.AddUserToGroupAsync("svc-praxova", "PraxovaSeed-VPN-Users"));
+        await Assert.ThrowsAsync<PermissionDeniedException>(
+            () => service.RemoveUserFromGroupAsync("Administrator", "PraxovaSeed-VPN-Users"));
+        await Assert.ThrowsAsync<PermissionDeniedException>(
+            () => service.ResolveModifiableUserAsync("svc-praxova"));
+    }
+
     [Fact]
     public void Constructor_NullSettings_ThrowsException()
     {

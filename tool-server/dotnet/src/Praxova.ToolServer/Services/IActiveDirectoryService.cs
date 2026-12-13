@@ -82,4 +82,22 @@ public interface IActiveDirectoryService
     /// <param name="username">The username (sAMAccountName) of the user.</param>
     /// <returns>List of computers assigned to this user.</returns>
     Task<UserComputersResponse> GetUserComputersAsync(string username);
+
+    /// <summary>
+    /// Resolves a user and checks that the tool server may modify it (ADR-021): the same
+    /// protected-principal checks as password reset and group changes.
+    /// </summary>
+    /// <param name="username">The requested user identifier.</param>
+    /// <returns>The resolved account.</returns>
+    /// <exception cref="Praxova.ToolServer.Exceptions.UserNotFoundException">The user does not resolve.</exception>
+    /// <exception cref="Praxova.ToolServer.Exceptions.PermissionDeniedException">The account is protected.</exception>
+    Task<ResolvedUser> ResolveModifiableUserAsync(string username);
 }
+
+/// <summary>
+/// A user resolved in the directory and cleared by the protected-principal policy.
+/// </summary>
+/// <param name="SamAccountName">The resolved sAMAccountName.</param>
+/// <param name="Sid">The account's SID (S-1-5-21-...).</param>
+/// <param name="DistinguishedName">The account's DN, when known.</param>
+public sealed record ResolvedUser(string SamAccountName, string Sid, string? DistinguishedName);

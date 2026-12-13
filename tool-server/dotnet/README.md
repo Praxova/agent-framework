@@ -92,6 +92,9 @@ Configuration is managed through `appsettings.json` and environment variables:
     "DomainName": "montanifarms.com",
     "ProtectedGroups": ["Domain Admins", "Enterprise Admins"],
     "ProtectedAccounts": ["Administrator", "krbtgt"],
+    "ProtectedAccountPatterns": ["admin*", "*admin", "adm-*", "adm_*", "adm.*", "svc-*", "svc_*", "sa-*", "sa_*", "krbtgt*", "*$"],
+    "ProtectedOus": ["OU=ServiceAccounts", "OU=Domain Controllers"],
+    "AllowedUserOus": [],
     "AllowedPaths": ["\\\\*\\*share*"],
     "ApiKey": ""
   }
@@ -124,7 +127,12 @@ docker run -d -p 8080:8080 `
 
 ## Security
 
-- Protected accounts/groups cannot be modified
+- Protected accounts/groups cannot be modified. Protection is checked on the *resolved* account
+  (ADR-021): exact names (`ProtectedAccounts`), anchored globs (`ProtectedAccountPatterns`),
+  `adminCount`, `servicePrincipalName`, managed service accounts, transitive membership of built-in
+  privileged groups or `ProtectedGroups`, and OU (`ProtectedOus`, optional `AllowedUserOus` allow-list).
+  Unreadable attributes count as protected. NTFS grants are made to the resolved user's SID, and only
+  `read` or `write` are accepted.
 - Path validation for file operations
 - API key authentication (optional)
 - Structured logging for audit trail
