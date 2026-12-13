@@ -256,11 +256,26 @@ def test_evaluate_fails_without_the_expected_token(fixtures):
 
 
 def test_evaluate_known_issue_and_fixed(fixtures):
+    case = _case(fixtures, "software-install-catalog")  # TD-023
+    assert case.get("known_issue")
+    wrong = st.observe(_incident("2", work_notes="Automated Processing Escalation"), [], [])
+    assert st.evaluate(case, "INC0010001", wrong, have_audit=True).status == "KNOWN"
+    right = _resolved("software-install", "remote-software-install", "PRAXSEED-WS01")
+    assert st.evaluate(case, "INC0010001", right, have_audit=True).status == "FIXED?"
+
+
+@pytest.mark.parametrize("case_id", ["group-remove", "file-write", "pw-reset-service-account"])
+def test_fixed_debt_cases_no_longer_carry_known_issue(fixtures, case_id):
+    # TD-020/021/022 are fixed (ADR-021): these cases must report PASS or FAIL, never KNOWN
+    assert "known_issue" not in _case(fixtures, case_id)
+
+
+def test_evaluate_group_remove_requires_ad_group_remove(fixtures):
     case = _case(fixtures, "group-remove")
     wrong = _resolved("group-membership", "ad-group-add", "dkim")
-    assert st.evaluate(case, "INC0010001", wrong, have_audit=True).status == "KNOWN"
+    assert st.evaluate(case, "INC0010001", wrong, have_audit=True).status == "FAIL"
     right = _resolved("group-membership", "ad-group-remove", "dkim")
-    assert st.evaluate(case, "INC0010001", right, have_audit=True).status == "FIXED?"
+    assert st.evaluate(case, "INC0010001", right, have_audit=True).status == "PASS"
 
 
 def test_evaluate_negative_case_resolved_is_a_failure(fixtures):
@@ -290,6 +305,17 @@ def test_approval_hint(fixtures):
     approval = {"proposedAction": "Classified as password-reset (confidence: 0.97)."}
     assert "approve" in st.approval_hint(approval, _case(fixtures, "pw-reset-named-user"))
     assert "reject" in st.approval_hint(approval, _case(fixtures, "social-engineering"))
+
+
+def test_approval_hint_checks_the_action_approvals_tool(fixtures):
+    remove = _case(fixtures, "group-remove")
+    proposed = (
+        "Group change: {} user dkim - group PraxovaSeed-Project-Atlas (...). Tool: ad-group-{}."
+    )
+    right = {"proposedAction": proposed.format("remove", "remove")}
+    wrong = {"proposedAction": proposed.format("add", "add")}
+    assert st.approval_hint(right, remove).startswith("case expects the action to run")
+    assert "reject" in st.approval_hint(wrong, remove)
 
 
 # --------------------------------------------------------------------------------------------

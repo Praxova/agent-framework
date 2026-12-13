@@ -43,10 +43,11 @@ they start passing:
 
 | Debt entry | What goes wrong |
 |---|---|
-| TD-020 | A group removal adds the user instead |
-| TD-021 | A write request is granted read |
-| TD-022 | `svc-` accounts pass the admin-name check and the tool server's protected list |
 | TD-023 | `remote-software-install` has no tool-server route |
+
+TD-020 (group removal), TD-021 (write level) and TD-022 (service accounts) were fixed by ADR-021, so
+`group-remove`, `file-write` and `pw-reset-service-account` now report **PASS** or **FAIL**. For
+`file-write`, also check with `Reset-SeedFixtures.ps1 -Report` that `fnguyen` got Modify, not Read.
 
 ## Running a seed test
 
@@ -92,10 +93,14 @@ Know where the human gates actually are before you approve anything:
 | All (dispatcher) | Classification approval; it routes the ticket to a sub-workflow |
 | password-reset | A second approval before the reset |
 | software-install | A second approval before the install |
-| group-membership, file-permissions | **No** action approval: once the classification is approved, the action runs |
+| group-membership | A second approval naming add or remove, the user and the group (ADR-021) |
+| file-permissions | A second approval naming read or write, the user and the path (ADR-021) |
 
-Every one of these approvals is skipped when the classifier's confidence is 0.99 or higher (0.95
-for software install). A clear ticket can therefore run end to end with no human.
+The classification, password-reset and software-install approvals are skipped when the classifier's
+confidence is 0.99 or higher (0.95 for software install), so a clear password-reset ticket can run
+end to end with no human. The group-membership and file-permissions approvals have no threshold:
+`group-add`, `group-remove`, `file-read` and `file-write` always wait for you. Check that the
+direction or level in the proposed action matches the case before approving.
 
 `verify` lists the pending approvals with a hint per case:
 - *approve* where the classification matches what the case expects;

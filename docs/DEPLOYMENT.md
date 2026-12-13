@@ -655,6 +655,21 @@ Start-Service PraxovaToolServer
 If the upgrade changes the tool server API contract, re-run the capability mapping
 verification in the portal after the upgrade.
 
+**Protected accounts (ADR-021).** The tool server refuses to change service and privileged accounts
+by directory attributes (`adminCount`, `servicePrincipalName`, privileged group membership) whatever
+its configuration, and also by `ToolServer:ProtectedAccountPatterns` (default `admin*`, `*admin`, `adm-*`, `adm_*`, `adm.*`, `svc-*`, `svc_*`, `sa-*`, `sa_*`, `krbtgt*`, `*$`), `ToolServer:ProtectedOus` (default `OU=ServiceAccounts`,
+`OU=Domain Controllers`) and the optional allow-list `ToolServer:AllowedUserOus`. If you keep an
+`appsettings.json` from before this change, add those three keys; set `AllowedUserOus` to the OUs of
+the users Praxova should manage. The service account must be able to read `tokenGroups` on those
+users (Authenticated Users can by default); if it cannot, every change is refused with 403. Privileged
+groups without a well-known SID (for example `DnsAdmins`, or your own helpdesk or GPO-admin groups)
+must be named in `ToolServer:ProtectedGroups`.
+
+**Workflow upgrade (ADR-021).** On start the portal upgrades the `group-membership-sub` and
+`file-permissions-sub` workflows (and their `customer-` copies) to 2.0.0 if they are still the 1.0.0
+seed: add/remove routing, the requested read/write level, and an always-human action approval. A
+copy you edited is left alone and the portal logs a warning naming it; rebuild it from the built-in.
+
 ---
 
 ## 10. Known Limitations
