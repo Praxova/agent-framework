@@ -373,6 +373,24 @@ if (c.get(id)) gs.info('identity_type=' + c.getValue('identity_type') + ', web_s
 Expect `identity_type=machine, web_service_access_only=1`. Then open the user and **Set Password**.
 A web-service-only account cannot sign in to the web UI; that is expected.
 
+**Which account is used.** The portal's connection test and the agent both authenticate as the
+username stored with the credentials (**Manage Credentials**), or, if none is stored, the
+**Username** field of the service account. The service account dialog shows the result as
+"Connects as *user*". When ServiceNow answers 401 or 403, the agent log names the account and
+where its credentials came from:
+
+```
+Failed to poll ServiceNow: ServiceNow returned HTTP 401 for user 'praxova-integration' at
+https://devNNNNN.service-now.com, credentials from the portal; username from stored credentials. ...
+```
+
+"credentials from environment variable fallback" means the agent could not fetch them from the
+portal (check `PRAXOVA_API_KEY` and the agent's service-account assignment) and used
+`SERVICENOW_USERNAME`/`SERVICENOW_PASSWORD` instead. After an auth failure the agent fetches the
+credentials from the portal again (at most once a minute), so a fix made in the portal takes
+effect without restarting the agent. Before 2026-12-19 the agent loaded them only at startup, so
+restart it after changing them if it runs an older build.
+
 Check it from the Docker host before entering it in the portal (curl prompts for the password;
 expect `HTTP 200`):
 

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
@@ -17,7 +17,8 @@ class ServiceNowCredentials:
 
     instance_url: str
     username: str
-    password: str
+    password: str = field(repr=False)
+    source: str = ""  # where the credentials came from, for logs (never the password)
 
 
 @dataclass
@@ -80,6 +81,39 @@ class ServiceNowClient:
         self.credentials = credentials
         self.base_url = credentials.instance_url.rstrip("/")
         self._auth = (credentials.username, credentials.password)
+        # Set when ServiceNow rejects the credentials (401/403); the runner then re-fetches
+        # them from the portal and calls update_credentials().
+        self.auth_failed = False
+
+    def update_credentials(self, credentials: ServiceNowCredentials) -> bool:
+        """Swap in new credentials. Returns True if anything changed."""
+        changed = (
+            credentials.instance_url.rstrip("/") != self.base_url
+            or credentials.username != self.credentials.username
+            or credentials.password != self.credentials.password
+        )
+        self.credentials = credentials
+        self.base_url = credentials.instance_url.rstrip("/")
+        self._auth = (credentials.username, credentials.password)
+        self.auth_failed = False
+        return changed
+
+    def describe_identity(self) -> str:
+        """Who the client authenticates as, for logs. Never includes the password."""
+        source = f", credentials from {self.credentials.source}" if self.credentials.source else ""
+        return f"user {self.credentials.username!r} at {self.base_url}{source}"
+
+    def _log_failure(self, what: str, error: Exception, level: int = logging.ERROR) -> None:
+        """Log a failed call; on 401/403 name the account that was rejected."""
+        if isinstance(error, httpx.HTTPStatusError) and error.response.status_code in (401, 403):
+            self.auth_failed = True
+            logger.error(
+                f"{what}: ServiceNow returned HTTP {error.response.status_code} for "
+                f"{self.describe_identity()}. Check this account's password, roles and identity "
+                f"type in ServiceNow, and the servicenow service account in the portal."
+            )
+            return
+        logger.log(level, f"{what}: {error}")
 
     async def poll_queue(
         self,
@@ -123,7 +157,7 @@ class ServiceNowClient:
                 return tickets
 
         except Exception as e:
-            logger.error(f"Failed to poll ServiceNow: {e}")
+            self._log_failure("Failed to poll ServiceNow", e)
             return []
 
     async def resolve_caller(self, caller_sys_id: str) -> dict[str, str]:
@@ -160,7 +194,7 @@ class ServiceNowClient:
                     "email": result.get("email", ""),
                 }
         except Exception as e:
-            logger.warning(f"Failed to resolve caller {caller_sys_id}: {e}")
+            self._log_failure(f"Failed to resolve caller {caller_sys_id}", e, logging.WARNING)
             return {"display_name": "", "username": "", "email": ""}
 
     async def get_ticket(self, sys_id: str) -> Ticket | None:
@@ -184,7 +218,7 @@ class ServiceNowClient:
                 return Ticket.from_dict(data.get("result", {}))
 
         except Exception as e:
-            logger.error(f"Failed to get ticket {sys_id}: {e}")
+            self._log_failure(f"Failed to get ticket {sys_id}", e)
             return None
 
     async def update_ticket(
@@ -222,7 +256,7 @@ class ServiceNowClient:
                 return True
 
         except Exception as e:
-            logger.error(f"Failed to update ticket {sys_id}: {e}")
+            self._log_failure(f"Failed to update ticket {sys_id}", e)
             return False
 
     async def add_work_note(self, sys_id: str, note: str) -> bool:
@@ -324,5 +358,5 @@ class ServiceNowClient:
                 return results
 
         except Exception as e:
-            logger.error(f"Failed to get customer comments for {sys_id}: {e}")
+            self._log_failure(f"Failed to get customer comments for {sys_id}", e)
             return []

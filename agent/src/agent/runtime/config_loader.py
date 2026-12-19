@@ -39,6 +39,8 @@ class ConfigLoader:
         self.admin_portal_url = admin_portal_url.rstrip("/")
         self.agent_name = agent_name
         self.api_key = api_key
+        # Where the most recent resolve_credentials() call got its values (for logs only).
+        self.last_credential_source = ""
         self._export: AgentExport | None = None
         self._resolved_credentials: dict[str, dict[str, str]] = {}
 
@@ -146,6 +148,7 @@ class ConfigLoader:
             Dict with resolved credential values (username, password, api_key, etc.)
         """
         if ref.storage == "none":
+            self.last_credential_source = "none"
             return {}
 
         if ref.storage == "environment":
@@ -169,6 +172,8 @@ class ConfigLoader:
                     raise ConfigurationError(f"Environment variable '{ref.api_key_key}' not set")
                 result["api_key"] = value
 
+            names = ", ".join(k for k in (ref.username_key, ref.password_key, ref.api_key_key) if k)
+            self.last_credential_source = f"environment variables ({names})"
             return result
 
         if ref.storage == "database":
@@ -178,6 +183,7 @@ class ConfigLoader:
                     result = await self._fetch_credentials_from_portal(service_account_id)
                     if result:
                         logger.info("Credentials resolved via portal API")
+                        self.last_credential_source = "the portal"
                         return result
                 except Exception as e:
                     logger.warning(f"Portal credential fetch failed, falling back to env vars: {e}")
@@ -210,6 +216,9 @@ class ConfigLoader:
                     "set SERVICENOW_PASSWORD env var as fallback."
                 )
             logger.info("Credentials resolved via environment variable fallback")
+            self.last_credential_source = (
+                "environment variable fallback (portal fetch not used or failed)"
+            )
             return result
 
         raise ConfigurationError(

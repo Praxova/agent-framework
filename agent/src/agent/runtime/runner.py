@@ -104,6 +104,7 @@ class AgentRunner:
         self._poll_count: int = 0
         self._last_config_refresh: datetime | None = None
         self._config_refresh_interval: float = 300.0  # 5 minutes
+        self._last_snow_credential_reload: float = 0.0
 
         # Awaiting configuration (e.g., no LLM provider assigned yet)
         self._awaiting_configuration: bool = False
@@ -177,28 +178,12 @@ class AgentRunner:
 
         # Create ServiceNow client
         if export.service_now:
-            snow_creds = await self._config_loader.get_servicenow_credentials()
-            if snow_creds:
-                sn_config = export.service_now.config
-                instance_url = _get_config_value(sn_config, "instance_url", "")
-                # Use credential resolver username, fall back to config dict
-                username = snow_creds.get("username", "") or _get_config_value(
-                    sn_config, "username", ""
+            snow_credentials = await self._resolve_servicenow_credentials()
+            if snow_credentials:
+                self._snow_client = ServiceNowClient(snow_credentials)
+                logger.info(
+                    f"Created ServiceNow client for {self._snow_client.describe_identity()}"
                 )
-                password = snow_creds.get("password", "")
-
-                logger.debug(f"ServiceNow config keys: {list(sn_config.keys())}")
-                logger.debug(f"Resolved ServiceNow instance_url: {instance_url!r}")
-                logger.debug(f"Resolved ServiceNow username: {username!r}")
-
-                self._snow_client = ServiceNowClient(
-                    ServiceNowCredentials(
-                        instance_url=instance_url,
-                        username=username,
-                        password=password,
-                    )
-                )
-                logger.info(f"Created ServiceNow client for {instance_url}")
 
         # Create capability router
         self._capability_router = CapabilityRouter(self.admin_portal_url)
@@ -540,11 +525,70 @@ class AgentRunner:
         except Exception:
             pass  # Best effort on shutdown
 
+    async def _resolve_servicenow_credentials(self) -> ServiceNowCredentials | None:
+        """Resolve the ServiceNow credentials from the current export (portal first)."""
+        export = self._config_loader.export
+        snow_creds = await self._config_loader.get_servicenow_credentials()
+        if not snow_creds:
+            return None
+        sn_config = export.service_now.config
+        instance_url = _get_config_value(sn_config, "instance_url", "")
+        # The username stored with the credentials wins over the service account's config
+        # (the portal's connectivity test resolves it the same way).
+        username = snow_creds.get("username", "")
+        username_from = "stored credentials"
+        if not username:
+            username = _get_config_value(sn_config, "username", "")
+            username_from = "service account config"
+        logger.debug(f"ServiceNow config keys: {list(sn_config.keys())}")
+        return ServiceNowCredentials(
+            instance_url=instance_url,
+            username=username,
+            password=snow_creds.get("password", ""),
+            source=(f"{self._config_loader.last_credential_source}; username from {username_from}"),
+        )
+
+    async def _maybe_reload_servicenow_credentials(self):
+        """After ServiceNow rejected the credentials, fetch them again (at most once a minute).
+
+        The client is built once at startup, so without this a password or username fixed in
+        the portal would only take effect after a restart.
+        """
+        client = self._snow_client
+        if not client or not client.auth_failed or not self._config_loader:
+            return
+        now = time.time()
+        if now - self._last_snow_credential_reload < 60:
+            return
+        self._last_snow_credential_reload = now
+        try:
+            export = await self._config_loader.load()
+            if self._engine:
+                self._engine.export = export
+            credentials = await self._resolve_servicenow_credentials()
+        except Exception as e:
+            logger.warning(f"Could not re-fetch ServiceNow credentials: {e}")
+            return
+        if not credentials:
+            return
+        if client.update_credentials(credentials):
+            logger.info(
+                f"ServiceNow credentials changed in the portal; now using "
+                f"{client.describe_identity()}"
+            )
+        else:
+            logger.warning(
+                f"ServiceNow still rejects the credentials and the portal has the same ones "
+                f"({client.describe_identity()}). Fix the account in ServiceNow or the portal."
+            )
+
     async def _poll_and_process(self):
         """Poll for work items and process them."""
         if not self._trigger or not self._engine:
             logger.warning("Agent not fully initialized, skipping poll")
             return
+
+        await self._maybe_reload_servicenow_credentials()
 
         self._last_poll_time = datetime.utcnow()
 

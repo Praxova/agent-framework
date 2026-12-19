@@ -128,6 +128,42 @@ public class CredentialService : ICredentialService
         return credentials;
     }
 
+    public async Task<string?> GetStoredUsernameAsync(
+        Guid serviceAccountId,
+        string? performedBy = null,
+        CancellationToken ct = default)
+    {
+        var account = await _repository.GetByIdAsync(serviceAccountId, ct);
+        if (account == null)
+        {
+            return null;
+        }
+
+        var provider = _registry.GetProvider(account.CredentialStorage);
+        if (provider == null || !provider.IsAvailable)
+        {
+            return null;
+        }
+
+        var credentials = await provider.RetrieveAsync(account.Id, account.CredentialReference, ct);
+
+        await _auditRepository.AddAsync(new AuditEvent
+        {
+            Action = AuditAction.CredentialAccessed,
+            PerformedBy = performedBy ?? "System",
+            TargetResource = account.Name,
+            Success = credentials != null,
+            DetailsJson = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                action = "read-stored-username",
+                provider = provider.ProviderId,
+                accountId = account.Id
+            })
+        }, ct);
+
+        return credentials?.Get(CredentialSet.Keys.Username);
+    }
+
     public async Task<bool> DeleteCredentialsAsync(
         Guid serviceAccountId,
         CancellationToken ct = default,

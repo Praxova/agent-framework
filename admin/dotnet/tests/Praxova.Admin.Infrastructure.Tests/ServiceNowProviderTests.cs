@@ -84,6 +84,8 @@ public class ServiceNowProviderTests
             => throw new NotSupportedException();
         public Task<bool> HasCredentialsAsync(Guid id, CancellationToken ct = default)
             => Task.FromResult(true);
+        public Task<string?> GetStoredUsernameAsync(Guid id, string? performedBy = null, CancellationToken ct = default)
+            => Task.FromResult(set.Get(CredentialSet.Keys.Username));
     }
 
     /// <summary>Answers one request with 200 and keeps the decoded Basic credentials.</summary>

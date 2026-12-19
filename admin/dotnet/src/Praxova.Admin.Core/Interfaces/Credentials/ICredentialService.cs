@@ -43,6 +43,16 @@ public interface ICredentialService
         string? performedBy = null);
 
     /// <summary>
+    /// The username stored with a service account's credentials, for display (null if none is
+    /// stored). Reading it decrypts the credential set, so it writes a CredentialAccessed audit
+    /// event naming <paramref name="performedBy"/>; the password is never returned.
+    /// </summary>
+    Task<string?> GetStoredUsernameAsync(
+        Guid serviceAccountId,
+        string? performedBy = null,
+        CancellationToken ct = default);
+
+    /// <summary>
     /// Check if a service account has credentials stored
     /// </summary>
     Task<bool> HasCredentialsAsync(
